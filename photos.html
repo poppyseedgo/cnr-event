@@ -4,6 +4,11 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v0.5  흐르는 사진이 넓은 화면에서 잘리던 문제 수정
+     · 원인 — 사진 줄이 본문 상자(최대 폭 1360px) 안에 갇혀 있어, 화면이 그보다 넓으면 가운데 1360px 밖이 잘려 보였음
+       해결 — 흐르는 사진 영역만 본문 상자를 벗어나 항상 화면 폭 100% 를 쓰게 함
+     · 세로도 한 화면에 3줄이 다 보이게: 줄 높이를 "화면 높이에서 위·아래 여백을 뺀 나머지의 1/3"로 계산 (PC 화면만, 휴대폰은 이전 그대로)
+     · 쓰지 않는 손글씨 폰트(Nanum Pen Script) 불러오기 삭제
  - 2026-12-04  배경색 #B0151E → #770000 (Figma 'CEO' Frame 2 기준, 첫 페이지와 통일). 흰 버튼 위 글자색 #7d0f16 도 같은 값으로
  - 2026-12-04  v0.4  보기 방식 확정: 아치 휠(기본) / 흐르는 사진(선택) 두 가지 → A 갤러리·B 사진 더미 삭제, "시안 비교" → "보기"
      · 버그 수정: 아치 휠에서 사진을 누르면 크게 보기가 휠 카드 뒤에 깔리던 문제
@@ -29,13 +34,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>팀·동호회 사진 · C&amp;R EVENT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap">
 <style>
   :root {
     --bg: #770000;            /* 첫 페이지와 같은 빨강 (색은 나중에 조정) */
     --ink: #fff; --ink-sub: #f6cfd1; --text: #2a2418;
     --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
-    --hand: "Nanum Pen Script", "Gaegu", cursive;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; overflow-x: clip; }
@@ -69,11 +73,12 @@
   .ph .tag { position: absolute; left: 18px; top: 16px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
 
   /* 흐르는 사진 */
-  .flow { margin: 0 -28px; overflow: hidden; display: grid; gap: 16px; padding: 8px 0 20px; }
+  .flow { margin: 0 calc(50% - 50vw);   /* ← [v0.5] 본문 상자 폭과 상관없이 항상 화면 폭 100% (이전: 0 -28px → 1360px 에 갇힘) */ overflow: hidden; display: grid; gap: 16px; padding: 8px 0 20px; }
   .lane { display: flex; gap: 16px; width: max-content; animation: lane var(--t) linear infinite; }
   .lane.rev { animation-direction: reverse; }
   .lane:hover, .lane:focus-within { animation-play-state: paused; }
   .lane .ph { width: auto; height: clamp(150px, 24vh, 230px); flex: none; }
+  @media (min-width: 761px) { .lane .ph { height: clamp(150px, calc((100dvh - 400px) / 3), 360px); } }   /* ← [v0.5] 3줄이 한 화면에 다 보이게 — 400px = 위 여백·제목 256 + 줄 사이·안쪽 여백 60 + 아래 여백 80 + 여유 4 */
   @keyframes lane { to { transform: translateX(-50%); } }
 
   /* ← [v0.2] 아치 휠: 카드가 큰 원의 윗부분을 따라 늘어섬 */

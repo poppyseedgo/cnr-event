@@ -1,0 +1,38 @@
+/*
+============================================================
+ cnr-event / assets/page-snap.css — 스크롤로 다음 메뉴 넘기기: 올라붙는 전환 (page-snap.js 와 한 쌍)
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-04  v1.0  최초 작성
+     · 이전 화면은 위로 빠지고 다음 화면이 아래에서 올라와 붙음 (처음에 빠르고 끝에서 착 감기는 속도 곡선, 0.72초)
+     · 위로 넘길 때(포춘 쿠키 → 송년사)는 반대 방향
+     · 움직임 줄이기 설정이면 전환 없이 바로 바뀜
+============================================================
+*/
+@view-transition { navigation: auto; }                 /* 페이지 사이 화면 전환 허용 (나가는 쪽·들어오는 쪽 모두 있어야 동작) */
+
+html.snap-nav { overscroll-behavior: none; }           /* 아래로 밀 때 브라우저의 "당겨서 새로고침"과 겹치지 않게 */
+html.snap-nav, html.snap-nav body { touch-action: pinch-zoom; }   /* 손가락으로 미는 동작을 브라우저의 화면 끌기 대신 넘기기 동작이 받게 함 (두 손가락 확대는 그대로, 팝업 안의 목록 스크롤도 그대로) */
+
+:root { --snap-ms: 720ms; --snap-ease: cubic-bezier(0.16, 1, 0.3, 1); }
+
+html.snap-up::view-transition-old(root),
+html.snap-down::view-transition-old(root),
+html.snap-up::view-transition-new(root),
+html.snap-down::view-transition-new(root) { mix-blend-mode: normal; animation-duration: var(--snap-ms); animation-timing-function: var(--snap-ease); animation-fill-mode: both; }
+
+html.snap-up::view-transition-old(root)   { animation-name: snap-out-up; }
+html.snap-up::view-transition-new(root)   { animation-name: snap-in-up; }
+html.snap-down::view-transition-old(root) { animation-name: snap-out-down; }
+html.snap-down::view-transition-new(root) { animation-name: snap-in-down; }
+
+/* --snap-pull: 넘기기 직전에 이전 화면이 끌려 있던 거리 → 그 자리에서 이어서 올라옴 */
+@keyframes snap-out-up   { to   { transform: translateY(-100%); } }
+@keyframes snap-in-up    { from { transform: translateY(calc(100% - var(--snap-pull, 0px))); } }
+@keyframes snap-out-down { to   { transform: translateY(100%); } }
+@keyframes snap-in-down  { from { transform: translateY(calc(-100% + var(--snap-pull, 0px))); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.snap-up::view-transition-old(root), html.snap-down::view-transition-old(root),
+  html.snap-up::view-transition-new(root), html.snap-down::view-transition-new(root) { animation: none; }
+}

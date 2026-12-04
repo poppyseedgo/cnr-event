@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v0.6  스크롤로 메뉴 넘기기 연결 — 위로 넘기면 CEO 송년사, 아래로 넘기면 격려 한마디 & Wall (assets/page-snap.js·css 추가, 기존 코드는 변경 없음)
  - 2026-12-04  배경색 #B0151E → #770000 (Figma 'CEO' Frame 2 기준, 첫 페이지와 통일). 흰 버튼 위 글자색 #7d0f16 도 같은 값으로
  - 2026-12-04  v0.5  페이지 연결 마무리
      · 추가 뽑기 규칙을 값 하나(BONUS_DRAWS)로 켜고 끄게 정리. Wall 작성 보상이 사주풀이로 바뀌어 지금은 0(꺼짐)
@@ -39,6 +40,8 @@
 <title>포춘 쿠키 · C&amp;R EVENT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
+<script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
 <style>
   :root {
     --bg: #770000;            /* index.html 과 같은 배경색 */
