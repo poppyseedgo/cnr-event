@@ -3,6 +3,7 @@
  cnr-event / assets/page-snap.js — 스크롤로 다음 메뉴 넘기기 (뜸 들이다 촥 올라붙는 전환)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v1.1  넘길 주소를 서버 주소 형태(.html 없음)에 맞춤 — 리다이렉트를 거치며 이전 화면이 전환에서 빠지던 것 방지
  - 2026-12-04  v1.0  최초 작성
      · 대상: CEO 송년사 ↔ 포춘 쿠키 → 격려 한마디 & Wall (Wall 에서는 스크롤로 나가지 않음 — Wall 의 휠 확대·이동 그대로)
        팀·동호회 사진은 메뉴를 눌러서만 들어감
@@ -22,8 +23,13 @@
 */
 (() => {
   const me = document.currentScript;
-  const NEXT = (me && me.dataset.next) || '';      // 아래로 넘길 페이지
-  const PREV = (me && me.dataset.prev) || '';      // 위로 넘길 페이지
+  /* 서버(Cloudflare Pages)는 fortune.html 을 /fortune 으로 한 번 돌려보냄(리다이렉트).
+     그 한 번이 전환에 끼지 않도록, 지금 주소가 .html 없이 열려 있으면 넘길 주소도 처음부터 .html 없는 형태로 맞춤.
+     (내 컴퓨터에서 파일로 열거나 .html 주소로 연 경우에는 적어 둔 그대로 씀) */
+  const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const tidy = (u) => (!u || local || /\.html$/.test(location.pathname)) ? u : (u === 'index.html' ? './' : u.replace(/\.html$/, ''));
+  const NEXT = tidy((me && me.dataset.next) || '');      // 아래로 넘길 페이지
+  const PREV = tidy((me && me.dataset.prev) || '');      // 위로 넘길 페이지
   const KEY = 'cnr-event:snap';                    // 넘기는 순간에만 잠깐 쓰는 표시 (어느 방향으로, 얼마나 끌린 상태였는지)
   const WHEEL_GO = 220;                            // 휠을 이만큼 굴리면 넘어감 (마우스 휠 3칸 정도 — 1·2칸은 버티고 3칸째에 넘어감)
   const TOUCH_GO = 80;                             // 손가락으로 이만큼 밀면 넘어감 (px)

@@ -3,6 +3,7 @@
  cnr-event / assets/page-snap.css — 스크롤로 다음 메뉴 넘기기: 올라붙는 전환 (page-snap.js 와 한 쌍)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v1.1  전환 중 빈 틈이 흰색으로 보이지 않게 페이지 배경색을 깔아 둠
  - 2026-12-04  v1.0  최초 작성
      · 이전 화면은 위로 빠지고 다음 화면이 아래에서 올라와 붙음 (처음에 빠르고 끝에서 착 감기는 속도 곡선, 0.72초)
      · 위로 넘길 때(포춘 쿠키 → 송년사)는 반대 방향
@@ -13,6 +14,8 @@
 
 html.snap-nav { overscroll-behavior: none; }           /* 아래로 밀 때 브라우저의 "당겨서 새로고침"과 겹치지 않게 */
 html.snap-nav, html.snap-nav body { touch-action: pinch-zoom; }   /* 손가락으로 미는 동작을 브라우저의 화면 끌기 대신 넘기기 동작이 받게 함 (두 손가락 확대는 그대로, 팝업 안의 목록 스크롤도 그대로) */
+
+html.snap-up::view-transition, html.snap-down::view-transition { background: var(--bg, #770000); }   /* ← [v1.1] 전환 중 두 화면 사이에 틈이 생겨도 흰색이 아닌 페이지 배경색이 보이게 */
 
 :root { --snap-ms: 720ms; --snap-ease: cubic-bezier(0.16, 1, 0.3, 1); }
 
