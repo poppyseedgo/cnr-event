@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<!--
+============================================================
+ cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-04  v2.3  반짝이 배경을 가볍게 — 보이는 모습은 v2.2 그대로, 그리는 주체만 바꿈
+     · 이전: 스크립트가 초당 30번, 별 4,200개를 하나씩 다시 그림 (2D 캔버스)
+       지금: 별 자료를 그래픽카드에 한 번 올려 두고 매번 "지금 시간" 숫자 하나만 넘김 (WebGL). 밝기·크기·번짐·십자 공식은 동일
+     · 같은 순간을 두 방식으로 그려 화소 단위로 비교: 화소의 99.8% 이상이 차이 16/255 이하, 화면 전체 밝기 차이 1~2%
+       (남는 차이는 점 가장자리를 부드럽게 처리하는 방식 차이로, 화소 한 칸 안쪽)
+     · WebGL 을 못 쓰는 기기, 그래픽카드 연결이 끊긴 경우에는 v2.2 방식으로 자동 전환
+     · 비교용: 주소 끝에 ?glitter=2d 를 붙이면 v2.2 방식으로 그림
+     · 반짝이는 첫 페이지에만 적용하기로 확정
+ - 2026-12-04  v2.2  배경에 반짝이(글리터) 효과 추가 — 전달받은 예시 코드를 그대로 옮김
+     · 화면 전체에 깔린 투명 캔버스 한 장(영상·카드보다 아래 층). 배경색 #770000 은 그대로
+     · 작은 빛점 최대 4,200개가 제자리에서 서로 다른 박자로 밝아졌다 흐려지고, 약 5%만 십자 모양으로 번쩍임
+       색: 샴페인 골드·따뜻한 흰색 위주에 핑크·라일락·아이스블루 (예시 값 그대로), 밀도 72 / 번짐 68 고정
+     · 예시와 다른 점: 조절 막대·일시정지 버튼 제거, 초당 30장으로 그림(반짝임은 60장이 필요 없어 부담을 절반으로),
+       탭이 가려지면 멈춤, 움직임 줄이기 설정이면 정지 화면 한 장만
+     · 주의: 사파리·아이폰은 영상이 배경색 합성본(mp4)이라 인물 뒤 네모 영역에는 반짝이가 보이지 않음
+ - 2026-12-04  v2.1  Figma 'CEO' 파일 Frame 2 (node 8:7) 반영
+     · 배경색 #B0151E → #770000 (Figma 값). 사파리용 mp4 도 같은 색으로 다시 합성
+     · 자막 추가: 인물 가슴 위에 "CEO" 이름표(Petit Formal Script) + 자막 한 줄(42dot Sans), 가운데 정렬
+       - 크기·위치는 Figma 비율 그대로: 영상 폭 2034 기준 CEO 60px / 자막 40px, 위에서 71.5% 지점 → 영상 폭에 비례해 줄어듦
+         (작은 화면에서 읽히도록 하한만 둠: CEO 19px, 자막 13px)
+       - 자막 문구·시간은 영상 음성을 자동 인식해 만든 초안 (CUES 목록). 오인식 가능 → 원고와 대조 필요
+       - 재생 중에만 보이고, 끝나거나 재방문으로 멈춰 있을 때는 숨김
+     · 소리 버튼은 자막 바로 아래로 (자막과 겹치지 않게 위치를 계산)
+ - 2026-12-04  v2.0  페이지 연결 마무리
+     · 재방문 처리: 송년사를 끝까지 본 적이 있으면 영상을 자동으로 틀지 않고 "송년사 다시 보기" 버튼부터 보여 줌
+       (첫 방문은 그대로 무음 자동 재생)
+ - 2026-12-04  v1.9
+     · 배경을 크리스마스 레드(#B0151E)로 변경 (이전 블랙)
+     · 배경이 검정이 아니게 되면서 영상의 "투명 배경"이 실제로 필요해짐
+       - 크롬·엣지·파이어폭스: 투명 배경 webm 사용 → 인물 뒤로 빨강이 그대로 보임
+       - 사파리·아이폰(투명 webm 미지원): 빨강 배경을 미리 합성한 mp4 를 쓰도록 분기
+       - 예비 mp4 를 검정 배경 → 빨강(#B0151E) 배경 합성본으로 다시 만듦. 배경색을 바꾸면 mp4 도 다시 만들어야 함
+     · 영상을 불러오지 못했을 때 문구 색을 빨강 배경에 맞춤
+ - 2026-12-04  v1.8
+     · 데스크톱(가로형) 인물 크기 1.2배: 영상 폭 830 → 1000
+     · 궤도는 넓히지 않음 — 궤도가 피해 가는 인물 영역을 "사라지는 가슴 아래"를 뺀 높이(0.89 → 0.69)로 잡아
+       인물만 커지고 카드 궤도는 이전과 거의 같게 유지 (카드는 흐려진 가슴 아래 앞을 지나감)
+ - 2026-12-04  v1.7
+     · viewport 설정에서 viewport-fit=cover 삭제 — 쓰지 않는 설정이고, 일부 앱에서 페이지가 상단 바 밑으로 들어가는 원인이 됨
+ - 2026-12-04  v1.6
+     · 영상 교체: chairman_interview_alpha_FHD (VP9·투명 배경, 1920×1080, 30fps, 77.6초, 20.3MB)
+       → assets/ceo-message.webm 덮어씀, 예비 assets/ceo-message.mp4(검정 배경 H.264)도 새 영상으로 다시 변환
+     · 영상 비율이 504:540 → 16:9 로 바뀌고 인물이 화면의 일부(폭 41.7%·높이 88.8%)만 차지하므로 계산값 재조정
+       (영상 폭 420 → 830, 인물 영역 0.84×0.92 → 0.42×0.89, 휴대폰 영상 폭 = 화면 폭 × 1.33)
+     · 인물이 영상 정중앙보다 1.8% 왼쪽에 있어 영상을 그만큼 오른쪽으로 밀어 링 중심에 맞춤
+ - 2026-12-04  v1.5
+     · 실제 영상 연결: assets/ceo-message.webm (VP9·투명 배경, 504×540, 77.7초)
+       + assets/ceo-message.mp4 (같은 영상의 검정 배경 H.264 — webm 을 못 트는 브라우저용 예비)
+     · 영상이 16:9 가 아니라 504:540 이고 인물이 화면을 꽉 채우므로 비율·크기·궤도 계산값을 실제 영상에 맞춤
+       (영상 폭 810 → 420, 인물 영역 0.46×0.86 → 0.84×0.92, 휴대폰 영상 폭 = 화면 폭 × 0.66)
+     · 마스크 조정: 좌우 가장자리 10% → 4% (팔이 잘리지 않게), 아래쪽은 62% 부터 사라짐
+ - 2026-12-04  v1.4
+     · 중앙 영상: 네모 틀(회색 바탕·둥근 모서리) 삭제 — 검정 배경 위 인물만 보이는 영상 전제
+     · 영상에 그라디언트 마스크 적용: 얼굴·어깨는 선명, 가슴 아래부터 서서히 사라짐 + 좌우·위 가장자리도 부드럽게 지움
+       (영상의 검정이 미세하게 떠도 네모 테두리가 비치지 않게 하는 용도 겸용)
+     · 인물 크기 1.5배: 영상 폭 540 → 810 (기준 화면). 궤도는 네모 틀이 아니라 인물 실루엣 기준으로 계산
+     · 휴대폰: 16:9 영상 안의 인물이 작아 보이지 않게 영상을 화면 폭의 1.4배로 키워 가운데 인물만 보이게 함
+     · "소리 ON"·"다시 보기" 버튼을 얼굴을 가리지 않도록 인물 아래로 이동
+ - 2026-12-04  v1.3
+     · 카드 가로만 살짝 늘림: 189×237 → 205×237 (확대 화면도 같은 비율)
+     · 마우스를 올렸을 때 제자리 확대: 10% → 16%
+ - 2026-12-04  v1.2
+     · 원근 삭제 — 위치에 따라 카드가 커지거나 작아지지 않고 모두 같은 크기·같은 모양
+     · 카드 기울임 각도(좌우 22°·위아래 6°)와 링 궤도 기울기(8°)는 그대로 유지
+ - 2026-12-04  v1.1
+     · 가로형(데스크톱): 궤도를 넓혀 카드가 영상을 가리지 않게 함
+       이전: 화면 안에 링이 다 들어오도록 반지름을 정함 → 카드가 영상 위를 지나감
+       지금: 영상 크기(기준 540px)를 먼저 정하고, 카드가 영상 모서리 바깥으로만 돌도록 반지름을 역산
+             → 카드가 화면 양끝·위아래(메뉴 쪽)로 일부 넘쳐 흐름
+     · 궤도가 넓어져 카드 사이 간격이 벌어짐
+     · 카드 간격을 궤도 길이 기준으로 균등 배치
+       원인: 각도를 똑같이 나누면 타원의 좌우 끝에서 카드가 몰림 (끝부분은 같은 각도에 해당하는 길이가 짧음)
+       수정: 타원 둘레 길이를 12등분한 지점에 카드를 놓음 → 어느 위치에서나 간격이 같고 도는 속도도 일정
+     · 카드가 메뉴 뒤를 지나가도 글자가 읽히도록 메뉴에 반투명 검정 바탕 추가
+     · 세로형(휴대폰): 카드 101×126 → 89×111 로 줄여 간격 확보
+ - 2026-12-04  v1.0
+     · 링 궤도를 레퍼런스처럼 약간 기울임 (오른쪽이 올라가도록 8°)
+     · 카드 각도: 아이소메트릭(좌우 45°·위아래 35.264°, 원근 없음)
+       → 레퍼런스 방식(좌우 22°·위아래 6°, 원근 있음 — 아래쪽 카드가 조금 더 가깝고 크게 보임)
+     · 카드 모서리 둥글기 16 → 32
+ - 2026-12-04  v0.9
+     · 카드 임시 배경에 그라데이션 적용 (연핑크: 밝은 핑크 → 진한 핑크 / 화이트: 흰색 → 옅은 핑크빛 회색)
+ - 2026-12-04  v0.8
+     · 카드 크기 30% 축소: 270×338 → 189×237 (기준 화면 1440×900 에서의 크기)
+     · 화면마다 크기·간격이 달라지던 문제 수정
+       원인: 카드는 고정 픽셀, 링 반지름만 화면 크기를 따라가 비율이 흔들림
+       수정: 기준 화면(가로형 1440×900 / 세로형 390×780)의 구도를 통째로 같은 배율로 확대·축소
+     · 카드 각도 반대 방향으로 (좌우 -45° → +45°)
+ - 2026-12-04  v0.7
+     · 데스크톱 카드 크기 1.13배: 240×300 → 270×338 (비율 4:5 유지), 카드 사이 간격이 좁아짐
+     · 휴대폰 카드는 기존 크기(144×180) 유지
+ - 2026-12-04  v0.6
+     · 카드 임시 배경: 연핑크·화이트 번갈아 (사진이 없는 카드는 글자를 어두운 색으로)
+     · 카드 가로를 늘림: 200×300(4:6) → 240×300(4:5). 확대 화면도 같은 비율
+ - 2026-12-04  v0.5
+     · 배경 블랙
+     · 카드 모양: 책 모양(두께·책등) 삭제 → 모서리가 둥근 4:6 카드, 사진 위에 제목(레퍼런스 이미지 방식)
+     · 카드 크기 1.5배 (데스크톱 135×190 → 200×300), 확대 화면도 키움
+     · 카드 각도: 위치마다 달랐던 각도(좌우 -20°~-48°, 위아래 9°)와 원근감 삭제
+       → 모든 카드가 같은 아이소메트릭 각도(좌우 45°, 위아래 35.264°)
+     · 휴대폰: 영상은 화면 폭 가득, 링은 기기 전체 높이에 맞춰 가득 차게
+     · "소리 ON"·"다시 보기" 버튼을 카드보다 위 층으로 올려 카드에 가려지지 않게 함
+ - 2026-12-04  v0.4  영상을 링 한가운데 배경으로 배치
+ - 2026-12-04  v0.3  카드 반복 제거(소식 개수만큼 1장씩), 닫은 뒤 링이 멈춰 있던 문제 수정
+ - 2026-12-04  v0.2  헤더 메뉴, 카드 선택 시 멈춤 + 확대, 휴대폰도 링으로 통일
+ - 2026-12-04  v0.1  최초 작성 (무음 자동 재생 + "소리 ON", 월 카드 링)
+     · 로그인·공통 틀·DB 미연결 (맨 마지막 단계에서 연결)
+============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;R EVENT</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [v2.1] 자막 글꼴 2종 추가 (Figma 와 같은 글꼴) -->
+<style>
+  :root {
+    --bg: #770000;              /* ← [v2.1] Figma Frame 2 배경색 (이전 #B0151E). 바꾸면 assets/ceo-message.mp4 도 같은 색으로 다시 합성해야 함 */
+    --ink: #fff;
+    --ink-sub: #f3c9cc;         /* ← [v1.9] 빨강 위에서 읽히는 옅은 색 */
+    --card-w: 205px;            /* ← [v1.3] 189 → 205 (가로만 살짝 늘림) */
+    --card-h: 237px;            /* ← [v0.8] 338 → 237 */
+    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+    color: var(--ink); background: var(--bg); overflow: hidden;
+  }
+
+  /* 헤더: 왼쪽 로고, 오른쪽 메뉴 */
+  .top {
+    position: fixed; inset: 0 0 auto 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 16px 28px; font-size: 14px;
+  }
+  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }   /* ← [v1.1] 카드가 뒤로 지나가도 읽히게 */
+  .menu a {
+    padding: 8px 14px; border-radius: 999px; white-space: nowrap;
+    color: #c9c9c5; text-decoration: none; font-weight: 500;   /* ← [v1.1] 바탕 위에서 더 잘 보이게 밝힘 */
+  }
+  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+  .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }   /* ← [v1.9] 빨강 배경에 맞춘 글자색 */
+
+  /* 무대 — ← [v1.2] 원근 없음: 카드는 기울어져 있지만 멀고 가까움에 따른 크기 변화는 없음 */
+  #glitter { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }   /* ← [v2.2] 반짝이 배경 (맨 아래 층) */
+  .stage { position: fixed; inset: 0; }
+
+  /* 영상: 링 한가운데 배경 */
+  .center { position: absolute; left: 50%; top: 50%; z-index: 1; }
+  /* ← [v1.4] 영상 틀 삭제: 바탕·둥근 모서리 없이 투명. 검정 배경 영상이 페이지 검정에 그대로 녹아듦 */
+  .player { position: relative; aspect-ratio: 16 / 9; width: 830px; }   /* ← [v1.6] 교체한 영상 비율 16:9 */
+  /* ← [v1.4] 그라디언트 마스크. 두 겹을 겹쳐 둘 다 보이는 부분만 남김
+       1) 위→아래: 맨 위 살짝 지움, 가슴(--fade-start)부터 서서히 사라져 --fade-end 에서 완전히 사라짐
+       2) 왼쪽→오른쪽: 양끝 가장자리를 지움 */
+  .player video {
+    --fade-start: 62%;          /* 여기까지는 선명 (얼굴·어깨)  ← [v1.5] 60 → 62 */
+    --fade-end: 98%;            /* 여기서 완전히 사라짐 */
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transform: translateX(1.8%);   /* ← [v1.6] 인물이 영상 중앙보다 1.8% 왼쪽에 있어 링 중심으로 보정 */
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 3%, #000 var(--fade-start), transparent var(--fade-end)),
+      linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 3%, #000 var(--fade-start), transparent var(--fade-end)),
+      linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .player .ph {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    color: #f3c9cc; font-size: 14px; text-align: center; line-height: 1.6;
+    border: 1px dashed rgba(255, 255, 255, 0.35); border-radius: 12px;         /* ← [v1.4] 영상 파일이 없을 때만 보이는 자리 표시 테두리 */
+  }
+  .player.no-video .ph { display: flex; }
+  .ctl { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%); }   /* ← [v0.5] 링(z 2)보다 위 */
+  /* ← [v2.1] 자막: 링보다 위 층. 글자 크기는 layout() 이 영상 폭에 맞춰 넣어 줌 */
+  .cap { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translateX(-50%); text-align: center; color: #fff; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+  .cap .who { display: block; font-family: "Petit Formal Script", cursive; font-size: var(--ceo, 30px); }
+  .cap .line { display: block; font-family: "42dot Sans", "Pretendard Variable", sans-serif; font-weight: 400; font-size: var(--cap, 20px); min-height: 1.5em; }
+  .sound, .replay {
+    height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: #fff; color: #111; font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .sound.is-on { background: rgba(0, 0, 0, 0.45); color: #fff; height: 36px; font-size: 13px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .replay { display: none; }
+  .ctl.ended .replay { display: inline-flex; }
+  .ctl.ended .sound { display: none; }
+  :focus-visible { outline: 3px solid #6ea8ff; outline-offset: 3px; }
+
+  /* 월 카드 링 */
+  .ring { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; z-index: 2; }
+  /* ← [v0.5] 카드: 둥근 4:6 카드, 사진 위에 제목. 책등(::before)은 삭제 */
+  .card {
+    position: absolute; left: 50%; top: 50%;
+    width: var(--card-w); height: var(--card-h);
+    margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
+    padding: 0; border: 0; border-radius: 32px; overflow: hidden;   /* ← [v1.0] 16 → 32 */
+    font: inherit; color: #fff; cursor: pointer; pointer-events: auto;
+    background: #222 center / cover no-repeat;
+    will-change: transform; -webkit-tap-highlight-color: transparent;
+  }
+  .card.no-img, .zoom.no-img { color: #1c1c1a; }            /* ← [v0.6] 밝은 임시 배경에서는 어두운 글자 */
+  .card.no-img::after, .zoom.no-img::after { display: none; } /* ← [v0.6] 사진이 없으면 어둡게 덮는 층도 없음 */
+  .card.is-open { visibility: hidden; }                     /* 확대 중인 카드는 링에서 잠시 숨김 */
+  .card::after {                                            /* 제목이 읽히도록 아래쪽을 어둡게 */
+    content: ""; position: absolute; inset: 40% 0 0 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.62) 100%);
+  }
+  .card .mo { position: absolute; left: 22px; top: 20px; z-index: 1; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.9; }
+  .card .tt {
+    position: absolute; left: 16px; right: 16px; bottom: 26px; z-index: 1;
+    font-family: var(--serif); font-size: 16px; font-weight: 500; line-height: 1.3; text-align: center;
+  }
+
+  /* 확대 보기: 선택한 카드가 화면 가운데로 커짐 — ← [v0.5] 크기 키움, 카드와 같은 모양 */
+  .zoom-back {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(0, 0, 0, 0); transition: background 0.35s ease;
+  }
+  .zoom-back[hidden] { display: none; }
+  .zoom-back.is-in { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .zoom {
+    position: relative; aspect-ratio: 205 / 237;           /* ← [v1.3] 카드와 같은 비율 */
+    height: min(92vh, 900px); max-width: 94vw;             /* 화면 높이의 92% 까지 */
+    border-radius: 48px; overflow: hidden; color: #fff;       /* ← [v1.0] 카드 둥글기에 맞춰 28 → 48 */
+    background: #222 center / cover no-repeat;
+    transform-origin: top left;
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .zoom::after {
+    content: ""; position: absolute; inset: 30% 0 0 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.78) 70%);
+  }
+  .zoom .mo { position: absolute; left: 40px; top: 36px; z-index: 1; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
+  .zoom .txt { position: absolute; left: 36px; right: 36px; bottom: 44px; z-index: 1; text-align: center; max-height: 60%; overflow: auto; }
+  .zoom h2 { margin: 0 0 16px; font-family: var(--serif); font-size: clamp(26px, 4.2vh, 40px); font-weight: 500; line-height: 1.25; }
+  .zoom p { margin: 0; font-size: clamp(15px, 2vh, 18px); line-height: 1.7; opacity: 0.92; white-space: pre-line; }
+  .zoom .x {
+    position: absolute; right: 24px; top: 24px; z-index: 2; width: 44px; height: 44px;
+    border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
+    font-size: 24px; line-height: 1; cursor: pointer;
+  }
+
+  /* 좁은 화면: 헤더 두 줄. 영상·링 크기와 위치는 스크립트가 계산 */
+  @media (max-width: 760px) {
+    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
+    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .menu::-webkit-scrollbar { display: none; }
+    .menu a { padding: 8px 12px; font-size: 13px; }
+    .zoom { height: auto; width: 94vw; max-height: 92vh; border-radius: 22px; }
+    .zoom .txt { left: 24px; right: 24px; bottom: 32px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="glitter" aria-hidden="true"></canvas>   <!-- ← [v2.2] 반짝이 배경 -->
+
+<header class="top">
+  <b>C&amp;R EVENT</b>
+  <nav class="menu" aria-label="메뉴">
+    <a href="index.html" aria-current="page">CEO 송년사</a>
+    <a href="fortune.html">포춘 쿠키</a>
+    <a href="wall.html">격려 한마디 &amp; Wall</a>
+    <a href="photos.html">팀·동호회 사진</a>
+  </nav>
+</header>
+
+<main class="stage" id="stage">
+  <div class="ring" id="ring" aria-label="2026년 월별 소식"></div>
+
+  <section class="center" id="center">
+    <div class="player" id="player">
+      <!-- ← [v1.9] 위에서부터 재생 가능한 첫 번째 파일을 씀: webm(투명 배경) → 안 되면 mp4(빨강 배경 합성본).
+           사파리·아이폰은 아래 스크립트가 webm 을 빼고 mp4 만 쓰게 함 -->
+      <video id="video" autoplay muted playsinline preload="auto">
+        <source src="assets/ceo-message.webm" type="video/webm">
+        <source src="assets/ceo-message.mp4" type="video/mp4">
+      </video>
+      <div class="ph">CEO 송년사 영상을 불러오지 못했습니다</div>
+    </div>
+  </section>
+
+  <!-- ← [v0.5] 영상 조작 버튼: 카드에 가려지지 않도록 링보다 위 층에 둠 -->
+  <!-- ← [v2.1] 자막 (Figma node 8:10) -->
+  <div class="cap" id="cap" hidden><span class="who" aria-hidden="true">CEO</span><span class="line" id="capLine"></span></div>
+  <div class="ctl" id="ctl">
+    <button class="sound" id="sound" type="button" aria-pressed="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <span id="soundLabel">소리 ON</span>
+    </button>
+    <button class="replay" id="replay" type="button">송년사 다시 보기</button>
+  </div>
+</main>
+
+<!-- 확대 보기 -->
+<div class="zoom-back" id="zoomBack" hidden>
+  <article class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zTt">
+    <button type="button" class="x" id="zoomClose" aria-label="닫기">×</button>
+    <div class="mo" id="zMo"></div>
+    <div class="txt">
+      <h2 id="zTt"></h2>
+      <p id="zBody"></p>
+    </div>
+  </article>
+</div>
+
+<script>
+/* ------------------------------------------------------------
+   1) 월별 소식 데이터 — 여기만 고치면 카드와 확대 내용이 바뀝니다 (SSOT)
+   ------------------------------------------------------------ */
+const NEWS = Array.from({ length: 12 }, (_, i) => ({
+  month: i + 1,
+  title: (i + 1) + '월 소식 제목',                        // ← 실제 제목으로 교체
+  body: '이 달의 소식을 두세 줄로 요약한 문장이 들어갑니다.', // ← 실제 요약으로 교체
+  image: ''                                                // ← 카드 사진 경로 (예: assets/news-01.jpg). 비우면 임시 색
+}));
+
+/* ← [v0.9] 사진이 없을 때 쓰는 임시 배경: 연핑크·화이트 번갈아, 위에서 아래로 그라데이션
+            (사진을 넣으면 사용되지 않음) */
+const TEMP_BG = [
+  'linear-gradient(165deg, #fff1f4 0%, #f9d9e0 45%, #f0a9ba 100%)',   // 연핑크
+  'linear-gradient(165deg, #ffffff 0%, #faf6f7 50%, #e9dfe2 100%)'    // 화이트
+];
+
+const SPIN_SPEED = 0.05;     // 초당 회전량(라디안). 클수록 빨리 돕니다
+/* ← [v1.0] 카드 각도 — 레퍼런스처럼 살짝만 돌아선 각도 + 원근 */
+const ISO_YAW = 22;          // 좌우로 돌린 각도 (부호를 바꾸면 반대쪽으로 돌아섬)  ← [v1.0] -45 → 22
+const ISO_PITCH = 6;         // 위아래로 기운 각도  ← [v1.0] 35.264 → 6
+const RING_TILT = -8;        // ← [v1.0] 링 궤도 기울기(도). 음수 = 오른쪽이 올라감, 0 = 수평
+const RING_DEPTH = 0.3;      // 궤도의 앞뒤 깊이 — ← [v1.2] 원근이 없어 크기에는 영향 없음. 카드가 겹칠 때 아래쪽 카드가 위에 오게 하는 용도
+// ← [v1.2] PERSPECTIVE(원근 세기) 삭제 — 원근을 쓰지 않음
+const CARD_W = 205, CARD_H = 237;                          // ← [v1.3] 가로 189 → 205
+const RAD = Math.PI / 180;
+
+/* ------------------------------------------------------------
+   2) 카드 만들기
+   ------------------------------------------------------------ */
+const ring = document.getElementById('ring');
+const stage = document.getElementById('stage');
+const narrow = window.matchMedia('(max-width: 760px)');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const canHover = window.matchMedia('(hover: hover)');
+const cards = [];
+let hovered = null, opened = null;
+
+function bgOf(item, i) {                                    // ← [v0.5] 사진이 있으면 사진, 없으면 임시 색
+  return item.image ? 'url("' + item.image + '")' : TEMP_BG[i % TEMP_BG.length];   // ← [v0.9] 그라데이션
+}
+
+NEWS.forEach((item, i) => {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'card' + (item.image ? '' : ' no-img');     // ← [v0.6] 사진 없는 카드 표시
+  el.style.backgroundImage = bgOf(item, i);
+  el.setAttribute('aria-label', item.month + '월 ' + item.title + ' 크게 보기');
+
+  const mo = document.createElement('span'); mo.className = 'mo'; mo.textContent = item.month + '월';
+  const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = item.title;
+  el.append(mo, tt);
+
+  const card = { el, item, index: i, face: 0 };             // face: 0=기울어짐, 1=정면
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && canHover.matches) hovered = card; });
+  el.addEventListener('pointerleave', () => { if (hovered === card) hovered = null; });
+  el.addEventListener('focus', () => { if (!opened && el.matches(':focus-visible')) hovered = card; });
+  el.addEventListener('blur', () => { if (hovered === card) hovered = null; });
+  el.addEventListener('click', () => openZoom(card));       // 클릭·터치 = 선택 → 멈춤 + 확대
+  ring.appendChild(el);
+  cards.push(card);
+});
+
+/* ------------------------------------------------------------
+   3) 크기 계산 — 화면에 맞춰 링 위치·반지름·카드·영상 크기를 정함
+   ------------------------------------------------------------ */
+const player = document.getElementById('player');
+const center = document.getElementById('center');
+const ctl = document.getElementById('ctl');
+const cap = document.getElementById('cap'), capLine = document.getElementById('capLine');   // ← [v2.1]
+let rx = 0, ry = 0, cy = 0, cardScale = 1;
+
+/* ← [v0.8] 기준 화면. 이 크기에서의 구도(카드 크기·링·영상)를 정해 두고,
+            실제 화면에는 통째로 같은 배율(u)을 곱해 맞춘다 → 어느 화면에서나 카드와 간격의 비율이 같음 */
+const REF_WIDE = { w: 1440, h: 900, head: 64, card: 1 };       // 가로형(PC·노트북·가로 태블릿)
+const REF_TALL = { w: 390, h: 780, head: 92, card: 0.47 };     // 세로형(휴대폰·세로 태블릿) — 카드 89×111  ← [v1.1] 0.534 → 0.47
+const VIDEO_RATIO = 16 / 9;      // ← [v1.6] 교체한 영상의 가로÷세로 (이전 504/540)
+const VIDEO_W = 1000;        // ← [v1.8] 가로형 기준 화면에서의 영상 폭 830 → 1000 (인물 1.2배)
+const FIGURE_W = 0.42;       // ← [v1.6] 영상 안에서 인물이 차지하는 폭의 비율 (실측 27.3%~69.0%)
+const FIGURE_H = 0.69;       // ← [v1.8] 궤도가 피해 가는 인물 높이 비율: 머리 끝(11%)~마스크로 흐려지는 지점(80%). 실측 전체는 0.89
+const TALL_VIDEO = 1.33;     // ← [v1.4] 세로형: 영상 폭 = 화면 폭 × 이 값 (가운데 인물만 보이게)
+const VIDEO_GAP = 22;        // ← [v1.1] 영상과 카드 사이 최소 여백
+const ORBIT_RATIO = 1.7;     // ← [v1.1] 궤도의 가로:세로 비율 (클수록 옆으로 납작한 타원)
+
+function layout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const small = w < 760 || w / h < 0.85;                     // ← [v0.8] 폭뿐 아니라 화면 비율로도 세로형 판단
+  const R = small ? REF_TALL : REF_WIDE;
+  const u = Math.max(0.5, Math.min(1.8, Math.min(w / R.w, h / R.h)));   // ← [v0.8] 기준 화면 대비 배율
+
+  // 기준 화면에서의 값 계산
+  const cw = CARD_W * R.card, ch = CARD_H * R.card;
+  const yawR = Math.abs(ISO_YAW) * RAD, pitR = ISO_PITCH * RAD;
+  const pw = cw * Math.cos(yawR);                            // 기울어진 카드가 화면에서 차지하는 폭
+  const ph = ch * Math.cos(pitR) + cw * Math.sin(yawR) * Math.sin(pitR);   // 높이
+  // ← [v1.0] 궤도를 기울이면 위아래로 더 튀어나오므로, 기울인 뒤에도 화면 안에 들어오게 반지름을 역산
+  const tilt = RING_TILT * RAD, sinT = Math.sin(tilt), cosT = Math.cos(tilt);
+  let rx0, ry0;
+  if (small) {
+    // 세로형: 링이 화면 안에 다 들어오게  ← [v1.2] 원근 여유(m) 계산 삭제
+    const halfH = (R.h - R.head - ph) / 2 - 8;
+    rx0 = R.w / 2 - pw / 2 - 6;
+    ry0 = Math.sqrt(Math.max(1, halfH * halfH - rx0 * rx0 * sinT * sinT)) / cosT;
+  } else {
+    // ← [v1.1] 가로형: 영상을 가리지 않는 가장 작은 궤도.
+    //          영상 모서리에서 카드 절반 크기 + 여백만큼 떨어진 점(X, Y)이 타원 안에 들어오도록 반지름을 정함
+    const X = VIDEO_W * FIGURE_W / 2 + cw / 2 + VIDEO_GAP;            // ← [v1.4] 네모 틀이 아니라 인물 실루엣 기준
+    const Y = VIDEO_W / VIDEO_RATIO * FIGURE_H / 2 + ch / 2 + VIDEO_GAP;   // ← [v1.5] 실제 비율 사용
+    ry0 = Math.sqrt(X * X / (ORBIT_RATIO * ORBIT_RATIO) + Y * Y);
+    rx0 = ry0 * ORBIT_RATIO;                                 // 화면 밖으로 넘쳐도 그대로 둠
+  }
+
+  // 실제 화면에 배율 적용
+  cardScale = R.card * u;
+  rx = rx0 * u; ry = ry0 * u;
+  cy = small ? R.head / 2 - 6 : 0;                           // ← [v1.1] 가로형은 화면 정중앙(위아래로 고르게 넘치도록), 세로형은 헤더 아래 공간의 가운데
+
+  if (small) {
+    player.style.width = Math.round(w * TALL_VIDEO) + 'px';   // ← [v1.4] 세로형: 화면보다 넓게 잡아 가운데 인물을 크게
+  } else {
+    player.style.width = Math.round(VIDEO_W * u) + 'px';     // 영상 크기를 먼저 정함
+  }
+  center.style.top = 'calc(50% + ' + cy.toFixed(1) + 'px)';
+  center.style.transform = 'translate(-50%, -50%)';
+  // ← [v1.4] 버튼은 얼굴을 가리지 않게 인물 아래(영상 높이의 39% 지점)에 둠
+  const playerH = parseFloat(player.style.width) / VIDEO_RATIO;   // ← [v1.5] 실제 비율 사용
+  // ← [v2.1] 자막: Figma 비율(영상 폭 2034 기준 CEO 60 / 자막 40, 위에서 71.5%) 그대로, 작은 화면용 하한만 둠
+  const playerW = parseFloat(player.style.width), ceoPx = Math.max(19, playerW * 60 / 2034), capPx = Math.max(13, playerW * 40 / 2034);
+  cap.style.setProperty('--ceo', ceoPx.toFixed(1) + 'px'); cap.style.setProperty('--cap', capPx.toFixed(1) + 'px');
+  cap.style.top = 'calc(50% + ' + (cy + playerH * (0.715 - 0.5)).toFixed(1) + 'px)';
+  cap.style.left = 'calc(50% + ' + (playerW * 0.018).toFixed(1) + 'px)';       // 영상을 1.8% 옮겨 둔 만큼 같이 이동
+  const capBottom = playerH * 0.215 + (ceoPx + capPx) * 1.5;                   // 자막 아래 끝 (영상 가운데 기준)
+  ctl.style.top = 'calc(50% + ' + (cy + Math.max(playerH * 0.39, capBottom + 34)).toFixed(1) + 'px)';   // 버튼은 자막과 겹치지 않게 그 아래
+  buildArc();                                                // ← [v1.1] 반지름이 바뀌면 둘레 표도 다시 계산
+}
+/* ← [v1.1] 타원 둘레를 따라 "거리 → 각도" 표를 만들어 두고, 카드를 둘레 길이 기준으로 균등하게 놓는다 */
+const ARC_N = 720;
+let arcLen = new Float64Array(ARC_N + 1);
+function buildArc() {
+  let px = rx, py = 0;
+  arcLen[0] = 0;
+  for (let k = 1; k <= ARC_N; k++) {
+    const t = (k / ARC_N) * Math.PI * 2;
+    const x = Math.cos(t) * rx, y = Math.sin(t) * ry;
+    arcLen[k] = arcLen[k - 1] + Math.hypot(x - px, y - py);
+    px = x; py = y;
+  }
+}
+// 둘레의 몇 분의 몇 지점(0~1)인지 주면 그 지점의 각도를 돌려줌
+function angleAt(frac) {
+  frac -= Math.floor(frac);
+  const target = frac * arcLen[ARC_N];
+  let lo = 0, hi = ARC_N;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (arcLen[mid] <= target) lo = mid; else hi = mid; }
+  const span = arcLen[hi] - arcLen[lo] || 1;
+  return ((lo + (target - arcLen[lo]) / span) / ARC_N) * Math.PI * 2;
+}
+
+window.addEventListener('resize', layout);
+narrow.addEventListener('change', layout);
+layout();
+
+/* ------------------------------------------------------------
+   4) 움직임 — 매 프레임 카드 위치를 다시 계산
+   ------------------------------------------------------------ */
+let spin = 0, speed = SPIN_SPEED, last = performance.now();
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // 카드를 선택했거나(확대 중) 마우스를 올려두면 멈춤
+  const target = (hovered || opened || calm.matches) ? 0 : SPIN_SPEED;
+  speed += (target - speed) * Math.min(1, dt * 12);
+  spin += speed * dt;
+
+  const n = cards.length;
+  const tiltCos = Math.cos(RING_TILT * RAD), tiltSin = Math.sin(RING_TILT * RAD);   // ← [v1.0]
+  for (let i = 0; i < n; i++) {
+    const c = cards[i];
+    const a = angleAt(i / n + spin / (Math.PI * 2));          // ← [v1.1] 둘레 길이 기준 균등 배치 (이전: 각도 균등)
+    // ← [v1.0] 타원 궤도를 RING_TILT 만큼 돌려서 기울임 + 아래쪽일수록 앞으로(z) 나오게
+    const ex = Math.cos(a) * rx, ey = Math.sin(a) * ry;
+    const x = ex * tiltCos - ey * tiltSin, y0 = ex * tiltSin + ey * tiltCos, y = y0 + cy;
+    const want = (c === hovered) ? 1 : 0;
+    c.face += (want - c.face) * Math.min(1, dt * 10);
+    const f = c.face;
+    const yaw = ISO_YAW * (1 - f);                          // 위치와 무관하게 모두 같은 각도 (방향은 ISO_YAW 부호로 결정)  ← [v0.8]
+    const pitch = ISO_PITCH * (1 - f);
+    const z = y0 * RING_DEPTH + f * 160;                    // ← [v1.0] 궤도 깊이 + 마우스를 올린 카드는 앞으로
+    const s = cardScale * (1 + f * 0.16);                   // ← [v1.3] 마우스를 올린 카드 제자리 확대 10% → 16%
+    c.el.style.transform =
+      'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) ' +
+      'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ------------------------------------------------------------
+   5) 확대 보기 — 선택한 카드가 제자리에서 화면 가운데로 커짐
+   ------------------------------------------------------------ */
+const zoomBack = document.getElementById('zoomBack');
+const zoom = document.getElementById('zoom');
+let closing = 0;
+
+// 확대 창을 "카드가 있는 자리·크기"로 옮겨 놓는 변형값
+function toCardRect(card) {
+  const hidden = card.el.classList.contains('is-open');
+  card.el.classList.remove('is-open');
+  const r = card.el.getBoundingClientRect();
+  if (hidden) card.el.classList.add('is-open');
+  const keep = zoom.style.transform, keepT = zoom.style.transition;
+  zoom.style.transition = 'none'; zoom.style.transform = 'none';
+  const f = zoom.getBoundingClientRect();
+  zoom.style.transform = keep; zoom.getBoundingClientRect(); zoom.style.transition = keepT;
+  return 'translate(' + (r.left - f.left).toFixed(1) + 'px,' + (r.top - f.top).toFixed(1) + 'px) ' +
+         'scale(' + (r.width / f.width).toFixed(4) + ',' + (r.height / f.height).toFixed(4) + ')';
+}
+
+function openZoom(card) {
+  if (opened) return;
+  clearTimeout(closing);
+  document.getElementById('zMo').textContent = '2026년 ' + card.item.month + '월';
+  document.getElementById('zTt').textContent = card.item.title;
+  document.getElementById('zBody').textContent = card.item.body;
+  zoom.style.backgroundImage = bgOf(card.item, card.index);
+  zoom.classList.toggle('no-img', !card.item.image);        // ← [v0.6]
+
+  zoomBack.hidden = false;
+  zoom.style.transition = 'none';
+  zoom.style.transform = toCardRect(card);                  // 카드 자리에서 시작
+  opened = card; hovered = null;
+  card.el.classList.add('is-open');
+  zoom.getBoundingClientRect();                             // 시작 위치를 먼저 그리게 함
+  zoom.style.transition = '';
+  zoom.style.transform = 'none';                            // 가운데로 커짐
+  zoomBack.classList.add('is-in');
+  document.getElementById('zoomClose').focus({ preventScroll: true });
+}
+
+function closeZoom() {
+  if (!opened || !zoomBack.classList.contains('is-in')) return;
+  const card = opened;
+  zoomBack.classList.remove('is-in');
+  zoom.style.transform = toCardRect(card);                  // 카드 자리로 되돌아감
+  closing = setTimeout(() => {
+    zoomBack.hidden = true;
+    card.el.classList.remove('is-open');
+    opened = null;                                          // 링이 다시 돌기 시작
+    if (document.activeElement) document.activeElement.blur();
+  }, 380);
+}
+document.getElementById('zoomClose').addEventListener('click', closeZoom);
+zoomBack.addEventListener('click', (e) => { if (e.target === zoomBack) closeZoom(); });   // 바깥을 누르면 닫힘
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeZoom(); });
+
+/* ------------------------------------------------------------
+   6) 영상 — 무음 자동 재생, "소리 ON", 다시 보기
+   ------------------------------------------------------------ */
+const video = document.getElementById('video');
+// ← [v1.9] 사파리 계열(아이폰의 모든 브라우저 포함)은 webm 의 투명 배경을 그리지 못해 인물 뒤가 검게 나옴
+//          → webm 을 빼고, 빨강 배경을 미리 합성한 mp4 만 쓰게 함
+const ua = navigator.userAgent;
+const isWebKit = /iP(hone|ad|od)/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/.test(ua));
+if (isWebKit) {
+  const webm = video.querySelector('source[type="video/webm"]');
+  if (webm) { webm.remove(); video.load(); }
+}
+const soundBtn = document.getElementById('sound');
+const soundLabel = document.getElementById('soundLabel');
+
+function setSound(on) {
+  video.muted = !on;
+  soundBtn.classList.toggle('is-on', on);
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundLabel.textContent = on ? '소리 OFF' : '소리 ON';
+}
+soundBtn.addEventListener('click', () => {
+  setSound(video.muted);
+  if (video.paused && !video.ended) video.play().catch(() => {});
+});
+// ← [v1.5] <source> 를 쓰면 실패 신호가 마지막 source 에서 나므로 거기에 연결
+const lastSource = video.querySelector('source:last-of-type');
+lastSource.addEventListener('error', () => player.classList.add('no-video'));
+// ← [v1.9] 파일을 다시 고르는 순간에는 잠깐 "파일 없음" 상태가 되므로 바로 판정하지 않고 1.5초 뒤에 확인
+//          (이전: 즉시 확인 → 사파리 분기에서 영상이 나오는데도 "불러오지 못했습니다"가 겹쳐 보이는 문제)
+setTimeout(() => { if (video.networkState === 3 && video.readyState === 0) player.classList.add('no-video'); }, 1500);
+video.addEventListener('loadeddata', () => player.classList.remove('no-video'));   // 영상이 준비되면 문구 제거
+/* ← [v2.1] 자막 — [시작 초, 끝 초, 문구]. 영상 음성을 자동 인식해 만든 초안이라 원고와 대조해 고쳐야 함 */
+const CUES = [
+  [2.94, 4.72, '씨엔알 임직원 여러분,'],
+  [4.72, 5.95, '안녕하십니까.'],
+  [6.18, 8.04, '2026년 병오년 한 해가'],
+  [8.04, 9.55, '저물어 가고 있습니다.'],
+  [9.70, 11.50, '올해는 그 어느 때보다'],
+  [11.50, 13.82, '역동적이고 변화가 많았던'],
+  [13.82, 15.05, '한 해였습니다.'],
+  [15.18, 17.22, '급변하는 환경과 예상치 못한'],
+  [17.22, 18.50, '어려움 속에서도'],
+  [18.50, 19.78, '우리가 흔들림 없이'],
+  [19.78, 21.28, '나아갈 수 있었던 것은'],
+  [21.28, 23.40, '서로를 믿고 의지하며'],
+  [23.40, 24.76, '한마음으로 함께한'],
+  [24.76, 26.40, '여러분이 있었기 때문입니다.'],
+  [26.46, 28.82, '또한, 어려운 순간마다'],
+  [28.82, 29.84, '지혜를 모아'],
+  [29.84, 31.54, '위기를 기회로 바꿔 주신'],
+  [31.54, 32.92, '여러분의 노고에'],
+  [32.92, 35.45, '깊은 존경과 박수를 보냅니다.'],
+  [35.64, 37.48, '한 해를 마무리하는 지금,'],
+  [37.48, 39.30, '미처 이루지 못한 계획이나'],
+  [39.30, 40.98, '부족했던 부분들은'],
+  [40.98, 42.34, '내년을 위한 소중한'],
+  [42.34, 44.55, '밑거름으로 삼았으면 합니다.'],
+  [44.88, 46.78, '다가오는 2027년에는'],
+  [46.78, 49.00, '올해의 경험을 발판 삼아'],
+  [49.00, 50.62, '한 단계 더 도약하고'],
+  [50.62, 52.68, '서로의 성장을 응원하며'],
+  [52.68, 54.34, '함께 웃을 수 있는 날들이'],
+  [54.34, 55.70, '더 많아지기를 기대합니다.'],
+  [55.76, 57.44, '남은 연말,'],
+  [57.44, 59.76, '바쁜 일상에서 잠시 벗어나'],
+  [59.76, 61.78, '소중한 가족, 지인들과'],
+  [61.78, 63.56, '따뜻한 온기를 나누며'],
+  [63.56, 65.04, '한 해를 차분히 정리하는'],
+  [65.04, 67.10, '시간도 가지시기를 바랍니다.'],
+  [67.36, 69.04, '2026년 한 해 동안'],
+  [69.04, 70.85, '정말 수고 많으셨습니다.'],
+  [71.02, 72.14, '다가오는 새해에도'],
+  [72.14, 74.02, '여러분의 가정에 건강과'],
+  [74.02, 76.50, '행복이 가득하기를 기원합니다.'],
+];
+let capRaf = 0, capIdx = -1;
+function capTick() {
+  const t = video.currentTime; let i = -1;
+  for (let k = 0; k < CUES.length; k++) if (t >= CUES[k][0] && t < CUES[k][1]) { i = k; break; }
+  if (i !== capIdx) { capIdx = i; capLine.textContent = i < 0 ? '' : CUES[i][2]; }
+  if (!video.paused && !video.ended) capRaf = requestAnimationFrame(capTick);
+}
+video.addEventListener('playing', () => { cap.hidden = false; cancelAnimationFrame(capRaf); capTick(); });
+video.addEventListener('seeked', capTick);
+video.addEventListener('ended', () => {
+  cap.hidden = true;                                        // ← [v2.1] 끝나면 자막 숨김
+  ctl.classList.add('ended');                               // ← [v0.5] 버튼 상자 기준으로 변경
+  try { localStorage.setItem('cnr-event:intro-seen', '1'); } catch (_) {}  // 재방문 판단용
+});
+document.getElementById('replay').addEventListener('click', () => {
+  ctl.classList.remove('ended');
+  video.currentTime = 0;
+  video.play().catch(() => {});
+});
+// ← [v2.0] 재방문(끝까지 본 적 있음)이면 자동 재생하지 않고 "다시 보기" 버튼부터
+let introSeen = false; try { introSeen = localStorage.getItem('cnr-event:intro-seen') === '1'; } catch (_) {}
+if (introSeen) { video.removeAttribute('autoplay'); video.pause(); ctl.classList.add('ended'); }
+else video.play().catch(() => {});                          // 일부 브라우저는 자동 재생을 늦게 허용하므로 한 번 더 시도
+</script>
+<script>
+/* ← [v2.3] 반짝이 배경 — WebGL 로 그림: 별의 위치·크기·박자를 그래픽카드에 한 번 올려 두고, 매 장마다 "지금 시간" 값 하나만 넘김.
+   밝기·크기·번짐·십자 모양 공식은 v2.2(2D 캔버스)와 같음. WebGL 을 못 쓰는 기기만 v2.2 방식으로 대신 그림 */
+(function () {
+  const DENSITY = 72, BLOOM = 0.68, FPS = 30;                // 밀도·번짐은 예시 기본값 고정, 초당 30장
+  const colors = ['#ffe2a2', '#fff3dd', '#ffbc64', '#ff90be', '#bd9cff', '#91dfff'];
+  let seed = 397;
+  function random() { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; }
+  const clusters = Array.from({ length: 48 }, () => ({ x: random(), y: random() }));
+  const stars = Array.from({ length: 4200 }, () => {
+    const cluster = clusters[Math.floor(random() * clusters.length)], grouped = random() < 0.56;   // 절반쯤은 무리 지어 모이게
+    return {
+      x: grouped ? (1 + cluster.x + (random() - random()) * 0.105) % 1 : random(),
+      y: grouped ? (1 + cluster.y + (random() - random()) * 0.09) % 1 : random(),
+      size: 0.35 + 2.2 * Math.pow(random(), 4), phase: random() * Math.PI * 2,
+      speed: 0.55 + random() * 1.65, color: Math.floor(random() * colors.length),
+      flare: random() < 0.052                                 // 십자로 번쩍이는 별은 약 5%
+    };
+  });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const countFor = (w, h) => Math.min(stars.length, Math.round(w * h / 270 * DENSITY / 72));
+
+  // 공통 시계: 크기가 바뀌면 다시 맞추고, 초당 FPS 장씩 draw(시간) 호출. 탭이 가려지면 멈춤, 움직임 줄이기면 정지 화면 한 장
+  function run(canvas, resize, draw) {
+    let frame = 0, last = 0, time = 0, acc = 0;
+    function tick(now) {
+      const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; acc += dt;
+      if (acc >= 1 / FPS) { acc = 0; draw(time); }
+      frame = requestAnimationFrame(tick);
+    }
+    function update() { cancelAnimationFrame(frame); last = 0; if (!calm.matches && !document.hidden) frame = requestAnimationFrame(tick); }
+    const ro = new ResizeObserver(() => { resize(); draw(time); }); ro.observe(canvas);
+    document.addEventListener('visibilitychange', update);
+    resize(); draw(0); update();
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); document.removeEventListener('visibilitychange', update); };
+  }
+
+  function startGl(canvas) {
+    let gl = null;
+    try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (_) {}
+    if (!gl) return null;
+    const VS = `
+      attribute vec2 aPos; attribute vec4 aStar; attribute vec3 aColor;    // aStar = 크기, 위상, 속도, 십자 여부
+      uniform float uTime; uniform mediump float uDpr; uniform mediump float uGlow;
+      varying vec3 vColor; varying vec4 vP; varying float vExt;            // vP = 밝기, 반지름, 번짐 반지름, 십자 길이
+      void main() {
+        float pulse = (1.0 + sin(uTime * aStar.z + aStar.y)) * 0.5;
+        float light = 0.14 + 0.84 * pulse * pulse;
+        float r = aStar.x * (0.65 + 0.45 * pulse);
+        float spread = aStar.x > 0.75 ? r * (2.0 + 5.0 * uGlow) : 0.0;
+        float ray = (aStar.w > 0.5 && pulse > 0.54) ? (pulse - 0.54) * 13.0 + r : 0.0;
+        vExt = max(max(spread, ray), r) + 1.0;
+        vColor = aColor; vP = vec4(light, r, spread, ray);
+        gl_Position = vec4(aPos.x * 2.0 - 1.0, 1.0 - aPos.y * 2.0, 0.0, 1.0);
+        gl_PointSize = vExt * 2.0 * uDpr;
+      }`;
+    const FS = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;                                               // 화소보다 작은 넓이를 계산하므로 가능하면 정밀하게
+      #else
+      precision mediump float;
+      #endif
+      uniform mediump float uDpr; uniform mediump float uGlow;
+      varying vec3 vColor; varying vec4 vP; varying float vExt;
+      void main() {
+        vec2 q = (gl_PointCoord - 0.5) * 2.0 * vExt;                       // 별 가운데에서 이 화소까지의 거리 (CSS px)
+        float d = length(q), p = 1.0 / uDpr;                               // p = 화소 한 칸의 크기
+        // 가운데 점: 2D 캔버스처럼 "화소가 덮인 넓이만큼만" 밝힘.
+        //  큰 점은 가장자리 한 칸에 걸쳐 서서히, 화소보다 작은 점은 같은 넓이의 네모로 보고 걸친 넓이를 계산 (밝기 총량이 보존됨)
+        float disc = clamp((vP.y - d) / p + 0.5, 0.0, 1.0);
+        float hs = vP.y * 0.8862;
+        vec2 ov = clamp(min(abs(q) + 0.5 * p, vec2(hs)) - max(abs(q) - 0.5 * p, vec2(-hs)), 0.0, p);
+        float a = vP.x * mix(ov.x * ov.y / (p * p), disc, smoothstep(0.5 * p, 1.0 * p, vP.y));
+        if (vP.z > 0.0) {                                                  // 번짐 (v2.2 번짐 그림과 같은 단계)
+          float t = d / vP.z;
+          float h = t < 0.18 ? mix(0.937, 0.67, t / 0.18) : t < 0.48 ? mix(0.67, 0.224, (t - 0.18) / 0.30) : mix(0.224, 0.0, clamp((t - 0.48) / 0.52, 0.0, 1.0));
+          a += vP.x * uGlow * h;
+        }
+        if (vP.w > 0.0) {                                                  // 십자: 꼭짓점 4개짜리 별 모양. 가는 빛줄기도 덮인 넓이만큼만 밝힘
+          vec2 s = abs(q); if (s.x < s.y) s = s.yx;                        // 여덟 조각이 대칭이라 한 조각만 계산
+          float hh = vP.y * 0.5;
+          float f = ((hh - vP.w) * s.y - hh * (s.x - vP.w)) / length(vec2(hh - vP.w, hh));   // 가장자리까지의 거리 (안쪽이 +)
+          float hw = f + s.y;                                              // 이 위치에서 빛줄기의 반쪽 굵기
+          a += vP.x * clamp(min(s.y + 0.5 * p, hw) - max(s.y - 0.5 * p, -hw), 0.0, p) / p;
+        }
+        gl_FragColor = vec4(vColor * a, min(a, 1.0));
+      }`;
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+      const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+      gl.attachShader(prog, sh);
+    }
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    const data = new Float32Array(stars.length * 9);          // 별 하나에 숫자 9개: 위치 2, 크기·위상·속도·십자 4, 색 3
+    stars.forEach((s, i) => {
+      const c = colors[s.color];
+      data.set([s.x, s.y, s.size, s.phase, s.speed, s.flare ? 1 : 0, parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255], i * 9);
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const attr = (name, size, off) => { const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 36, off); };
+    attr('aPos', 2, 0); attr('aStar', 4, 8); attr('aColor', 3, 24);
+    const uTime = gl.getUniformLocation(prog, 'uTime'), uDpr = gl.getUniformLocation(prog, 'uDpr');
+    gl.uniform1f(gl.getUniformLocation(prog, 'uGlow'), BLOOM);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);   // 빛을 더하는 방식 (2D 의 'lighter' 와 같음)
+    const maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+    let n = 0;
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2, maxPoint / 33);   // 가장 큰 별이 기기 한도를 넘지 않게
+      canvas.width = Math.round(w * s); canvas.height = Math.round(h * s); gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1f(uDpr, s); n = countFor(w, h);
+    }
+    function draw(time) { gl.uniform1f(uTime, time); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, n); }
+    return run(canvas, resize, draw);
+  }
+
+  // WebGL 을 못 쓸 때: v2.2 의 2D 캔버스 방식 (별마다 번짐 찍기 + 원 그리기)
+  function start2d(canvas) {
+    const ctx = canvas.getContext('2d'); if (!ctx) return null;
+    const halos = colors.map((color) => {
+      const tile = document.createElement('canvas'); tile.width = tile.height = 64;
+      const brush = tile.getContext('2d'), g = brush.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, color + 'ef'); g.addColorStop(0.18, color + 'ab'); g.addColorStop(0.48, color + '39'); g.addColorStop(1, color + '00');
+      brush.fillStyle = g; brush.fillRect(0, 0, 64, 64);
+      return tile;
+    });
+    let width = 0, height = 0;
+    function resize() {
+      width = canvas.clientWidth; height = canvas.clientHeight;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale); ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+    function draw(time) {
+      ctx.clearRect(0, 0, width, height); ctx.globalCompositeOperation = 'lighter';
+      const n = countFor(width, height);
+      for (let i = 0; i < n; i++) {
+        const s = stars[i], x = s.x * width, y = s.y * height;
+        const pulse = (1 + Math.sin(time * s.speed + s.phase)) / 2;
+        const light = 0.14 + 0.84 * pulse * pulse, r = s.size * (0.65 + 0.45 * pulse), spread = r * (2 + 5 * BLOOM);
+        if (s.size > 0.75) { ctx.globalAlpha = light * BLOOM; ctx.drawImage(halos[s.color], x - spread, y - spread, spread * 2, spread * 2); }
+        ctx.globalAlpha = light; ctx.fillStyle = colors[s.color];
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        if (s.flare && pulse > 0.54) {
+          const ray = (pulse - 0.54) * 13 + r;
+          ctx.beginPath();
+          ctx.moveTo(x, y - ray); ctx.lineTo(x + r * 0.5, y - r * 0.5); ctx.lineTo(x + ray, y);
+          ctx.lineTo(x + r * 0.5, y + r * 0.5); ctx.lineTo(x, y + ray);
+          ctx.lineTo(x - r * 0.5, y + r * 0.5); ctx.lineTo(x - ray, y);
+          ctx.lineTo(x - r * 0.5, y - r * 0.5); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    return run(canvas, resize, draw);
+  }
+
+  let canvas = document.getElementById('glitter'), stop = null;
+  function fallback() {                                       // 캔버스를 새것으로 바꿔 2D 로 다시 시작 (한 캔버스는 한 가지 방식만 쓸 수 있음)
+    if (stop) stop();
+    const fresh = canvas.cloneNode(false); canvas.replaceWith(fresh); canvas = fresh;
+    stop = start2d(canvas); canvas.dataset.mode = '2d';
+  }
+  const force2d = /[?&]glitter=2d\b/.test(location.search);   // 비교용: 주소 끝에 ?glitter=2d 를 붙이면 이전(2D) 방식으로 그림
+  stop = force2d ? null : startGl(canvas);
+  if (stop) {
+    canvas.dataset.mode = 'webgl';
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });   // 그래픽카드 연결이 끊기면 2D 로 전환
+  } else fallback();
+})();
+</script>
+</body>
+</html>

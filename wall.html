@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<!--
+============================================================
+ cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-04  v0.5  트리 ↔ 하트 전환을 비교용이 아닌 정식 기능으로 유지하기로 함 → 버튼 이름 "시안 비교" → "모양"
+ - 2026-12-04  v0.4
+     · 모양 비교: A 트리(기존) / B 하트 추가. 제목 아래 "시안 비교" 버튼으로 바꾸면 메모가 새 자리로 날아가 모임
+       (두 모양 모두 540칸, 같은 메모·같은 기능. 고른 모양은 브라우저에 기억)
+     · 떠 있는 느낌: 메모를 8개 층에 나눠 담고 층마다 다른 박자로 천천히 흔들리게 함 (메모 하나하나가 아니라
+       층 8개만 움직이므로 메모가 1,500장이어도 부담이 같음). 마우스를 움직이면 층마다 조금씩 다르게 따라옴
+     · 끌다가 놓으면 바로 멈추지 않고 미끄러지듯 감속
+     · "떠다님 끄기" 버튼(프로토타입 비교용). 기기의 움직임 줄이기 설정이면 처음부터 꺼짐
+ - 2026-12-04  v0.3
+     · 작성 횟수: 1인 1회 → 1인 7회까지. 버튼에 쓴 횟수(n/7) 표시, 7번을 다 쓰면 작성 창이 열리지 않음
+     · 작성 뒤 연출 추가: ① 내 메모 자리로 다가감 → ② 메모가 내려와 붙으며 불이 켜지고 빛 조각이 터짐
+       → ③ 트리 전체로 물러나며 내 메모에서부터 빛이 물결처럼 퍼짐 → ④ 완료 안내
+     · 사주풀이 보상은 첫 글을 썼을 때 한 번 안내, 두 번째 글부터는 남은 횟수 안내
+     · "내가 쓴 글 보기"는 누를 때마다 내 다음 글로 이동
+ - 2026-12-04  v0.2  전달받은 Wall 기획의 B안 "빛나는 밤의 트리"로 전면 교체
+     · 모양: 하트 → 트리. 꼭대기 메모 한 장에서 시작해 아래로 갈수록 넓어지는 4단 트리, 가장자리 몇 장은 살짝 어긋나게
+     · 색: 짙은 남색 배경 위에 크림색·연두색 메모가 조명처럼 떠 있음. 선택한 메모 주변만 빛이 번짐
+     · 배치: 글이 늘 때마다 다시 배치하던 방식 → 메모마다 고정 자리(540칸)를 두고 빈자리에 한 장씩 채움
+             (읽던 메모의 위치가 바뀌지 않고, 빈자리는 꺼진 조명처럼 희미하게 보여 트리 윤곽이 처음부터 보임)
+     · 확대 단계: 전체 보기에서는 색면만, 가까이 가면 작성자와 첫 두 줄(손글씨체)이 나타남
+     · 메모 열기: 어느 배율에서든 한 번 눌러 열림. 같은 색의 큰 종이 카드로 커지며 본문은 고딕체.
+                  휴대폰은 아래에서 올라오는 카드. 닫으면 보던 위치·배율 그대로
+     · 조작: 오른쪽 아래 − ＋ 트리 전체 보기, 첫 진입 때 조작 안내 한 번
+     · 작성 완료 보상: 포춘 쿠키 7회 → 2027 사주풀이 페이지 열람으로 변경
+ - 2026-12-04  v0.1  최초 작성 (하트 모양 Wall, 받는 사람 필수 지정, 1인 1회, 3회 상한)
+     · 로그인·DB·메일 미연결 — 직원과 글은 샘플, 내 글은 이 브라우저에만 임시 저장
+============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>격려 한마디 &amp; Wall · C&amp;R EVENT</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #0b1330;            /* ← [v0.2] 짙은 남색 (밤의 트리) */
+    --ink: #fff; --ink-sub: #aab4d6; --paper: #fffdf6; --text: #2a2418;
+    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+    --hand: "Nanum Pen Script", "Gaegu", cursive;          /* 메모 미리보기에만 쓰는 손글씨체 */
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: radial-gradient(120% 90% at 50% 40%, #16224d 0%, var(--bg) 60%, #070c20 100%); overflow: hidden; }
+  button, input, textarea { font: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .paper :focus-visible, .card :focus-visible { outline-color: #1c3a8a; }
+
+  /* 헤더 — 다른 페이지와 같은 구성 */
+  .top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 28px; font-size: 14px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
+  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+  .menu a[aria-current="page"] { color: #0b1330; background: #fff; }
+
+  /* 트리: 화면 전체가 끌고 확대할 수 있는 공간, 트리는 한 장의 층 */
+  .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+  .view.dragging { cursor: grabbing; }
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .slot, .note, .trunk { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 3px; }
+  /* ← [v0.4] 떠 있는 층: 메모를 8개 층에 나눠 담고 층 단위로만 움직임 */
+  .drift { position: absolute; left: 0; top: 0; animation: drift var(--t) ease-in-out var(--dl) infinite; transition: translate 0.6s ease-out; }
+  @keyframes drift {
+    0%, 100% { transform: translate(calc(var(--ax) * var(--amp)), calc(var(--ay) * var(--amp))); }
+    33% { transform: translate(calc(var(--ay) * -1 * var(--amp)), calc(var(--ax) * 0.6 * var(--amp))); }
+    66% { transform: translate(calc(var(--ax) * -0.7 * var(--amp)), calc(var(--ay) * -1 * var(--amp))); }
+  }
+  .world.still .drift { animation: none; translate: none !important; }
+  .world.morph .note, .world.morph .slot { transition: transform 1.2s cubic-bezier(0.6, 0, 0.2, 1); }   /* ← [v0.4] 모양을 바꿀 때 새 자리로 날아감 */
+  .trunk { transition: opacity 0.6s; } .world.heart .trunk { opacity: 0; }
+  .slot { background: rgba(255, 255, 255, 0.045); }         /* 빈자리: 꺼진 조명처럼 희미하게 */
+  .trunk { background: #3a2a1c; border-radius: 6px; }
+  .note {
+    padding: 14px 13px 10px; border: 0; text-align: left; color: var(--text); display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26);     /* 조명처럼 번지는 빛 */
+    transition: box-shadow 0.25s, filter 0.25s;
+  }
+  .note .from, .note .msg { opacity: 0; transition: opacity 0.3s; }
+  .world.near .note .from, .world.near .note .msg { opacity: 1; }   /* 가까이 갔을 때만 글자가 나타남 */
+  .note .from { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note .msg { font-family: var(--hand); font-size: 25px; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .n0 { background: #fff3cf; } .n1 { background: #d6ecae; } .n2 { background: #fffbe9; }
+  .note.mine { outline: 6px solid #ffd978; outline-offset: 3px; z-index: 3; }
+  .note.tome { outline: 6px solid #fff; outline-offset: 3px; z-index: 2; }
+  .note.sel { z-index: 6; box-shadow: 0 0 90px 30px rgba(255, 236, 170, 0.6); }   /* 선택한 메모 주변만 빛이 번짐 */
+  /* ← [v0.3] 작성 뒤 연출: 메모가 내려와 붙으며 불이 켜짐 / 빛이 물결처럼 퍼짐 / 빛 조각 */
+  .note.fresh { animation: stick 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, lightUp 1.6s ease both; z-index: 7; }
+  @keyframes stick { 0% { scale: 2.6; rotate: -16deg; } 100% { scale: 1; rotate: 0deg; } }
+  .note.twinkle { animation: twinkle 0.9s ease both; animation-delay: var(--d, 0s); }
+  @keyframes twinkle { 0%, 100% { scale: 1; filter: none; } 40% { scale: 1.14; filter: brightness(1.3); box-shadow: 0 0 80px 22px rgba(255, 236, 170, 0.8); } }
+  .fx { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+  .spark { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 14px 4px rgba(255, 233, 160, 0.8); animation: spark 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+  .spark.w { background: #fff; width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+  @keyframes spark { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+  @keyframes lightUp { 0% { opacity: 0; box-shadow: 0 0 0 0 rgba(255, 236, 170, 0); } 40% { opacity: 1; box-shadow: 0 0 160px 60px rgba(255, 236, 170, 0.85); } 100% { box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26); } }
+  @media (hover: hover) { .note:hover { z-index: 5; filter: brightness(1.05); box-shadow: 0 -8px 46px 10px rgba(255, 236, 170, 0.45); translate: 0 -6px; } }
+
+  /* 왼쪽 위 안내 글 */
+  .hud { position: fixed; left: 28px; top: 88px; z-index: 10; pointer-events: none; max-width: min(360px, calc(100vw - 56px)); }
+  .hud h1 { margin: 0 0 10px; font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2.8vw, 32px); line-height: 1.3; }
+  .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
+  .hud p b { color: #ffe9a8; font-size: 18px; }
+  /* ← [v0.5] 모양 바꾸기 (트리 ↔ 하트, 정식 기능) */
+  .cmp { pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; margin-top: 14px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); }
+  .cmp span { font-size: 12px; color: var(--ink-sub); padding: 0 8px 0 10px; }
+  .cmp button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .cmp button[aria-pressed="true"] { background: #fff; color: #0b1330; }
+
+  /* 아래쪽 조작부 */
+  .dock { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 10; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 20px; pointer-events: none; }
+  .dock > * { pointer-events: auto; }
+  .chips { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 150px; }
+  .chip { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 14px; font-weight: 600; }
+  .mid { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .hint { padding: 9px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 13px; color: #dfe5fa; white-space: nowrap; transition: opacity 0.5s; }
+  .hint.off { opacity: 0; }
+  .hint .t { display: none; }
+  @media (pointer: coarse) { .hint .m { display: none; } .hint .t { display: inline; } }
+  .cta { height: 54px; padding: 0 28px; border-radius: 999px; border: 0; background: #ffe9a8; color: #2a2418; font-size: 16px; font-weight: 700; box-shadow: 0 0 40px rgba(255, 233, 160, 0.35); }
+  .cta.done { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
+  .zoom { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; min-width: 150px; }
+  .zoom .grp { display: flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); }
+  .zoom button { min-width: 40px; height: 40px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .zoom button:hover { background: rgba(255, 255, 255, 0.12); }
+  .zoom .proto { font-size: 12px; color: var(--ink-sub); height: 32px; background: rgba(0, 0, 0, 0.3); }
+
+  /* 메모 열기: 같은 색의 큰 종이 카드. 뒤로 트리가 희미하게 보임 */
+  .over { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6, 10, 28, 0); transition: background 0.35s; }
+  .over.is-in, .over.plain { background: rgba(6, 10, 28, 0.62); }
+  .card { width: min(460px, 100%); max-height: 86vh; padding: 30px 30px 26px; border-radius: 4px; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+  .card .who small { display: block; font-size: 12px; font-weight: 500; color: #6d6452; }
+  .av { width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; }
+  .card .body { margin: 0; font-size: 17px; line-height: 1.75; overflow: auto; white-space: pre-wrap; min-height: 96px; }   /* 펼친 본문은 읽기 편한 고딕 */
+  .card .who.from { justify-content: flex-end; text-align: right; }
+  .x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.08); color: #4a4232; font-size: 22px; line-height: 1; }
+
+  /* 작성·완료 창 */
+  .paper { width: min(480px, 100%); max-height: 92vh; overflow: auto; background: var(--paper); color: var(--text); border-radius: 20px; padding: 26px 24px 22px; position: relative; }
+  .paper h2 { margin: 0 0 6px; font-size: 20px; }
+  .paper .sub { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: #6b6250; }
+  .btn { height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: #16224d; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.ghost { background: #efe9da; color: #4a4232; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
+  label.f { display: block; font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+  label.f small { font-weight: 500; color: #857b66; margin-left: 6px; }
+  .inp { width: 100%; height: 46px; padding: 0 14px; border: 1px solid #d9cfb9; border-radius: 12px; background: #fff; color: inherit; }
+  textarea.inp { height: 120px; padding: 12px 14px; resize: none; line-height: 1.6; }
+  .people { margin: 8px 0 0; max-height: 190px; overflow: auto; border: 1px solid #eae1cd; border-radius: 12px; background: #fff; }
+  .people button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid #f1eadc; background: none; color: inherit; text-align: left; font-size: 14px; }
+  .people button:last-child { border-bottom: 0; }
+  .people button:hover:not(:disabled) { background: #faf5e8; }
+  .people button:disabled { color: #b3a996; cursor: not-allowed; }
+  .people .nm { flex: 1; font-weight: 600; }
+  .people .nm small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
+  .people .ct { font-size: 12px; color: #857b66; white-space: nowrap; }
+  .people .empty { padding: 16px 12px; font-size: 14px; color: #857b66; }
+  .picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid #16224d; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }
+  .picked small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
+  .picked button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: #efe9da; color: #4a4232; font-size: 13px; font-weight: 600; }
+  .err { margin: 6px 0 0; font-size: 13px; color: #b3261e; font-weight: 600; }
+  .cnt { text-align: right; font-size: 12px; color: #857b66; margin-top: 4px; }
+  .gap { height: 18px; }
+  .gift { margin: 0 0 4px; padding: 14px 16px; border-radius: 14px; background: #fff3cf; font-size: 14px; line-height: 1.55; }
+  .gift b { display: block; font-size: 16px; margin-bottom: 2px; }
+
+  @media (max-width: 760px) {
+    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
+    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .menu::-webkit-scrollbar { display: none; }
+    .menu a { padding: 8px 12px; font-size: 13px; }
+    .hud { left: 16px; top: 100px; }
+    .dock { bottom: 12px; padding: 0 12px; flex-wrap: wrap; }
+    .chips, .zoom { min-width: 0; }
+    .mid { order: 3; width: 100%; }
+    .cta { width: 100%; }
+    .paper { padding: 22px 18px 18px; }
+    /* 휴대폰: 메모는 아래에서 올라오는 종이 카드로 열림 */
+    #noteOver { align-items: flex-end; padding: 0; }
+    .card { width: 100%; max-height: 78vh; border-radius: 18px 18px 0 0; padding: 30px 22px 26px; transform: translateY(105%); transform-origin: center; }
+    #noteOver.is-in .card { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <b>C&amp;R EVENT</b>
+  <nav class="menu" aria-label="메뉴">
+    <a href="index.html">CEO 송년사</a>
+    <a href="fortune.html">포춘 쿠키</a>
+    <a href="wall.html" aria-current="page">격려 한마디 &amp; Wall</a>
+    <a href="photos.html">팀·동호회 사진</a>
+  </nav>
+</header>
+
+<div class="view" id="view" aria-label="격려 메시지 트리. 끌어서 이동하고 스크롤로 확대·축소합니다.">
+  <div class="world" id="world"></div>
+</div>
+
+<div class="hud">
+  <h1>30년을 함께 만든<br>우리의 이야기</h1>
+  <p>메시지 <b id="hudCount"></b>개</p>
+  <div class="cmp" role="group" aria-label="모양 바꾸기"><span>모양</span><button type="button" id="shapeTree">A 트리</button><button type="button" id="shapeHeart">B 하트</button></div>
+</div>
+
+<div class="dock">
+  <div class="chips">
+    <button class="chip" id="toMeBtn" type="button"></button>
+    <button class="chip" id="mineBtn" type="button" hidden>내가 쓴 글 보기</button>
+  </div>
+  <div class="mid">
+    <div class="hint off" id="hint" hidden><span class="m">스크롤로 확대 · 드래그로 이동 · 메모를 눌러 읽기</span><span class="t">두 손가락으로 확대 · 한 손가락으로 이동</span></div>
+    <button class="cta" id="writeBtn" type="button">격려 한마디 남기기</button>
+  </div>
+  <div class="zoom">
+    <button class="proto" id="floatBtn" type="button">떠다님 끄기</button>
+    <button class="proto" id="resetBtn" type="button">프로토타입 초기화</button>
+    <div class="grp" role="group" aria-label="확대·축소">
+      <button type="button" id="zoomOut" aria-label="축소">−</button>
+      <button type="button" id="zoomIn" aria-label="확대">＋</button>
+      <button type="button" id="zoomFit">트리 전체 보기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 메모 열기 -->
+<div class="over" id="noteOver" hidden>
+  <article class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cBody">
+    <button class="x" id="noteClose" type="button" aria-label="닫기">×</button>
+    <div class="who"><span class="av" id="cToAv"></span><span>To. <span id="cTo"></span><small id="cToTeam"></small></span></div>
+    <p class="body" id="cBody"></p>
+    <div class="who from"><span>From. <span id="cFrom"></span><small id="cFromTeam"></small></span><span class="av" id="cFromAv"></span></div>
+  </article>
+</div>
+
+<!-- 작성 창 -->
+<div class="over plain" id="writeOver" hidden>
+  <form class="paper" id="writeForm" role="dialog" aria-modal="true" aria-labelledby="wTitle" novalidate>
+    <button class="x" id="writeClose" type="button" aria-label="닫기">×</button>
+    <h2 id="wTitle">격려 한마디 남기기</h2>
+    <p class="sub" id="wSub"></p>
+
+    <label class="f" for="search">받는 사람 <small>필수 · 다음 주자</small></label>
+    <div id="pickArea">
+      <input class="inp" id="search" type="search" placeholder="이름이나 팀으로 찾기" autocomplete="off">
+      <div class="people" id="people"></div>
+    </div>
+    <div class="picked" id="picked" hidden><span class="av" id="pkAv"></span><span><span id="pkName"></span><small id="pkTeam"></small></span><button type="button" id="pkChange">바꾸기</button></div>
+    <p class="err" id="errTo" hidden>받는 사람을 골라 주세요.</p>
+
+    <div class="gap"></div>
+    <label class="f" for="msg">격려 한마디 <small>필수 · 200자까지</small></label>
+    <textarea class="inp" id="msg" maxlength="200" placeholder="올 한 해, 덕분에 든든했어요."></textarea>
+    <div class="cnt"><span id="msgCnt">0</span> / 200</div>
+    <p class="err" id="errMsg" hidden>격려 한마디를 적어 주세요.</p>
+
+    <div class="row">
+      <button class="btn ghost" id="writeCancel" type="button">취소</button>
+      <button class="btn" type="submit">트리에 붙이기</button>
+    </div>
+  </form>
+</div>
+
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<!-- 작성 완료 -->
+<div class="over plain" id="doneOver" hidden>
+  <div class="paper" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <h2 id="dTitle">트리에 불이 하나 더 켜졌어요</h2>
+    <p class="sub" id="dSub"></p>
+    <div class="gift" id="dGift"><b>2027 사주풀이가 열렸어요</b>격려를 남긴 분께 내년 운세를 점쳐 볼 기회를 드립니다.</div>
+    <div class="row">
+      <button class="btn ghost" id="doneStay" type="button">내 글 보기</button>
+      <button class="btn" id="doneMore" type="button">한마디 더 남기기</button>
+      <a class="btn" id="doneSaju" href="saju.html">사주풀이 보러 가기</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------
+   1) 규칙 (SSOT)
+   ------------------------------------------------------------ */
+const MAX_RECEIVE = 3;      // 한 사람이 받을 수 있는 최대 횟수
+const MAX_WRITE = 7;        // ← [v0.3] 한 사람이 쓸 수 있는 최대 횟수 (이전: 1회)
+const MAX_LEN = 200;        // 메시지 글자 수 상한 (제안값)
+const NOTE = 150;           // 메모 한 변(px, 확대 전) — 트리 위에서는 모두 같은 크기
+const SX = 164, SY = 142;   // 메모 사이 가로·세로 간격(px, 확대 전)
+const NEAR_AT = 0.42;       // 이 배율 이상으로 가까이 가면 작성자와 첫 두 줄이 나타남
+const STORE_KEY = 'cnr-event:wall';
+const ME = { id: 'me', name: '나', team: '로그인 연결 전' };
+
+/* ------------------------------------------------------------
+   2) 샘플 데이터 — DB 연결 시 실제 직원·글로 교체
+   ------------------------------------------------------------ */
+let seed = 20261204;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }   // 항상 같은 샘플·같은 자리가 나오도록 고정된 난수
+
+const PEOPLE = Array.from({ length: 240 }, (_, i) => ({ id: 'p' + i, name: '직원 ' + String(i + 1).padStart(3, '0'), team: '샘플 ' + (i % 12 + 1) + '팀' }));
+const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p])); byId.me = ME;
+const SAMPLE_LINES = [
+  '올 한 해, 덕분에 든든했어요.', '바쁜 와중에도 늘 먼저 도와줘서 고마웠어요.', '질문할 때마다 친절하게 알려줘서 큰 힘이 됐어요.',
+  '함께 일해서 즐거웠습니다. 내년에도 잘 부탁해요.', '꼼꼼하게 챙겨 준 덕분에 실수 없이 마쳤어요.', '힘든 프로젝트였는데 끝까지 같이 해줘서 고마워요.',
+  '항상 밝게 인사해 줘서 아침이 좋았어요.', '조용히 뒤에서 챙겨 주는 거, 다 알고 있어요.', '올해 가장 많이 배운 건 당신 덕분이에요.',
+  '어려운 부탁도 흔쾌히 받아 줘서 감사했습니다.', '회의 때마다 좋은 아이디어 고마웠어요.', '새해에는 더 자주 같이 점심 먹어요.',
+  '덕분에 팀 분위기가 한결 좋아졌어요.', '늦게까지 함께 남아 준 날, 잊지 않을게요.'
+];
+
+/* ------------------------------------------------------------
+   3) 트리 자리 — 메모마다 고정 좌표. 새 글은 미리 확보한 빈자리에 한 장씩 채움   ← [v0.2]
+   ------------------------------------------------------------ */
+// 4단 트리: 각 단은 9줄, 한 줄에 2장씩 늘고, 다음 단은 조금 좁게 다시 시작 → 꼭대기 1장에서 맨 아래 29장까지 (총 540칸)
+// ← [v0.4] 모양 두 가지(A 트리 / B 하트). 둘 다 540칸이고, 메모는 "몇 번째 글인지"만 기억하므로 모양을 바꿔도 같은 메모가 새 자리로 옮겨 감
+function shuffled(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function boundsOf(slots, extra) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of slots) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
+  return { x0: x0 - NOTE, y0: y0 - NOTE, x1: x1 + NOTE, y1: y1 + NOTE + (extra || 0) };
+}
+function buildTree() {
+  const slots = []; let rowNo = 0;
+  for (let tier = 0; tier < 4; tier++) {
+    for (let i = 0; i < 9; i++, rowNo++) {
+      const count = 1 + tier * 4 + i * 2;
+      for (let j = 0; j < count; j++) {
+        const edge = (j === 0 || j === count - 1) && count > 1;
+        const loose = edge && rnd() < 0.45;                  // 가장자리 몇 장만 살짝 어긋나게
+        slots.push({
+          x: (j - (count - 1) / 2) * SX + (rnd() - 0.5) * (loose ? 54 : 10),
+          y: rowNo * SY + (rnd() - 0.5) * (loose ? 40 : 10),
+          rot: (rnd() - 0.5) * (loose ? 16 : 8)
+        });
+      }
+    }
+  }
+  const trunk = []; for (let r = 0; r < 2; r++) for (let c = -1; c <= 1; c++) trunk.push({ x: c * SX * 0.92, y: (rowNo + r) * SY + 6 });
+  // 채우는 순서: 꼭대기 한 장이 먼저, 나머지는 섞어서 → 글이 적어도 트리 전체에 고르게 불이 켜짐
+  const order = shuffled(slots.map((_, i) => i).slice(1)); order.unshift(0);
+  return { slots, trunk, order, bounds: boundsOf(slots, SY * 1.6) };
+}
+function buildHeart() {
+  // 하트 곡선 (x²+y²−1)³ − x²y³ ≤ 0 의 안쪽에 벽돌 쌓듯 엇갈린 줄로 자리를 놓음. 540칸이 되도록 하트 크기를 맞춤
+  const inside = (x, y) => { const a = x * x + y * y - 1; return a * a * a - x * x * y * y * y; };
+  const fill = (S) => {
+    const out = [];
+    for (let r = -14; r <= 14; r++) for (let c = -16; c <= 16; c++) {
+      const x = (c + (r & 1 ? 0.5 : 0)) * SX, y = r * SY, f = inside(x / S, -(y / S) + 0.12);
+      if (f <= 0) out.push({ x, y, f });
+    }
+    return out;
+  };
+  let lo = 800, hi = 3200;
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fill(mid).length >= 540) hi = mid; else lo = mid; }
+  const cells = fill(hi).sort((a, b) => a.f - b.f).slice(0, 540);   // 넘치는 칸은 가장자리부터 덜어 냄
+  const slots = cells.sort((a, b) => a.y - b.y || a.x - b.x).map((c) => {
+    const loose = c.f > -0.06 && rnd() < 0.4;                // 가장자리 몇 장만 살짝 어긋나게
+    return { x: c.x + (rnd() - 0.5) * (loose ? 46 : 10), y: c.y + (rnd() - 0.5) * (loose ? 36 : 10), rot: (rnd() - 0.5) * (loose ? 16 : 8) };
+  });
+  return { slots, trunk: [], order: shuffled(slots.map((_, i) => i)), bounds: boundsOf(slots) };
+}
+const SHAPES = { tree: buildTree(), heart: buildHeart() };
+const SHAPE_KEY = STORE_KEY + '-shape';
+let shapeKey = 'tree'; try { if (localStorage.getItem(SHAPE_KEY) === 'heart') shapeKey = 'heart'; } catch (_) {}
+let SLOTS = SHAPES[shapeKey].slots, ORDER = SHAPES[shapeKey].order, bounds = SHAPES[shapeKey].bounds;
+
+const world = document.getElementById('world'), view = document.getElementById('view');
+const $ = (id) => document.getElementById(id);
+const slotEls = SLOTS.map((s) => {
+  const d = document.createElement('div'); d.className = 'slot';
+  d.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) rotate(' + s.rot.toFixed(1) + 'deg)';
+  world.appendChild(d); return d;
+});
+SHAPES.tree.trunk.forEach((t) => { const d = document.createElement('div'); d.className = 'trunk'; d.style.transform = 'translate(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px)'; world.appendChild(d); });
+world.classList.toggle('heart', shapeKey === 'heart');
+// ← [v0.4] 떠 있는 층 8개: 층마다 흔들리는 방향·박자·깊이가 다름. 메모는 아무 층에나 고르게 나눠 담음
+const DRIFT_N = 8;
+const drifts = Array.from({ length: DRIFT_N }, (_, i) => {
+  const d = document.createElement('div'); d.className = 'drift';
+  const a = (i / DRIFT_N) * Math.PI * 2 + 0.4;
+  d.style.setProperty('--ax', Math.cos(a).toFixed(2)); d.style.setProperty('--ay', Math.sin(a).toFixed(2));
+  d.style.setProperty('--t', (6 + (i * 37 % 8) * 0.55).toFixed(2) + 's'); d.style.setProperty('--dl', (-i * 1.3).toFixed(1) + 's');
+  d.depth = (i / (DRIFT_N - 1)) * 2 - 1;                     // -1(뒤) ~ 1(앞): 마우스를 따라오는 정도
+  world.appendChild(d); return d;
+});
+
+/* ------------------------------------------------------------
+   4) 메모
+   ------------------------------------------------------------ */
+const received = {};                                        // 사람별 받은 횟수
+function canReceive(id) { return (received[id] || 0) < MAX_RECEIVE; }
+function initial(name) { return name === '나' ? '나' : name.slice(-2); }
+const notes = [];
+
+function addNote(from, to, text, fresh) {
+  if (notes.length >= SLOTS.length) return null;            // 자리가 다 찼을 때 (540칸)
+  received[to] = (received[to] || 0) + 1;
+  const slotIndex = ORDER[notes.length], s = SLOTS[slotIndex];
+  const n = { from, to, text, color: Math.floor(rnd() * 3), x: s.x, y: s.y };
+  const el = document.createElement('button'); el.type = 'button';
+  el.className = 'note n' + n.color + (from === 'me' ? ' mine' : '') + (to === 'me' ? ' tome' : '') + (fresh ? ' fresh' : '');
+  el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) rotate(' + s.rot.toFixed(1) + 'deg)';
+  el.setAttribute('aria-label', byId[from].name + ' 님이 ' + byId[to].name + ' 님에게 남긴 메모 열기');
+  const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = byId[from].name;
+  const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = text;
+  el.append(fr, msg);
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (!dragMoved) openNote(n); });
+  slotEls[slotIndex].hidden = true;                          // 빈자리 표시를 메모로 교체
+  n.el = el; drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N].appendChild(el); notes.push(n);   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
+  return n;
+}
+function renderCounts() {
+  $('hudCount').textContent = notes.length;
+  const toMe = notes.filter(n => n.to === 'me').length;
+  $('toMeBtn').textContent = '내가 받은 격려 ' + toMe; $('toMeBtn').hidden = toMe === 0;
+}
+for (let i = 0; i < 180; i++) {                             // 샘플 글 180개: 작성자는 한 번씩만, 받는 사람은 3회 상한
+  if (i === 40) { addNote('p200', 'me', '올해 맡은 일마다 끝까지 책임져 줘서 고마웠어요.'); continue; }    // "내가 받은 격려" 시연용
+  if (i === 120) { addNote('p201', 'me', '덕분에 한 해가 수월했습니다. 내년에도 함께해요.'); continue; }
+  let to; do { to = PEOPLE[Math.floor(rnd() * PEOPLE.length)].id; } while (to === 'p' + i || !canReceive(to));
+  addNote('p' + i, to, SAMPLE_LINES[Math.floor(rnd() * SAMPLE_LINES.length)]);
+}
+
+/* ------------------------------------------------------------
+   5) 보는 위치(카메라) — 확대·축소, 이동
+   ------------------------------------------------------------ */
+const cam = { k: 1, x: 0, y: 0 };
+let kMin = 0.05; const K_MAX = 2.4;
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+function apply() {
+  world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')';
+  world.classList.toggle('near', cam.k >= NEAR_AT);         // 확대 단계에 따라 보이는 정보가 달라짐
+  // ← [v0.4] 흔들림 폭: 멀리서도 가까이서도 화면에서는 비슷한 크기로 보이게 (값이 바뀔 때만 다시 적용)
+  const amp = Math.round(Math.max(7, Math.min(28, 5 / cam.k)));
+  if (amp !== lastAmp) { lastAmp = amp; world.style.setProperty('--amp', amp + 'px'); }
+}
+let lastAmp = 0;
+// ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
+function placeAll() {
+  SLOTS.forEach((s, i) => { slotEls[i].style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) rotate(' + s.rot.toFixed(1) + 'deg)'; slotEls[i].hidden = false; });
+  notes.forEach((n, i) => {
+    const s = SLOTS[ORDER[i]]; n.x = s.x; n.y = s.y; slotEls[ORDER[i]].hidden = true;
+    n.el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) rotate(' + s.rot.toFixed(1) + 'deg)';
+  });
+}
+let morphTimer = 0;
+function setShape(key) {
+  if (key === shapeKey || posting) return;
+  shapeKey = key; SLOTS = SHAPES[key].slots; ORDER = SHAPES[key].order; bounds = SHAPES[key].bounds;
+  try { localStorage.setItem(SHAPE_KEY, key); } catch (_) {}
+  world.classList.add('morph'); world.classList.toggle('heart', key === 'heart');
+  placeAll(); renderShapeUi(); flyTo(fitTarget(), 1100);
+  clearTimeout(morphTimer); morphTimer = setTimeout(() => world.classList.remove('morph'), 1300);
+}
+function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); }
+$('shapeTree').addEventListener('click', () => setShape('tree')); $('shapeHeart').addEventListener('click', () => setShape('heart')); renderShapeUi();
+// ← [v0.4] 떠다님 켜고 끄기 (프로토타입 비교용)
+function setFloat(on) { world.classList.toggle('still', !on); $('floatBtn').textContent = on ? '떠다님 끄기' : '떠다님 켜기'; }
+$('floatBtn').addEventListener('click', () => setFloat(world.classList.contains('still')));
+if (calm.matches) setFloat(false);
+// 마우스를 따라 층마다 조금씩 다르게 움직임 (앞 층은 많이, 뒤 층은 반대로 조금)
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || ptrs.size || world.classList.contains('still')) return;
+  const mx = (e.clientX / window.innerWidth - 0.5) * 2, my = (e.clientY / window.innerHeight - 0.5) * 2, r = 9 / cam.k;
+  for (const d of drifts) d.style.translate = (-mx * d.depth * r).toFixed(1) + 'px ' + (-my * d.depth * r).toFixed(1) + 'px';
+});
+function fitTarget() {
+  const w = window.innerWidth, h = window.innerHeight, small = w < 760;
+  const top = small ? 190 : 76, bottom = small ? 150 : 96;
+  const bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
+  const k = Math.min((w - 24) / bw, (h - top - bottom) / bh);
+  kMin = k * 0.7;
+  return { k, x: w / 2 - (bounds.x0 + bw / 2) * k, y: top + (h - top - bottom) / 2 - (bounds.y0 + bh / 2) * k };
+}
+let flyRaf = 0, glideRaf = 0;
+function flyTo(t, ms) {
+  cancelAnimationFrame(flyRaf); cancelAnimationFrame(glideRaf);
+  if (calm.matches || !ms) { Object.assign(cam, t); apply(); return; }
+  const a = { ...cam }, t0 = performance.now();
+  (function step(now) {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    cam.k = a.k + (t.k - a.k) * e; cam.x = a.x + (t.x - a.x) * e; cam.y = a.y + (t.y - a.y) * e; apply();
+    if (p < 1) flyRaf = requestAnimationFrame(step);
+  })(t0);
+}
+function flyToNote(n, k) { k = k || 1; flyTo({ k, x: window.innerWidth / 2 - n.x * k, y: window.innerHeight / 2 - n.y * k }, 800); }
+function zoomAt(sx, sy, factor) {                           // 커서(또는 손가락)가 놓인 지점을 중심으로 확대·축소
+  const k2 = Math.max(kMin, Math.min(K_MAX, cam.k * factor)), r = k2 / cam.k;
+  cam.x = sx - (sx - cam.x) * r; cam.y = sy - (sy - cam.y) * r; cam.k = k2; apply();
+}
+view.addEventListener('wheel', (e) => { e.preventDefault(); cancelAnimationFrame(flyRaf); cancelAnimationFrame(glideRaf); hideHint(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
+
+// 끌어서 이동 + 두 손가락 확대·축소
+const ptrs = new Map(); let dragMoved = false, pinch = 0, vx = 0, vy = 0, lastT = 0;
+view.addEventListener('pointerdown', (e) => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cancelAnimationFrame(flyRaf); cancelAnimationFrame(glideRaf); vx = vy = 0;
+  if (ptrs.size === 1) dragMoved = false;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragMoved = true; }
+});
+window.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (ptrs.size === 1) {
+    if (!dragMoved && Math.hypot(dx, dy) < 6) return;       // 살짝 움직인 건 "누르기"로 봄
+    dragMoved = true; view.classList.add('dragging'); hideHint();
+    cam.x += dx; cam.y += dy; apply();
+    const now = performance.now(), dt = Math.max(1, now - lastT); lastT = now;      // ← [v0.4] 끄는 속도를 기억해 두었다가 놓을 때 이어서 미끄러짐
+    vx = vx * 0.6 + (dx / dt) * 0.4; vy = vy * 0.6 + (dy / dt) * 0.4;
+  }
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch);
+    pinch = d; hideHint();
+  }
+});
+function glide() {                                          // ← [v0.4] 놓은 뒤 서서히 감속
+  if (calm.matches || performance.now() - lastT > 80 || Math.hypot(vx, vy) < 0.15) return;
+  let t0 = performance.now();
+  (function step(now) {
+    const dt = Math.min(40, now - t0); t0 = now;
+    cam.x += vx * dt; cam.y += vy * dt; apply();
+    const f = Math.pow(0.94, dt / 16); vx *= f; vy *= f;
+    if (Math.hypot(vx, vy) > 0.02) glideRaf = requestAnimationFrame(step);
+  })(t0);
+}
+function endPtr(e) { if (ptrs.size === 1 && ptrs.has(e.pointerId) && dragMoved && !pinch) glide(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (ptrs.size === 0) { view.classList.remove('dragging'); setTimeout(() => { dragMoved = false; }, 0); } }
+window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
+
+// 전체 보기처럼 메모가 아주 작을 때: 정확히 누르지 않아도 가장 가까운 메모가 열리게 함
+view.addEventListener('click', (e) => {
+  if (dragMoved) return;
+  const wx = (e.clientX - cam.x) / cam.k, wy = (e.clientY - cam.y) / cam.k;
+  let best = null, bd = Infinity;
+  for (const n of notes) { const d = Math.hypot(n.x - wx, n.y - wy); if (d < bd) { bd = d; best = n; } }
+  if (best && bd * cam.k < 28) openNote(best);              // 화면에서 28px 안쪽이면 그 메모로 봄
+});
+
+$('zoomIn').addEventListener('click', () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.6));
+$('zoomOut').addEventListener('click', () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.6));
+$('zoomFit').addEventListener('click', () => flyTo(fitTarget(), 700));
+window.addEventListener('resize', () => { const t = fitTarget(); if (cam.k < kMin) flyTo(t, 0); });
+
+/* ------------------------------------------------------------
+   6) 메모 열기 — 누른 메모가 같은 색의 큰 종이 카드로 커짐. 닫으면 보던 위치·배율 그대로
+   ------------------------------------------------------------ */
+const COLORS = ['#fff3cf', '#d6ecae', '#fffbe9'];
+const over = $('noteOver'), card = $('card');
+let opened = null, closeTimer = 0;
+const small = () => window.innerWidth < 760;
+
+function openNote(n) {
+  if (opened) return;
+  clearTimeout(closeTimer);
+  const to = byId[n.to], from = byId[n.from];
+  card.style.background = COLORS[n.color];
+  $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; $('cToAv').textContent = initial(to.name);
+  $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; $('cFromAv').textContent = initial(from.name);
+  $('cBody').textContent = n.text;
+  opened = n; n.el.classList.add('sel');
+  over.hidden = false;
+  if (!small() && !calm.matches) {                           // 메모가 있던 자리에서 가운데로 커짐
+    card.style.transition = 'none'; card.style.transform = 'none';
+    const r = n.el.getBoundingClientRect(), f = card.getBoundingClientRect();
+    card.style.transform = 'translate(' + (r.left - f.left).toFixed(1) + 'px,' + (r.top - f.top).toFixed(1) + 'px) scale(' + (r.width / f.width).toFixed(4) + ',' + (r.height / f.height).toFixed(4) + ')';
+    card.getBoundingClientRect(); card.style.transition = ''; card.style.transform = 'none';
+  } else { card.style.transform = ''; over.getBoundingClientRect(); }
+  over.classList.add('is-in');
+  $('noteClose').focus({ preventScroll: true });
+}
+function closeNote() {
+  if (!opened) return;
+  const n = opened; over.classList.remove('is-in');
+  if (!small() && !calm.matches) {
+    const r = n.el.getBoundingClientRect(), f = card.getBoundingClientRect();
+    card.style.transform = 'translate(' + (r.left - f.left).toFixed(1) + 'px,' + (r.top - f.top).toFixed(1) + 'px) scale(' + (r.width / f.width).toFixed(4) + ',' + (r.height / f.height).toFixed(4) + ')';
+  } else card.style.transform = '';
+  closeTimer = setTimeout(() => { over.hidden = true; n.el.classList.remove('sel'); opened = null; n.el.focus({ preventScroll: true }); }, calm.matches ? 0 : 380);
+}
+$('noteClose').addEventListener('click', closeNote);
+over.addEventListener('click', (e) => { if (e.target === over) closeNote(); });
+
+/* ------------------------------------------------------------
+   7) 작성 — 받는 사람(다음 주자) 필수, 1인 7회까지
+   ------------------------------------------------------------ */
+let myNotes = [], pickedId = null, posting = false;          // ← [v0.3] 내 글 여러 개
+function renderPeople() {
+  const q = $('search').value.trim(), box = $('people'); box.textContent = '';
+  const list = PEOPLE.filter(p => !q || p.name.includes(q) || p.team.includes(q)).slice(0, 40);
+  if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '찾는 사람이 없어요. 이름이나 팀을 다시 확인해 주세요.'; box.appendChild(d); return; }
+  for (const p of list) {
+    const b = document.createElement('button'); b.type = 'button';
+    const av = document.createElement('span'); av.className = 'av'; av.textContent = initial(p.name);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const tm = document.createElement('small'); tm.textContent = p.team; nm.appendChild(tm);
+    const ct = document.createElement('span'); ct.className = 'ct';
+    const r = received[p.id] || 0;
+    ct.textContent = '받은 격려 ' + r + '/' + MAX_RECEIVE + (r >= MAX_RECEIVE ? ' · 마감' : '');
+    b.disabled = r >= MAX_RECEIVE;                          // 3회를 다 받은 사람은 고를 수 없음
+    b.append(av, nm, ct);
+    b.addEventListener('click', () => pick(p.id));
+    box.appendChild(b);
+  }
+}
+function pick(id) {
+  pickedId = id; const p = byId[id];
+  $('pkName').textContent = p.name; $('pkTeam').textContent = p.team; $('pkAv').textContent = initial(p.name);
+  $('pickArea').hidden = true; $('picked').hidden = false; $('errTo').hidden = true;
+  $('msg').focus({ preventScroll: true });
+}
+function unpick() { pickedId = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); $('search').focus({ preventScroll: true }); }
+function openWrite() {
+  if (posting) return;
+  if (myNotes.length >= MAX_WRITE) { showMine(); return; }   // ← [v0.3] 7번을 다 썼으면 내 글로 이동
+  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다. 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myNotes.length) + '번)';
+  $('search').value = ''; $('msg').value = ''; $('msgCnt').textContent = '0';
+  $('errTo').hidden = true; $('errMsg').hidden = true; pickedId = null;
+  $('pickArea').hidden = false; $('picked').hidden = true; renderPeople();
+  $('writeOver').hidden = false; $('search').focus({ preventScroll: true });
+}
+function closeWrite() { $('writeOver').hidden = true; $('writeBtn').focus({ preventScroll: true }); }
+$('search').addEventListener('input', renderPeople);
+$('pkChange').addEventListener('click', unpick);
+$('msg').addEventListener('input', () => { $('msgCnt').textContent = $('msg').value.length; if ($('msg').value.trim()) $('errMsg').hidden = true; });
+$('writeBtn').addEventListener('click', openWrite);
+$('writeClose').addEventListener('click', closeWrite); $('writeCancel').addEventListener('click', closeWrite);
+
+$('writeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('msg').value.trim().slice(0, MAX_LEN);
+  const okTo = !!pickedId && canReceive(pickedId), okMsg = text.length > 0;
+  $('errTo').hidden = okTo; $('errMsg').hidden = okMsg;
+  if (!okTo) { if (pickedId) unpick(); else $('search').focus({ preventScroll: true }); return; }
+  if (!okMsg) { $('msg').focus({ preventScroll: true }); return; }
+  post(pickedId, text, true);
+});
+
+// ← [v0.3] 버튼 문구: 쓴 횟수에 따라 바뀜
+function renderWriteUi() {
+  const c = myNotes.length, b = $('writeBtn');
+  b.textContent = c === 0 ? '격려 한마디 남기기' : c < MAX_WRITE ? '격려 한마디 더 남기기 (' + c + '/' + MAX_WRITE + ')' : MAX_WRITE + '번 모두 작성 · 내 글 보기';
+  b.classList.toggle('done', c >= MAX_WRITE);
+  $('mineBtn').hidden = c === 0; $('mineBtn').textContent = '내가 쓴 글 ' + c;
+}
+function saveMine() { try { localStorage.setItem(STORE_KEY, JSON.stringify(myNotes.map(n => ({ to: n.to, text: n.text })))); } catch (_) {} }   // 사주풀이 페이지가 이 기록으로 열람 자격을 확인
+let mineIdx = 0;
+function showMine() { if (myNotes.length) flyToNote(myNotes[mineIdx++ % myNotes.length]); }   // 누를 때마다 내 다음 글로
+
+function post(toId, text, fresh) {
+  if (myNotes.length >= MAX_WRITE) return;
+  if (!fresh) { const n = addNote('me', toId, text, false); if (n) myNotes.push(n); return; }   // 저장된 글을 다시 불러올 때: 연출 없이
+  posting = true; $('writeOver').hidden = true;
+  const slot = SLOTS[ORDER[notes.length]];                   // 이번 글이 들어갈 빈자리
+  const q = calm.matches ? 0 : 1;                            // 움직임 줄이기 설정이면 연출 없이 바로
+  // ① 내 메모가 붙을 자리로 다가감
+  flyTo({ k: 0.9, x: window.innerWidth / 2 - slot.x * 0.9, y: window.innerHeight / 2 - slot.y * 0.9 }, 800 * q);
+  setTimeout(() => {
+    // ② 메모가 내려와 붙으며 불이 켜지고 빛 조각이 터짐
+    const n = addNote('me', toId, text, true); if (!n) { posting = false; return; }
+    myNotes.push(n); saveMine(); renderCounts(); renderWriteUi();
+    if (q) setTimeout(() => burst(n), 520);
+    setTimeout(() => {
+      // ③ 트리 전체로 물러나며 내 메모에서부터 빛이 퍼짐
+      n.el.classList.remove('fresh');
+      flyTo(fitTarget(), 900 * q); if (q) ripple(n);
+      setTimeout(() => {
+        // ④ 완료 안내
+        const first = myNotes.length === 1, left = MAX_WRITE - myNotes.length;
+        $('dSub').textContent = byId[toId].name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다(프로토타입에서는 보내지 않아요).' + (left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
+        $('dGift').hidden = !first; $('doneSaju').hidden = !first; $('doneMore').hidden = first || left <= 0;
+        $('doneOver').hidden = false; $('doneStay').focus({ preventScroll: true }); posting = false;
+      }, 1900 * q);
+    }, 1750 * q);
+  }, 700 * q);
+}
+// 빛 조각: 메모 한가운데에서 사방으로 튀어 나감
+function burst(n) {
+  const r = n.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, fx = $('fx');
+  for (let i = 0; i < 30; i++) {
+    const sp = document.createElement('span'), a = (i / 30) * Math.PI * 2 + Math.random() * 0.4, d = 90 + Math.random() * 170;
+    sp.className = 'spark' + (i % 3 === 0 ? ' w' : '');
+    sp.style.left = cx + 'px'; sp.style.top = cy + 'px';
+    sp.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px'); sp.style.setProperty('--dy', (Math.sin(a) * d).toFixed(0) + 'px');
+    sp.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+    fx.appendChild(sp); setTimeout(() => sp.remove(), 1500);
+  }
+}
+// 빛 물결: 내 메모에서 먼 메모일수록 조금 늦게 반짝임
+function ripple(from) {
+  for (const n of notes) {
+    if (n === from) continue;
+    n.el.style.setProperty('--d', (Math.hypot(n.x - from.x, n.y - from.y) / 2600 + 0.25).toFixed(2) + 's');
+    n.el.classList.add('twinkle');
+  }
+  setTimeout(() => { for (const n of notes) n.el.classList.remove('twinkle'); }, 3400);
+}
+$('doneStay').addEventListener('click', () => { $('doneOver').hidden = true; const n = myNotes[myNotes.length - 1]; if (n) flyToNote(n); });
+$('doneMore').addEventListener('click', () => { $('doneOver').hidden = true; openWrite(); });
+$('mineBtn').addEventListener('click', showMine);
+let toMeIdx = 0;
+$('toMeBtn').addEventListener('click', () => { const l = notes.filter(n => n.to === 'me'); if (l.length) flyToNote(l[toMeIdx++ % l.length]); });   // 누를 때마다 다음 글로
+$('resetBtn').addEventListener('click', () => { try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '-hint'); } catch (_) {} location.reload(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (opened) closeNote(); else if (!$('writeOver').hidden) closeWrite(); else if (!$('doneOver').hidden) $('doneOver').hidden = true;
+});
+
+/* ------------------------------------------------------------
+   8) 첫 진입 안내 — 한 번만 보여 줌
+   ------------------------------------------------------------ */
+const hint = $('hint'); let hintTimer = 0;
+function hideHint() {
+  if (hint.hidden || hint.classList.contains('off')) return;
+  hint.classList.add('off'); clearTimeout(hintTimer); setTimeout(() => { hint.hidden = true; }, 600);
+  try { localStorage.setItem(STORE_KEY + '-hint', '1'); } catch (_) {}
+}
+let seenHint = false; try { seenHint = !!localStorage.getItem(STORE_KEY + '-hint'); } catch (_) {}
+if (!seenHint) { hint.hidden = false; requestAnimationFrame(() => hint.classList.remove('off')); hintTimer = setTimeout(hideHint, 8000); }
+
+/* ------------------------------------------------------------
+   9) 시작
+   ------------------------------------------------------------ */
+try {
+  let saved = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  if (saved && !Array.isArray(saved)) saved = [saved];       // v0.2 까지는 글 하나만 저장했음
+  for (const s of saved || []) if (s && byId[s.to] && typeof s.text === 'string') post(s.to, s.text.slice(0, MAX_LEN), false);
+} catch (_) {}
+renderCounts(); renderWriteUi();
+flyTo(fitTarget(), 0);
+</script>
+</body>
+</html>

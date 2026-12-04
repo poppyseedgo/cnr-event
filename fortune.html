@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<!--
+============================================================
+ cnr-event / fortune.html — 포춘 쿠키 (프로토타입)
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-04  배경색 #B0151E → #770000 (Figma 'CEO' Frame 2 기준, 첫 페이지와 통일). 흰 버튼 위 글자색 #7d0f16 도 같은 값으로
+ - 2026-12-04  v0.5  페이지 연결 마무리
+     · 추가 뽑기 규칙을 값 하나(BONUS_DRAWS)로 켜고 끄게 정리. Wall 작성 보상이 사주풀이로 바뀌어 지금은 0(꺼짐)
+       → 뽑기는 기본 3회, "Wall 에 글 남기면 7회" 안내와 버튼, 시험용 "+7회" 버튼은 숨김
+     · 값을 7로 바꾸면: Wall 에 쓴 글이 있을 때 자동으로 7회가 추가되고 안내·버튼도 다시 나타남 (실제 연결)
+ - 2026-12-04  v0.4
+     · Wall 글 작성 → 7회 추가 연결을 넣었다가 같은 날 되돌림: Wall 작성 보상이 "사주풀이 페이지 열람"으로 변경됨
+       (기본 3회 이후의 추가 7회 규칙을 유지할지는 미정 — 안내 문구와 "+7회" 시험 버튼은 결정 전까지 그대로 둠)
+ - 2026-12-04  v0.3
+     · 고르는 방식 A안(떠다니는 쿠키)으로 확정 — B안(상자에서 뽑기)과 A·B 전환 버튼 삭제
+     · "내 문구 상자" 추가: 뽑은 문구가 자동으로 상자에 쌓이고, 상자를 열어 쪽지를 다시 펼쳐 볼 수 있음
+       (이전의 "모은 문구" 목록을 대체. 문구를 뽑고 닫으면 상자가 한 번 들썩이며 개수가 올라감)
+     · 프로토타입 막대에는 "+7회(글 작성 가정)"와 "초기화"만 남김
+ - 2026-12-04  v0.2
+     · 남은 뽑기가 있는데도 "Wall 에 글 남기고 7회 더 받기" 버튼이 보이던 문제 수정
+       원인: 버튼의 display 지정이 hidden 속성을 덮어씀 → hidden 을 항상 우선하도록 규칙 추가
+     · 갈라진 쿠키 반쪽이 휴대폰에서 화면 밖으로 잘리던 것 수정 (벌어지는 폭 34% → 22%)
+     · 떠다니는 쿠키가 제목·안내 글 위를 지나가지 않도록 안내 글 아래에서만 떠다니게 함
+     · 휴대폰에서 비교용 막대 글자가 두 줄로 접히던 것 수정 (짧은 이름 사용)
+ - 2026-12-04  v0.1  최초 작성
+     · 고르는 방식 2안을 한 페이지에서 전환해 비교
+         A안: 화면을 떠다니는 쿠키 중 하나를 고름
+         B안: 상자를 누르면 쿠키 하나가 튀어나옴
+     · 공통 연출: 고른 쿠키가 가운데로 와서 흔들리다 반으로 갈라지고 쪽지(문구)가 나옴
+     · 규칙(기획 확정분): 문구 77개 · 1인당 중복 없이 · 기본 3회 · Wall 에 글 작성 시 7회 추가
+     · 로그인·DB 미연결 — 뽑은 기록은 이 브라우저에만 임시 저장. 문구는 임시 문구
+============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포춘 쿠키 · C&amp;R EVENT</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #770000;            /* index.html 과 같은 배경색 */
+    --ink: #fff;
+    --ink-sub: #f3c9cc;
+    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+    color: var(--ink); background: var(--bg); overflow: hidden;
+  }
+  button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }                    /* ← [v0.2] hidden 속성이 다른 display 지정에 덮이지 않게 */
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  /* 헤더 — index.html 과 동일 (공통 틀은 마지막 단계에서 한 파일로 합칠 예정) */
+  .top {
+    position: fixed; inset: 0 0 auto 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 16px 28px; font-size: 14px;
+  }
+  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
+  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+  .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }
+
+  .stage { position: fixed; inset: 0; }
+
+  /* 안내 글과 남은 횟수 */
+  .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
+  .hud h1 { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 4.4vw, 44px); }
+  .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
+  .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 600; font-size: 14px; }
+
+  /* 쿠키 그림 (SVG) */
+  .ck { position: relative; display: block; width: 100px; aspect-ratio: 120 / 90; border: 0; padding: 0; background: none; }
+  .ck svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  /* 떠다니는 쿠키 */
+  .field { position: absolute; inset: 0; }
+  .field .ck { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 10px 10px rgba(60, 0, 4, 0.35)); }
+  .field .ck.taken { visibility: hidden; }
+
+  /* 공통: 쿠키가 깨지며 쪽지가 나오는 화면 */
+  .reveal { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 20px; background: rgba(40, 0, 3, 0); transition: background 0.35s ease; }
+  .reveal.is-in { background: rgba(40, 0, 3, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .bigwrap { position: relative; width: min(300px, 64vw); aspect-ratio: 120 / 90; }
+  .big { position: absolute; inset: 0; width: 100%; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .big .half { position: absolute; inset: 0; transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+  .big .half.l { clip-path: inset(-20% 50% -20% -20%); transform-origin: 30% 60%; }
+  .big .half.r { clip-path: inset(-20% -20% -20% 50%); transform-origin: 70% 60%; }
+  .big.shake { animation: ckShake 0.5s ease; }
+  @keyframes ckShake { 0%,100% { rotate: 0deg; } 20% { rotate: -8deg; } 40% { rotate: 8deg; } 60% { rotate: -6deg; } 80% { rotate: 5deg; } }
+  .big.cracked .half.l { transform: translate(-22%, 6%) rotate(-20deg); }   /* ← [v0.2] 34% → 22% */
+  .big.cracked .half.r { transform: translate(22%, 6%) rotate(20deg); }
+  .slip {
+    width: min(560px, 90vw); padding: 22px 28px 18px; background: #fffdf6; color: #2a1b12; border-radius: 4px; text-align: center;
+    transform: scaleX(0.05); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s;
+    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+  }
+  .slip.out { transform: scaleX(1); opacity: 1; }
+  .slip p { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(18px, 2.6vw, 24px); line-height: 1.6; }
+  .slip span { font-size: 12px; color: #9a8a78; letter-spacing: 0.04em; }
+  .reveal.view .bigwrap { display: none; }                  /* ← [v0.3] 상자에서 다시 볼 때는 쿠키 없이 쪽지만 */
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+  .acts.out { opacity: 1; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+  /* 뽑기를 다 썼을 때 안내 */
+  .notice { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(40, 0, 3, 0.72); }
+  .notice .card { width: min(420px, 100%); padding: 28px 26px 24px; border-radius: 20px; background: #fffdf6; color: #2a1b12; text-align: center; }
+  .notice h2 { margin: 0 0 8px; font-size: 20px; }
+  .notice p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #5b4a3c; }
+  .notice .acts { opacity: 1; }
+  .notice .btn { background: #770000; color: #fff; }
+  .notice .btn.ghost { background: #efe7da; color: #5b4a3c; }
+
+  /* ← [v0.3] 내 문구 상자: 왼쪽 아래 상자 버튼 + 열었을 때의 쪽지 목록 */
+  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-size: 14px; font-weight: 600; text-align: left; }
+  .jar .ico { position: relative; width: 44px; height: 38px; flex: none; }
+  .jar .ico i { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #1c6b43; border-radius: 4px 4px 7px 7px; }
+  .jar .ico i::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #e2b65a; }
+  .jar .ico b { position: absolute; left: 7px; right: 7px; top: 2px; height: 16px; background: #fffdf6; border-radius: 2px; transform: rotate(-6deg); }
+  .jar small { display: block; font-size: 12px; font-weight: 500; color: #f3c9cc; }
+  .jar.bump { animation: jarBump 0.5s ease; }
+  @keyframes jarBump { 0%,100% { transform: none; } 30% { transform: translateY(-8px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
+  .shelf { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 0, 3, 0.72); }
+  .shelf .sheet { width: min(860px, 100%); max-height: 82vh; display: flex; flex-direction: column; background: #fffdf6; color: #2a1b12; border-radius: 24px 24px 0 0; }
+  .shelf header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 14px; }
+  .shelf h2 { margin: 0; font-size: 20px; }
+  .shelf header span { font-size: 14px; color: #8a7a68; margin-left: 10px; font-weight: 500; }
+  .shelf .x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #efe7da; color: #5b4a3c; font-size: 22px; line-height: 1; }
+  .shelf .grid { overflow: auto; padding: 4px 24px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .shelf .note { text-align: left; padding: 16px 16px 14px; border: 1px solid #eadfcd; border-radius: 6px; background: #fff; color: inherit; display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+  .shelf .note:hover { border-color: #c9b89c; }
+  .shelf .note p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.55; }
+  .shelf .note span { margin-top: auto; font-size: 12px; color: #9a8a78; }
+  .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
+
+  /* 프로토타입용 막대 — 실제 배포 때는 삭제 */
+  .lab { position: fixed; right: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); font-size: 13px; }
+  .lab > span { padding: 0 8px 0 10px; color: #f3c9cc; }   /* ← [v0.2] 버튼 안 글자까지 옅은 색이 되어 선택된 버튼 글자가 안 보이던 것 수정 */
+  .lab button { height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: #fff; font-size: 13px; font-weight: 600; }
+  .lab button { white-space: nowrap; }
+  .lab .s { display: none; }                                /* ← [v0.2] 휴대폰용 짧은 이름 */
+
+  @media (max-width: 760px) {
+    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
+    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .menu::-webkit-scrollbar { display: none; }
+    .menu a { padding: 8px 12px; font-size: 13px; }
+    .hud { top: 104px; }
+    .lab { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
+    .lab > span { display: none; }
+    .lab .l { display: none; }
+    .lab .s { display: inline; }
+    .lab button { padding: 0 12px; }
+    .jar { left: 12px; bottom: 66px; }
+    .shelf .sheet { max-height: 88vh; }
+    .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <b>C&amp;R EVENT</b>
+  <nav class="menu" aria-label="메뉴">
+    <a href="index.html">CEO 송년사</a>
+    <a href="fortune.html" aria-current="page">포춘 쿠키</a>
+    <a href="wall.html">격려 한마디 &amp; Wall</a>
+    <a href="photos.html">팀·동호회 사진</a>
+  </nav>
+</header>
+
+<main class="stage">
+  <div class="hud">
+    <h1>포춘 쿠키</h1>
+    <p id="hudHint">마음이 가는 쿠키 하나를 골라 보세요</p>
+    <span class="left" id="hudLeft"></span>
+  </div>
+
+  <!-- 떠다니는 쿠키 -->
+  <div class="field" id="field" aria-label="떠다니는 포춘 쿠키"></div>
+
+</main>
+
+<!-- 공통: 쿠키가 깨지고 쪽지가 나오는 화면 -->
+<div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="slipText">
+  <div class="bigwrap"><div class="ck big" id="big"><div class="half l"></div><div class="half r"></div></div></div>
+  <div class="slip" id="slip"><p id="slipText"></p><span id="slipNo"></span></div>
+  <div class="acts" id="acts">
+    <button class="btn" id="againBtn" type="button"></button>
+    <button class="btn ghost" id="backBtn" type="button" hidden>상자로 돌아가기</button>
+    <a class="btn ghost" id="wallLink" href="wall.html" hidden>Wall 에 글 남기고 7회 더 받기</a>
+  </div>
+</div>
+
+<!-- 뽑기를 다 썼을 때 -->
+<div class="notice" id="notice" hidden role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+  <div class="card">
+    <h2 id="noticeTitle"></h2>
+    <p id="noticeBody"></p>
+    <div class="acts">
+      <a class="btn" id="noticeWall" href="wall.html">Wall 로 가기</a>
+      <button class="btn ghost" id="noticeClose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ← [v0.3] 내 문구 상자 -->
+<button class="jar" id="jarBtn" type="button" aria-haspopup="dialog">
+  <span class="ico" aria-hidden="true"><b></b><i></i></span>
+  <span>내 문구 상자<small id="jarCount"></small></span>
+</button>
+<div class="shelf" id="shelf" hidden role="dialog" aria-modal="true" aria-labelledby="shelfTitle">
+  <div class="sheet">
+    <header>
+      <h2 id="shelfTitle">내 문구 상자<span id="shelfCount"></span></h2>
+      <button class="x" id="shelfClose" type="button" aria-label="닫기">×</button>
+    </header>
+    <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 골라 첫 문구를 만나 보세요.</p>
+    <div class="grid" id="shelfGrid"></div>
+  </div>
+</div>
+
+<!-- 프로토타입용 — 실제 배포 때는 삭제 -->
+<div class="lab" role="group" aria-label="프로토타입 조작">
+  <span>프로토타입</span>
+  <button type="button" id="bonusBtn"><span class="l">+7회(글 작성 가정)</span><span class="s">+7회</span></button>
+  <button type="button" id="resetBtn">초기화</button>
+</div>
+
+<script>
+/* ------------------------------------------------------------
+   1) 규칙과 문구 (SSOT)
+   ------------------------------------------------------------ */
+const TOTAL = 77;          // 문구 개수
+const FREE_DRAWS = 3;      // 기본 뽑기 횟수
+const BONUS_DRAWS = 0;     // ← [v0.5] Wall 에 글을 쓰면 추가되는 횟수. 보상이 사주풀이로 바뀌어 0(꺼짐). 다시 켜려면 7
+const STORE_KEY = 'cnr-event:fortune';
+
+// 임시 문구 12개를 돌려 써서 77칸을 채움 — 최종 77개가 정해지면 이 배열만 교체
+const TEMP_LINES = [
+  '올해 당신이 버텨 준 하루하루가 모여, 내년의 든든한 바탕이 됩니다.',
+  '수고했다는 말을 가장 먼저 들어야 할 사람은 바로 당신입니다.',
+  '2027년에는 애쓴 만큼 돌아오는 일이 유난히 많을 거예요.',
+  '당신이 건넨 작은 친절이 누군가의 한 해를 바꿨습니다.',
+  '서두르지 않아도 괜찮아요. 좋은 일은 제때 도착합니다.',
+  '내년의 당신은 올해의 당신에게 고마워할 거예요.',
+  '곁에 있는 사람들이 당신의 가장 큰 행운입니다.',
+  '올해 넘은 고비만큼, 내년의 길은 한결 평탄할 거예요.',
+  '당신의 꾸준함은 누군가에게 이미 본보기입니다.',
+  '새해 첫 좋은 소식은 생각보다 가까이 와 있어요.',
+  '잘 쉬는 것도 실력입니다. 연말만큼은 푹 쉬세요.',
+  '당신이 웃는 날이 올해보다 훨씬 많은 한 해가 될 거예요.'
+];
+const FORTUNES = Array.from({ length: TOTAL }, (_, i) => TEMP_LINES[i % TEMP_LINES.length]);
+
+/* ------------------------------------------------------------
+   2) 내 기록 — 지금은 이 브라우저에만 임시 저장 (DB 연결 시 서버 기록으로 교체)
+   ------------------------------------------------------------ */
+function shuffled(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function freshState() { return { order: shuffled(TOTAL), drawn: 0, bonus: 0 }; }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (s && Array.isArray(s.order) && s.order.length === TOTAL) return s;
+  } catch (_) {}
+  return freshState();
+}
+function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} }
+let state = loadState();
+// ← [v0.5] Wall 에 쓴 글이 있는지 (wall.html 이 같은 브라우저에 남기는 기록을 읽음. DB 연결 시 서버 조회로 교체)
+function wroteOnWall() { try { const w = JSON.parse(localStorage.getItem('cnr-event:wall') || 'null'); return Array.isArray(w) ? w.length > 0 : !!w; } catch (_) { return false; } }
+if (BONUS_DRAWS > 0 && state.bonus === 0 && wroteOnWall()) { state.bonus = BONUS_DRAWS; saveState(); }
+
+const drawsLeft = () => Math.min(FREE_DRAWS + state.bonus, TOTAL) - state.drawn;
+
+/* ------------------------------------------------------------
+   3) 쿠키 그림
+   ------------------------------------------------------------ */
+const COOKIE_SVG =
+  '<svg viewBox="0 0 120 90" aria-hidden="true">' +
+  '<path d="M8 52C8 22 36 6 60 6s52 16 52 46c0 14-12 24-26 20-12-4-20-14-26-26-6 12-14 22-26 26C20 76 8 66 8 52Z" fill="#E3A857"/>' +
+  '<path d="M60 46c-6 12-14 22-26 26 10 0 20-8 26-18 6 10 16 18 26 18-12-4-20-14-26-26Z" fill="#C98A3C"/>' +
+  '<path d="M22 40c4-16 20-26 34-27" fill="none" stroke="#F6D08E" stroke-width="4" stroke-linecap="round" opacity=".75"/>' +
+  '<path d="M60 44V10" fill="none" stroke="#B9782F" stroke-width="2" opacity=".45"/>' +
+  '</svg>';
+
+/* ------------------------------------------------------------
+   4) 화면 표시
+   ------------------------------------------------------------ */
+const $ = (id) => document.getElementById(id);
+const field = $('field');
+const reveal = $('reveal'), big = $('big'), slip = $('slip'), acts = $('acts');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function renderHud() {
+  $('hudLeft').textContent = '남은 뽑기 ' + drawsLeft() + '회';
+  $('jarCount').textContent = state.drawn + ' / ' + TOTAL + '개';
+}
+
+/* ------------------------------------------------------------
+   5) 떠다니는 쿠키
+   ------------------------------------------------------------ */
+let floats = [], topLimit = 150;                            // ← [v0.2] 쿠키가 올라갈 수 있는 위쪽 한계(안내 글 바로 아래)
+function spawnField() {
+  topLimit = document.querySelector('.hud').getBoundingClientRect().bottom + 40;
+  field.textContent = ''; floats = [];
+  const w = window.innerWidth, h = window.innerHeight;
+  const n = Math.max(14, Math.min(40, Math.round(w * h / 36000)));   // 화면 넓이에 비례한 개수
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'ck'; el.innerHTML = COOKIE_SVG;
+    el.setAttribute('aria-label', '포춘 쿠키 고르기');
+    const size = 52 + Math.random() * 54;
+    el.style.width = size + 'px';
+    const f = {
+      el, size,
+      x: Math.random() * w, y: topLimit + Math.random() * Math.max(60, h - topLimit - 40),
+      vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 18,
+      rot: Math.random() * 360, vr: (Math.random() - 0.5) * 24, ph: Math.random() * 6.28, hover: false
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') f.hover = true; });
+    el.addEventListener('pointerleave', () => { f.hover = false; });
+    el.addEventListener('click', () => pickFloating(f));
+    field.appendChild(el); floats.push(f);
+  }
+}
+function pickFloating(f) {
+  if (!canDraw()) return;
+  const r = f.el.getBoundingClientRect();
+  f.el.classList.add('taken');
+  openReveal(r, () => {                                    // 닫히면 새 쿠키로 다시 등장
+    f.x = Math.random() * window.innerWidth; f.y = topLimit + Math.random() * Math.max(60, window.innerHeight - topLimit - 40);
+    f.el.classList.remove('taken');
+  });
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!calm.matches) {
+    const w = window.innerWidth, h = window.innerHeight, t = now / 1000;
+    for (const f of floats) {
+      if (!f.hover && reveal.hidden && $('shelf').hidden) {
+        f.x += f.vx * dt; f.y += (f.vy + Math.sin(t * 0.8 + f.ph) * 8) * dt; f.rot += f.vr * dt;
+        if (f.x < -f.size) f.x = w + f.size; if (f.x > w + f.size) f.x = -f.size;      // 화면 밖으로 나가면 반대편에서 등장
+        if (f.y < topLimit) { f.y = topLimit; f.vy = Math.abs(f.vy); }                 // ← [v0.2] 안내 글에 닿으면 아래로 튕김
+        if (f.y > h + f.size) f.y = topLimit;
+      }
+      const s = f.hover ? 1.18 : 1;
+      f.el.style.transform = 'translate3d(' + (f.x - f.size / 2).toFixed(1) + 'px,' + (f.y - f.size * 0.375).toFixed(1) + 'px,0) rotate(' + f.rot.toFixed(1) + 'deg) scale(' + s + ')';
+    }
+  } else {                                                  // 움직임 줄이기 설정: 제자리에 고정
+    for (const f of floats) f.el.style.transform = 'translate3d(' + (f.x - f.size / 2).toFixed(1) + 'px,' + (f.y - f.size * 0.375).toFixed(1) + 'px,0) rotate(' + f.rot.toFixed(1) + 'deg)';
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------
+   6) 뽑기 가능 여부, 쿠키가 깨지며 쪽지가 나오는 연출
+   ------------------------------------------------------------ */
+function canDraw() {
+  if (state.drawn >= TOTAL) { showNotice('77개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.', false); return false; }
+  if (drawsLeft() <= 0) {
+    if (state.bonus > 0 || BONUS_DRAWS === 0) showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.', false);
+    else showNotice('뽑기를 모두 썼어요', 'Wall 에 격려 한마디를 남기면 뽑기 ' + BONUS_DRAWS + '회가 추가됩니다.', true);
+    return false;
+  }
+  return true;
+}
+
+big.querySelector('.l').innerHTML = COOKIE_SVG;
+big.querySelector('.r').innerHTML = COOKIE_SVG;
+let timers = [], onClose = null;
+
+function openReveal(fromRect, closed) {
+  const idx = state.order[state.drawn];
+  state.drawn += 1; saveState(); renderHud();               // 뽑는 순간 기록 (새로고침해도 횟수가 되살아나지 않음)
+  onClose = closed || null;
+
+  $('slipText').textContent = FORTUNES[idx];
+  $('slipNo').textContent = state.drawn + '번째 문구 · 전체 ' + TOTAL + '개';
+  const left = drawsLeft();
+  $('againBtn').textContent = left > 0 ? '한 번 더 뽑기 (남은 ' + left + '회)' : '닫기';
+  $('wallLink').hidden = !(BONUS_DRAWS > 0 && left <= 0 && state.bonus === 0);   // ← [v0.5]
+
+  big.className = 'ck big'; slip.classList.remove('out'); acts.classList.remove('out');
+  reveal.classList.remove('view'); $('againBtn').hidden = false; $('backBtn').hidden = true;
+  reveal.hidden = false;
+  // 고른 쿠키가 있던 자리에서 가운데로 날아옴
+  const to = big.getBoundingClientRect();
+  big.style.transition = 'none';
+  big.style.transform = 'translate(' + (fromRect.left + fromRect.width / 2 - to.left - to.width / 2).toFixed(1) + 'px,' +
+    (fromRect.top + fromRect.height / 2 - to.top - to.height / 2).toFixed(1) + 'px) scale(' + (fromRect.width / to.width).toFixed(3) + ')';
+  big.getBoundingClientRect();
+  big.style.transition = ''; big.style.transform = 'none';
+  reveal.classList.add('is-in');
+
+  const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림 없이 바로 결과
+  timers = [
+    setTimeout(() => big.classList.add('shake'), 520 * q),
+    setTimeout(() => { big.classList.remove('shake'); big.classList.add('cracked'); slip.classList.add('out'); }, 1080 * q),
+    setTimeout(() => { acts.classList.add('out'); $('againBtn').focus({ preventScroll: true }); }, 1500 * q)
+  ];
+}
+function closeReveal() {
+  if (reveal.hidden) return;
+  timers.forEach(clearTimeout); timers = [];
+  reveal.classList.remove('is-in'); reveal.hidden = true;
+  if (document.activeElement) document.activeElement.blur();
+  const cb = onClose; onClose = null; if (cb) cb();
+  if (!reveal.classList.contains('view')) {                 // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
+    const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');
+  }
+}
+$('againBtn').addEventListener('click', closeReveal);
+reveal.addEventListener('click', (e) => { if (e.target === reveal && acts.classList.contains('out')) closeReveal(); });
+
+function showNotice(title, body, withWall) {
+  $('noticeTitle').textContent = title; $('noticeBody').textContent = body;
+  $('noticeWall').hidden = !withWall; $('notice').hidden = false;
+  $('noticeClose').focus({ preventScroll: true });
+}
+$('noticeClose').addEventListener('click', () => { $('notice').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('notice').hidden = true; if (!reveal.hidden) { if (acts.classList.contains('out')) closeReveal(); } else closeShelf(); } });
+
+/* ------------------------------------------------------------
+   7) 내 문구 상자 — 뽑은 문구는 뽑는 순간 자동으로 기록되고, 여기서 다시 펼쳐 봄   ← [v0.3]
+   ------------------------------------------------------------ */
+const shelf = $('shelf');
+function openShelf() {
+  const grid = $('shelfGrid'); grid.textContent = '';
+  for (let n = state.drawn; n >= 1; n--) {                  // 최근에 뽑은 것부터
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'note';
+    const p = document.createElement('p'); p.textContent = FORTUNES[state.order[n - 1]];
+    const sp = document.createElement('span'); sp.textContent = n + '번째로 뽑은 문구';
+    b.append(p, sp);
+    b.addEventListener('click', () => viewNote(n));
+    grid.appendChild(b);
+  }
+  $('shelfNone').hidden = state.drawn > 0;
+  $('shelfCount').textContent = state.drawn + ' / ' + TOTAL + '개';
+  shelf.hidden = false;
+  $('shelfClose').focus({ preventScroll: true });
+}
+function closeShelf() { shelf.hidden = true; }
+// 상자 속 쪽지 하나를 크게 다시 펼쳐 봄 (뽑기 횟수는 쓰지 않음)
+function viewNote(n) {
+  closeShelf();
+  $('slipText').textContent = FORTUNES[state.order[n - 1]];
+  $('slipNo').textContent = n + '번째로 뽑은 문구 · 전체 ' + TOTAL + '개';
+  $('againBtn').hidden = true; $('wallLink').hidden = true; $('backBtn').hidden = false;
+  reveal.classList.add('view'); reveal.hidden = false;
+  slip.classList.remove('out'); acts.classList.remove('out'); slip.getBoundingClientRect();
+  reveal.classList.add('is-in'); slip.classList.add('out'); acts.classList.add('out');
+  onClose = null;
+  $('backBtn').focus({ preventScroll: true });
+}
+$('jarBtn').addEventListener('click', openShelf);
+$('shelfClose').addEventListener('click', closeShelf);
+shelf.addEventListener('click', (e) => { if (e.target === shelf) closeShelf(); });
+$('backBtn').addEventListener('click', () => { closeReveal(); openShelf(); });
+
+/* 프로토타입용 조작 */
+$('bonusBtn').hidden = BONUS_DRAWS === 0;                     // ← [v0.5] 규칙이 꺼져 있으면 시험 버튼도 숨김
+$('bonusBtn').addEventListener('click', () => { if (state.bonus === 0) { state.bonus = BONUS_DRAWS; saveState(); renderHud(); } });   // Wall 글 작성을 가정 (1인 1회라 한 번만)
+$('resetBtn').addEventListener('click', () => { state = freshState(); saveState(); closeShelf(); spawnField(); renderHud(); });
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(spawnField, 200); });
+
+spawnField(); renderHud();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
