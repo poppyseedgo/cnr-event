@@ -4,6 +4,11 @@
  cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v0.10  배경색 변경 — 짙은 남색 → 짙은 청록 (가운데 #004242 / 기본 #001414 / 가장자리 #001F1F, 미리보기 조절판에서 고른 값)
+     · 배경색 세 개를 맨 위 변수(--bg-center · --bg · --bg-edge) 한 곳에서만 정하도록 정리 — 다음에 색을 바꿀 때는 그 한 줄만 고치면 됨
+     · 남색으로 따로 적혀 있던 곳(선택된 메뉴 글자, 모양 버튼 글자, 작성 창 버튼, 받는 사람 테두리)도 배경색을 따라가게 함
+     · 메뉴 전환 중 틈에 깔리는 색은 page-snap.css 가 --bg 를 그대로 쓰므로 함께 바뀜 (그 파일은 손대지 않음)
+     · 메모 색·배치·연출·조작은 그대로
  - 2026-12-04  v0.9  글을 써서 붙일 때 움직임이 어색하고 끊기던 것 수정 (연출 순서·시간은 그대로)
      · 원인 1 (어색함): 메모 자리는 transform 으로 잡고 연출은 scale·rotate 로 움직였는데, 이 조합에서는 크기·기울기가 메모 한가운데가 아니라 트리 꼭대기(좌표 원점)를 기준으로 적용됨
          → 새 메모가 제자리에서 커졌다 붙는 게 아니라 화면 밖 먼 곳에서 미끄러져 들어와 자리를 지나쳤다 돌아옴 / 빛 물결 때는 메모가 제자리에서 반짝이지 않고 꼭대기에서 먼 메모일수록 크게(거리의 14%) 밀려났다 돌아옴
@@ -62,14 +67,14 @@
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap] 도착 전환만 받음 (나가는 방향 없음) -->
 <style>
   :root {
-    --bg: #0b1330;            /* ← [v0.2] 짙은 남색 (밤의 트리) */
+    --bg: #001414; --bg-center: #004242; --bg-edge: #001F1F;   /* ← [v0.10] 배경: 기본 · 가운데 · 가장자리 (이전: 남색 #0b1330 · #16224d · #070c20). 배경색은 여기서만 정함 */
     --ink: #fff; --ink-sub: #aab4d6; --paper: #fffdf6; --text: #2a2418;
     --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
     --hand: "Nanum Pen Script", "Gaegu", cursive;          /* 메모 미리보기에만 쓰는 손글씨체 */
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: radial-gradient(120% 90% at 50% 40%, #16224d 0%, var(--bg) 60%, #070c20 100%); overflow: hidden; }
+  body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: radial-gradient(120% 90% at 50% 40%, var(--bg-center) 0%, var(--bg) 60%, var(--bg-edge) 100%); overflow: hidden; }   /* ← [v0.10] 가운데·가장자리 색도 변수로 */
   button, input, textarea { font: inherit; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -83,7 +88,7 @@
   .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
   .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-  .menu a[aria-current="page"] { color: #0b1330; background: #fff; }
+  .menu a[aria-current="page"] { color: var(--bg); background: #fff; }   /* ← [v0.10] 글자색이 배경색을 따라감 */
 
   /* 트리: 화면 전체가 끌고 확대할 수 있는 공간, 트리는 한 장의 층 */
   .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
@@ -145,7 +150,7 @@
   .cmp { pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; margin-top: 14px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); }
   .cmp span { font-size: 12px; color: var(--ink-sub); padding: 0 8px 0 10px; }
   .cmp button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .cmp button[aria-pressed="true"] { background: #fff; color: #0b1330; }
+  .cmp button[aria-pressed="true"] { background: #fff; color: var(--bg); }   /* ← [v0.10] 글자색이 배경색을 따라감 */
 
   /* 아래쪽 조작부 */
   .dock { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 10; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 20px; pointer-events: none; }
@@ -180,7 +185,7 @@
   .paper { width: min(480px, 100%); max-height: 92vh; overflow: auto; background: var(--paper); color: var(--text); border-radius: 20px; padding: 26px 24px 22px; position: relative; }
   .paper h2 { margin: 0 0 6px; font-size: 20px; }
   .paper .sub { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: #6b6250; }
-  .btn { height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: #16224d; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn { height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--bg); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }   /* ← [v0.10] 버튼 색이 배경색을 따라감 */
   .btn.ghost { background: #efe9da; color: #4a4232; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
   label.f { display: block; font-size: 14px; font-weight: 700; margin: 0 0 8px; }
@@ -196,7 +201,7 @@
   .people .nm small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
   .people .ct { font-size: 12px; color: #857b66; white-space: nowrap; }
   .people .empty { padding: 16px 12px; font-size: 14px; color: #857b66; }
-  .picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid #16224d; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }
+  .picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--bg); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }   /* ← [v0.10] 테두리 색이 배경색을 따라감 */
   .picked small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
   .picked button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: #efe9da; color: #4a4232; font-size: 13px; font-weight: 600; }
   .err { margin: 6px 0 0; font-size: 13px; color: #b3261e; font-weight: 600; }
