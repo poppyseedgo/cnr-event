@@ -4,6 +4,11 @@
  cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v0.11  트리 기둥의 갈색을 없애고 트리 메모와 같은 색·같은 배치로 바꿈
+     · 색: 갈색(#3a2a1c) 6장 → 메모 색 3가지(크림·연두·아이보리)를 섞어서, 메모와 같은 빛 번짐
+     · 배치: 트리와 같은 줄·칸 간격으로 이어 붙이고(이전: 칸 간격 0.92배·6px 아래), 메모처럼 조금씩 기울임 / 모서리 둥글기도 메모와 같게(6px → 3px)
+     · 기둥은 전과 같이 장식 — 눌러서 열리지 않고, 메모 자리 수(540칸)·채우는 순서·하트 모양(기둥 없음)은 그대로
+     · 남색 기운이 남아 있던 곳을 청록 톤으로 맞춤: 보조 글자 #aab4d6 → #a8cccc / 조작 안내 글자 #dfe5fa → #dff2f2 / 메모·작성 창 뒤에 깔리는 어두운 막 rgba(6,10,28) → rgba(0,16,16) / 종이 위 선택 테두리 #1c3a8a → #0a5c5c (밝기·진하기는 그대로, 색 기운만 바꿈)
  - 2026-12-04  v0.10  배경색 변경 — 짙은 남색 → 짙은 청록 (가운데 #004242 / 기본 #001414 / 가장자리 #001F1F, 미리보기 조절판에서 고른 값)
      · 배경색 세 개를 맨 위 변수(--bg-center · --bg · --bg-edge) 한 곳에서만 정하도록 정리 — 다음에 색을 바꿀 때는 그 한 줄만 고치면 됨
      · 남색으로 따로 적혀 있던 곳(선택된 메뉴 글자, 모양 버튼 글자, 작성 창 버튼, 받는 사람 테두리)도 배경색을 따라가게 함
@@ -68,7 +73,7 @@
 <style>
   :root {
     --bg: #001414; --bg-center: #004242; --bg-edge: #001F1F;   /* ← [v0.10] 배경: 기본 · 가운데 · 가장자리 (이전: 남색 #0b1330 · #16224d · #070c20). 배경색은 여기서만 정함 */
-    --ink: #fff; --ink-sub: #aab4d6; --paper: #fffdf6; --text: #2a2418;
+    --ink: #fff; --ink-sub: #a8cccc; --paper: #fffdf6; --text: #2a2418;   /* ← [v0.11] 보조 글자: 남색 기운 #aab4d6 → 청록 기운 */
     --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
     --hand: "Nanum Pen Script", "Gaegu", cursive;          /* 메모 미리보기에만 쓰는 손글씨체 */
   }
@@ -79,7 +84,7 @@
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  .paper :focus-visible, .card :focus-visible { outline-color: #1c3a8a; }
+  .paper :focus-visible, .card :focus-visible { outline-color: #0a5c5c; }   /* ← [v0.11] 남색 #1c3a8a → 청록 */
 
   /* 헤더 — 다른 페이지와 같은 구성 */
   .top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 28px; font-size: 14px; pointer-events: none; }
@@ -108,7 +113,7 @@
   .world.morph .note, .world.morph .slot { transition: translate 1.2s cubic-bezier(0.6, 0, 0.2, 1), rotate 1.2s cubic-bezier(0.6, 0, 0.2, 1); }   /* ← [v0.4] 모양을 바꿀 때 새 자리로 날아감  ← [v0.9] 위치를 translate·rotate 로 잡게 되어 대상 속성만 바꿈 (움직임은 같음) */
   .trunk { transition: opacity 0.6s; } .world.heart .trunk { opacity: 0; }
   .slot { background: rgba(255, 255, 255, 0.045); }         /* 빈자리: 꺼진 조명처럼 희미하게 */
-  .trunk { background: #3a2a1c; border-radius: 6px; }
+  .trunk { box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26); }   /* ← [v0.11] 갈색·둥글기 6px 삭제 → 색은 메모 색(.n0~.n2), 빛 번짐은 메모와 같은 값 */
   .note {
     padding: 14px 13px 10px; border: 0; text-align: left; color: var(--text); display: flex; flex-direction: column; gap: 4px;
     box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26);     /* 조명처럼 번지는 빛 */
@@ -158,7 +163,7 @@
   .chips { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 150px; }
   .chip { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 14px; font-weight: 600; }
   .mid { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .hint { padding: 9px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 13px; color: #dfe5fa; white-space: nowrap; transition: opacity 0.5s; }
+  .hint { padding: 9px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 13px; color: #dff2f2; white-space: nowrap; transition: opacity 0.5s; }   /* ← [v0.11] 글자색 #dfe5fa → 청록 기운 */
   .hint.off { opacity: 0; }
   .hint .t { display: none; }
   @media (pointer: coarse) { .hint .m { display: none; } .hint .t { display: inline; } }
@@ -171,8 +176,8 @@
   .zoom .proto { font-size: 12px; color: var(--ink-sub); height: 32px; background: rgba(0, 0, 0, 0.3); }
 
   /* 메모 열기: 같은 색의 큰 종이 카드. 뒤로 트리가 희미하게 보임 */
-  .over { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6, 10, 28, 0); transition: background 0.35s; }
-  .over.is-in, .over.plain { background: rgba(6, 10, 28, 0.62); }
+  .over { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 16, 16, 0); transition: background 0.35s; }   /* ← [v0.11] 어두운 막: 남색 기운 → 청록 기운 */
+  .over.is-in, .over.plain { background: rgba(0, 16, 16, 0.62); }   /* ← [v0.11] */
   .card { width: min(460px, 100%); max-height: 86vh; padding: 30px 30px 26px; border-radius: 4px; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
   .card .who small { display: block; font-size: 12px; font-weight: 500; color: #6d6452; }
@@ -365,6 +370,11 @@ function boundsOf(slots, extra) {
   for (const s of slots) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
   return { x0: x0 - NOTE, y0: y0 - NOTE, x1: x1 + NOTE, y1: y1 + NOTE + (extra || 0) };
 }
+// ← [v0.11] 기둥 6장의 생김새 (왼쪽 위부터). color 는 메모 색 번호(COLORS 와 같은 0~2). 값은 고정 — 난수를 쓰면 메모 자리·채우는 순서가 달라지므로 쓰지 않음
+const TRUNK_LOOK = [
+  { dx: -3, dy: 2, rot: -3, color: 0 }, { dx: 2, dy: -3, rot: 2, color: 1 }, { dx: 4, dy: 3, rot: -1.5, color: 2 },
+  { dx: 3, dy: -2, rot: 2.5, color: 2 }, { dx: -2, dy: 3, rot: -2, color: 0 }, { dx: -4, dy: -1, rot: 3, color: 1 }
+];
 function buildTree() {
   const slots = []; let rowNo = 0;
   for (let tier = 0; tier < 4; tier++) {
@@ -381,7 +391,7 @@ function buildTree() {
       }
     }
   }
-  const trunk = []; for (let r = 0; r < 2; r++) for (let c = -1; c <= 1; c++) trunk.push({ x: c * SX * 0.92, y: (rowNo + r) * SY + 6 });
+  const trunk = []; for (let r = 0; r < 2; r++) for (let c = -1; c <= 1; c++) trunk.push({ x: c * SX + TRUNK_LOOK[trunk.length].dx, y: (rowNo + r) * SY + TRUNK_LOOK[trunk.length].dy, rot: TRUNK_LOOK[trunk.length].rot, color: TRUNK_LOOK[trunk.length].color });   // ← [v0.11] 트리와 같은 줄·칸 간격 + 메모처럼 조금씩 어긋나게 (이전: 칸 간격 0.92배, 6px 아래, 반듯하게)
   // 채우는 순서: 꼭대기 한 장이 먼저, 나머지는 섞어서 → 글이 적어도 트리 전체에 고르게 불이 켜짐
   const order = shuffled(slots.map((_, i) => i).slice(1)); order.unshift(0);
   return { slots, trunk, order, bounds: boundsOf(slots, SY * 1.6) };
@@ -421,7 +431,7 @@ const slotEls = SLOTS.map((s) => {
   place(d, s.x, s.y, s.rot);                                 // ← [v0.9]
   world.appendChild(d); return d;
 });
-SHAPES.tree.trunk.forEach((t) => { const d = document.createElement('div'); d.className = 'trunk'; d.style.transform = 'translate(' + t.x.toFixed(1) + 'px,' + t.y.toFixed(1) + 'px)'; world.appendChild(d); });
+SHAPES.tree.trunk.forEach((t) => { const d = document.createElement('div'); d.className = 'trunk n' + t.color; place(d, t.x, t.y, t.rot); world.appendChild(d); });   // ← [v0.11] 메모 색 클래스를 붙이고, 자리는 메모와 같은 place 로 잡음
 world.classList.toggle('heart', shapeKey === 'heart');
 // ← [v0.4] 떠 있는 층 8개: 층마다 흔들리는 방향·박자·깊이가 다름. 메모는 아무 층에나 고르게 나눠 담음
 const DRIFT_N = 8;
