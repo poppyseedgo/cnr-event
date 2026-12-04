@@ -4,6 +4,7 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v2.4  스크롤로 다음 메뉴 넘기기 연결 — 아래로 넘기면 포춘 쿠키 (assets/page-snap.js·css 추가, 이 페이지 안의 기존 코드는 변경 없음)
  - 2026-12-04  v2.3  반짝이 배경을 가볍게 — 보이는 모습은 v2.2 그대로, 그리는 주체만 바꿈
      · 이전: 스크립트가 초당 30번, 별 4,200개를 하나씩 다시 그림 (2D 캔버스)
@@ -119,8 +120,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C&amp;R EVENT</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [v2.1] 자막 글꼴 2종 추가 (Figma 와 같은 글꼴) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-next="fortune.html"></script>   <!-- ← [page-snap] 아래로 넘기면 포춘 쿠키 -->
 <style>

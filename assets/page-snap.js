@@ -3,6 +3,11 @@
  cnr-event / assets/page-snap.js — 스크롤로 다음 메뉴 넘기기 (뜸 들이다 촥 올라붙는 전환)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v1.3  "화면이 다 나타났다"는 신호를 페이지에 알려 줌 (cnr:pageshown) — 전환이 끝난 직후에 페이지가 자기 진입 연출을 시작할 수 있게 (Wall 진입 연출이 사용)
+ - 2026-12-04  v1.2  메뉴를 눌러 넘어갈 때도 화면 전환을 켬 (겹쳐 넘어가는 페이드 0.35초, 헤더는 제자리·흰 알약만 미끄러짐)
+     · 메뉴·페이지 안 이동 링크 주소를 서버 주소 형태(.html 없음)로 맞춤 — 누를 때마다 한 번씩 돌아가던 것(리다이렉트) 제거
+     · 메뉴의 다른 페이지를 미리 받아 두고, 메뉴에 마우스를 올리거나 손을 대면 그 페이지를 뒤에서 미리 그려 둠 (크롬·엣지. 그 외 브라우저는 미리 받기만)
+     · 스크롤로 넘기는 올라붙는 전환과 각 페이지 안의 코드는 그대로
  - 2026-12-04  v1.1  넘길 주소를 서버 주소 형태(.html 없음)에 맞춤 — 리다이렉트를 거치며 이전 화면이 전환에서 빠지던 것 방지
  - 2026-12-04  v1.0  최초 작성
      · 대상: CEO 송년사 ↔ 포춘 쿠키 → 격려 한마디 & Wall (Wall 에서는 스크롤로 나가지 않음 — Wall 의 휠 확대·이동 그대로)
@@ -12,7 +17,7 @@
      · 방식: 페이지는 지금처럼 파일 하나씩 그대로 두고, 브라우저의 "페이지 사이 화면 전환"(View Transitions) 기능으로 이어 붙임
        → 각 페이지 안의 코드(링·쿠키·Wall)는 건드리지 않음
      · 이 전환을 지원하지 않는 브라우저(구형 사파리, 파이어폭스)는 끌려오는 동작 뒤에 전환 효과 없이 바로 넘어감
-     · 메뉴 클릭·뒤로 가기는 이전과 똑같이 효과 없이 이동
+     · 메뉴 클릭·뒤로 가기는 이전과 똑같이 효과 없이 이동  → v1.2 부터 페이드 전환
      · 확대 카드·쪽지·상자 등 팝업이 열려 있는 동안에는 넘기지 않음
 
  쓰는 법 (각 페이지 <head>)
@@ -42,12 +47,26 @@
   let offset = 0;          // 지금 화면이 끌려 있는 거리 (px, 위로 끌리면 음수)
   let idleTimer = 0, failTimer = 0;
 
+  /* ── ← [v1.3] 화면이 다 나타난 순간을 페이지에 알림 (전환이 있으면 끝난 뒤, 없으면 바로. 뒤로 가기로 되살아난 때도 다시 알림) ── */
+  function notifyShown() {
+    window.cnrPageShown = (window.cnrPageShown || 0) + 1;      // 늦게 듣기 시작한 코드가 "이미 나타났는지" 확인하는 값
+    window.dispatchEvent(new Event('cnr:pageshown'));
+  }
+  if (!('onpagereveal' in window)) window.addEventListener('pageshow', notifyShown);   // ← [v1.3] 화면 전환 기능이 없는 브라우저
+
   /* ── 도착: 스크롤로 넘어온 경우에만 올라붙는 전환을 켬 ── */
   window.addEventListener('pagereveal', (e) => {
     let s = null;
     try { s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (_) {}
+    root.classList.remove('snap-up', 'snap-down', 'nav-fade');   // ← [v1.2] 뒤로 가기로 되살아난 화면에 이전 전환 표시가 남아 있지 않게
+    (e.viewTransition ? e.viewTransition.finished : Promise.resolve()).then(notifyShown, notifyShown);   // ← [v1.3] 전환이 끝나면(없으면 바로) 알림
     if (!e.viewTransition) return;
-    if (!s || Date.now() - s.at > 8000) { e.viewTransition.skipTransition(); return; }   // 메뉴 클릭·뒤로 가기 등은 효과 없이
+    if (!s || Date.now() - s.at > 8000) {            // ← [v1.2] 메뉴 클릭·뒤로 가기: 효과 없이 → 페이드 전환
+      if (reduce.matches) { e.viewTransition.skipTransition(); return; }   // ← [v1.2] 움직임 줄이기 설정이면 이전처럼 바로 바뀜
+      root.classList.add('nav-fade');                // ← [v1.2] page-snap.css 의 페이드 전환을 켬
+      e.viewTransition.finished.finally(() => root.classList.remove('nav-fade'));   // ← [v1.2]
+      return;
+    }
     const cls = s.dir > 0 ? 'snap-up' : 'snap-down';
     root.style.setProperty('--snap-pull', (s.pull || 0) + 'px');   // 이전 화면이 끌려 있던 만큼 이어서 시작 → 끊김 없이 붙음
     root.classList.add(cls);
@@ -55,10 +74,39 @@
   });
 
   /* ── 출발: 스크롤로 넘기는 게 아니면 전환을 끔 (메뉴 클릭은 이전과 똑같이) ── */
-  window.addEventListener('pageswap', (e) => { if (e.viewTransition && !leaving) e.viewTransition.skipTransition(); });
+  window.addEventListener('pageswap', (e) => {
+    if (!e.viewTransition || leaving) return;        // 스크롤로 넘기는 중이면 올라붙는 전환 그대로
+    if (reduce.matches) { e.viewTransition.skipTransition(); return; }   // ← [v1.2] 움직임 줄이기 설정이면 효과 없이
+    root.classList.add('nav-fade');                  // ← [v1.2] 메뉴 클릭: 떠나는 화면도 헤더·알약을 따로 찍어 두게 함 (끄던 것 → 페이드)
+  });
 
   /* 뒤로 가기로 돌아왔을 때 화면이 끌린 채 남아 있지 않게 */
   window.addEventListener('pageshow', () => { leaving = false; acc = 0; clearTimeout(failTimer); settle(false); });
+
+  /* ── ← [v1.2] 메뉴·페이지 안 이동 링크: 주소 정리 + 미리 준비 ── */
+  function prepareLinks() {
+    const pages = new Set();                       // 메뉴에 있는 다른 페이지들
+    for (const a of document.querySelectorAll('a[href$=".html"]')) {
+      const raw = a.getAttribute('href');
+      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) continue;   // 다른 사이트 주소는 건드리지 않음
+      const url = tidy(raw);
+      if (url !== raw) a.setAttribute('href', url);   // 서버 주소 형태로 맞춤 (리다이렉트 없이 한 번에 도착)
+      if (a.closest('.menu') && a.getAttribute('aria-current') !== 'page') pages.add(url);
+    }
+    if (!pages.size || local && location.protocol === 'file:') return;
+    if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+      /* 크롬·엣지: 메뉴 페이지 파일은 바로 받아 두고, 마우스를 올리거나 손을 대면 그 페이지를 뒤에서 미리 그려 둠 → 누르면 완성된 화면이 바로 나옴 */
+      const sc = document.createElement('script'); sc.type = 'speculationrules';
+      sc.textContent = JSON.stringify({
+        prefetch: [{ urls: [...pages] }],
+        prerender: [{ where: { selector_matches: '.menu a:not([aria-current="page"])' }, eagerness: 'moderate' }]
+      });
+      document.head.appendChild(sc);
+    } else {
+      for (const url of pages) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = url; document.head.appendChild(l); }   // 그 외 브라우저: 파일만 미리 받아 둠
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepareLinks); else prepareLinks();
 
   if (!NEXT && !PREV) return;                      // 도착 전환만 받는 페이지(Wall)는 여기까지
   root.classList.add('snap-nav');

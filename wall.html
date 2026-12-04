@@ -4,6 +4,11 @@
  cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-04  v0.7  진입 연출 추가 — Wall 이 열릴 때마다(다른 메뉴에 갔다 올 때 포함) 메모가 위에서 쏟아져 내려 모양을 만들고, 글씨가 보이는 배율까지 확대된 뒤 멈춤 (전체 약 2.4초)
+     · 페이지 전환(메뉴 페이드·스크롤 올라붙기)이 끝난 직후에 시작 (page-snap.js v1.3 의 신호를 받음)
+     · 연출 중에 휠·누르기·키 입력이 들어오면 바로 멈추고 조작을 따름 / 움직임 줄이기 설정이면 연출 없이 확대된 상태로 시작
+     · 트리 ↔ 하트 모양 바꾸기, 메모 열기·작성, 확대·이동은 그대로
+ - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v0.6  포춘 쿠키에서 스크롤로 넘어올 때 올라붙는 전환만 받음 — 이 페이지에서는 스크롤로 다른 메뉴로 나가지 않음 (휠 확대·이동 등 기존 동작 그대로)
  - 2026-12-04  v0.5  트리 ↔ 하트 전환을 비교용이 아닌 정식 기능으로 유지하기로 함 → 버튼 이름 "시안 비교" → "모양"
  - 2026-12-04  v0.4
@@ -38,8 +43,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>격려 한마디 &amp; Wall · C&amp;R EVENT</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap] 도착 전환만 받음 (나가는 방향 없음) -->
 <style>
@@ -741,7 +748,64 @@ try {
   for (const s of saved || []) if (s && byId[s.to] && typeof s.text === 'string') post(s.to, s.text.slice(0, MAX_LEN), false);
 } catch (_) {}
 renderCounts(); renderWriteUi();
-flyTo(fitTarget(), 0);
+
+/* ------------------------------------------------------------
+   10) ← [v0.7] 진입 연출 — 열릴 때마다: 메모가 쏟아져 내려 모양을 만듦 → 글씨가 보이는 배율까지 확대 → 멈춤
+   ------------------------------------------------------------ */
+const INTRO = {
+  k: 0.46,        // 멈추는 배율 (메모 한 장이 화면에서 약 70px — 작성자와 첫 두 줄이 읽히는 정도. NEAR_AT 보다 커야 글씨가 보임)
+  fall: 600,      // 메모 한 장이 떨어지는 시간 (ms)
+  spread: 650,    // 아래쪽 메모부터 위쪽 메모까지 출발 시차 (ms)
+  zoomAt: 1150,   // 쏟아지기 시작한 뒤 확대를 시작하는 시점 (ms)
+  zoom: 1200      // 확대하는 시간 (ms)
+};
+let introOn = false, introPlayed = false, introTimers = [];
+function introTarget() {                                    // 멈추는 위치: 모양의 한가운데
+  const k = INTRO.k, cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
+  return { k, x: window.innerWidth / 2 - cx * k, y: window.innerHeight / 2 - cy * k };
+}
+function introPrep() {                                      // 준비: 전체 보기에서 메모를 화면 위쪽 밖에 숨겨 둠
+  flyTo(fitTarget(), 0);
+  if (calm.matches) return;
+  introOn = true;
+  const top = -cam.y / cam.k - NOTE, span = bounds.y1 - bounds.y0;
+  for (const n of notes) {
+    n.el.style.transition = 'none'; n.el.style.opacity = '0';
+    n.el.style.transform = 'translate(' + (n.x + (Math.random() - 0.5) * NOTE * 1.6).toFixed(1) + 'px,' + (top - Math.random() * span * 0.35).toFixed(1) + 'px) rotate(' + ((Math.random() - 0.5) * 70).toFixed(1) + 'deg)';
+  }
+}
+function introEnd() {                                       // 끝(또는 중단): 메모를 제자리에 두고 임시 스타일을 지움
+  introTimers.forEach(clearTimeout); introTimers = [];
+  if (!introOn) return;
+  introOn = false;
+  for (const n of notes) { n.el.style.transition = ''; n.el.style.opacity = ''; }
+  placeAll();
+}
+function introPlay() {
+  introPlayed = true;
+  if (calm.matches) { flyTo(introTarget(), 0); return; }   // 움직임 줄이기: 연출 없이 확대된 상태로 시작
+  introEnd(); introPrep();                                  // 뒤로 가기로 되살아난 화면에서도 처음부터
+  void world.offsetWidth;                                   // 숨겨 둔 위치를 먼저 확정한 뒤 떨어뜨림
+  const span = bounds.y1 - bounds.y0;
+  for (const n of notes) {
+    const d = Math.round((1 - (n.y - bounds.y0) / span) * INTRO.spread + Math.random() * 120);   // 아래쪽 메모부터 쌓임
+    n.el.style.transition = 'transform ' + INTRO.fall + 'ms cubic-bezier(0.3, 1.2, 0.5, 1) ' + d + 'ms, opacity 180ms linear ' + d + 'ms';
+    n.el.style.opacity = '1';
+  }
+  placeAll();                                               // 제자리로 (위에서 건 속도·시차대로 떨어짐)
+  introTimers = [
+    setTimeout(() => flyTo(introTarget(), INTRO.zoom), INTRO.zoomAt),
+    setTimeout(introEnd, INTRO.zoomAt + INTRO.zoom + 60)
+  ];
+}
+/* 연출 중에 조작이 들어오면 바로 멈추고 조작을 따름 */
+for (const ev of ['wheel', 'pointerdown', 'keydown']) {
+  window.addEventListener(ev, () => { if (introOn) { cancelAnimationFrame(flyRaf); introEnd(); } }, { capture: true, passive: true });
+}
+introPrep();
+window.addEventListener('cnr:pageshown', introPlay);       // 페이지 전환이 끝난 직후 (page-snap.js v1.3)
+if (window.cnrPageShown) requestAnimationFrame(introPlay); // 이미 다 나타난 뒤라면 바로
+setTimeout(() => { if (!introPlayed) introPlay(); }, 1500); // 신호를 못 받은 경우에도 시작
 </script>
 </body>
 </html>
