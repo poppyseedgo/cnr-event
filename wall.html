@@ -4,6 +4,22 @@
  cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-07  v0.14  휴대폰에서 심하게 느려지던 것, 터치 조작이 어긋나던 것 수정 (화면 모습·연출·규칙은 그대로)
+     · 원인 1 (사파리 계열 엔진에서 화면이 거의 멈춤): 떠 있는 층 8장 + 빈자리 층 1장이 각각 트리 전체 크기(약 4,800 × 5,200px)였음.
+         크롬은 층을 화면에 보이는 배율로 줄여 그리지만, 사파리 계열(아이폰의 모든 브라우저)은 축소해 보여도 원래 크기 그대로 그려 둠
+         → 전체 보기에서는 9장을 원래 크기로 그려야 함 (3배 해상도 기준 계산값 약 5.5GB). WebKit 실측: 전체 보기 초당 0.4장, 진입 연출의 확대가 제때 끝나지 않음
+         → 확대·축소를 "큰 트리를 통째로 줄여 보이기"만으로 하지 않고, 배율 단계에 맞춰 트리를 실제로 그 크기로 배치(zoom)하도록 바꿈.
+           층의 크기가 늘 화면에 보이는 크기 근처가 됨 (배율 단계는 √2 배 간격, 단계 사이만 줄여 보이기로 이음. 1배보다 크게 볼 때는 이전 방식 그대로)
+           WebKit 실측(수정 후): 전체 보기 초당 52장, 진입 연출 정상 종료. 크롬은 전후 모두 초당 60장
+         → 메모 자리를 % 로 적도록 바꿈(place) — 배율 단계가 바뀌어도 떨어지는·날아가는 움직임이 끊기지 않게
+         → 메모 글자는 안쪽 상자(.in)에 담아 늘 원래 크기로 줄바꿈을 계산한 뒤 통째로 줄임 — 단계가 바뀌어도 줄바꿈·말줄임 위치가 같음
+         → 떠다니는 폭·마우스를 따라오는 거리는 배율 단계와 무관하게 화면에서 같은 크기로 보이도록 환산
+     · 원인 2 (화면 자체가 확대됨): 버튼·창 위에서 두 손가락을 벌리면 트리가 아니라 페이지가 확대됐음 → 페이지 확대·두 번 눌러 확대를 끔 (목록 스크롤은 그대로)
+     · 원인 3 (눌러도 메모가 안 열림): 손가락이 6px 만 움직여도 끌기로 봤음 → 손가락은 12px, 펜 8px, 마우스 6px(그대로). 끌었는지 여부는 다음에 누를 때까지 유지(시간차에 기대지 않음)
+     · 원인 4 (작성 창이 키보드에 가려짐): 창 높이를 화면 전체 기준(vh)으로 잡았음 → 실제로 보이는 높이(키보드를 뺀 영역)에 맞춤.
+         "취소 · 트리에 붙이기"는 창 아래에 고정하고 내용만 스크롤 / 휴대폰에서는 창을 열 때 검색칸에 바로 커서를 넣지 않음(키보드가 목록을 가리지 않게) — 사람을 고르면 내용 칸에 커서
+     · 메모가 화면 어디에 있는지는 계산으로 구함(카드가 커지는 출발 위치·빛 조각 위치) — 엔진마다 다른 측정값에 기대지 않음
+     · 작성 규칙(7번·3회 상한), 진입 연출, 모양 바꾸기, 작성 연출의 순서·시간은 그대로. 키보드가 없는 상태의 작성 창·완료 창 모습도 그대로(픽셀 비교)
  - 2026-12-04  v0.13  모양 바꾸기(트리 ↔ 하트) 뒤에 확대까지 이어 붙임 — 진입 연출과 같은 느낌
      · 이전: 메모가 새 자리로 날아가며 전체 보기로 물러난 채 끝남 → 이제: 그 뒤 글씨가 보이는 배율까지 확대된 뒤 멈춤
      · 확대하는 배율·위치·시간·시작 시점은 진입 연출의 값(INTRO)을 그대로 씀 — 따로 정한 값 없음, 진입 연출을 고치면 함께 바뀜
@@ -85,7 +101,8 @@
     --hand: "Nanum Pen Script", "Gaegu", cursive;          /* 메모 미리보기에만 쓰는 손글씨체 */
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html, body { height: 100%; margin: 0; touch-action: pan-x pan-y; }   /* ← [v0.14] 페이지 자체의 두 손가락 확대·두 번 눌러 확대를 끔 (트리 확대는 .view 가 따로 받음, 창 안 목록 스크롤은 그대로) */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* ← [v0.14] 휴대폰을 가로로 돌려도 글자 크기를 브라우저가 임의로 키우지 않게 */
   body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: radial-gradient(120% 90% at 50% 40%, var(--bg-center) 0%, var(--bg) 60%, var(--bg-edge) 100%); overflow: hidden; }   /* ← [v0.10] 가운데·가장자리 색도 변수로 */
   button, input, textarea { font: inherit; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -106,6 +123,11 @@
   .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
   .view.dragging { cursor: grabbing; }
   .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  /* ← [v0.14] 배율 단계 상자: 이 안의 메모·빈자리는 지금 배율 단계의 크기로 실제 배치됨 (--lod-s · --lod-inv 는 스크립트 lodSet 한 곳에서만 정함) */
+  .lod { position: absolute; left: 0; top: 0; zoom: var(--lod-s, 1); }
+  /* ← [v0.14] 배율 단계를 바꾸는 순간: 빛 번짐 크기(px)가 한 번에 바뀌므로 그 변화가 0.25초 동안 움직여 보이지 않게 함. 자리(%)·기울기·투명도의 진행 중인 움직임은 그대로 이어짐 */
+  .world.lodding .note { transition-property: translate, rotate, opacity !important; }
+  .world.lodding .drift { transition: none !important; }
   .slot, .note, .trunk { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 3px; }
   /* ← [v0.9] 흔들림 폭: 층 8개에만 적용되고 메모로는 물려 내려가지 않음 (이전: .world 에 걸어 값이 바뀔 때마다 메모 전체의 스타일을 다시 계산) */
   @property --amp { syntax: "<length>"; inherits: false; initial-value: 7px; }
@@ -122,10 +144,14 @@
   .slot { background: rgba(255, 255, 255, 0.045); }         /* 빈자리: 꺼진 조명처럼 희미하게 */
   .trunk { box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26); }   /* ← [v0.11] 갈색·둥글기 6px 삭제 → 색은 메모 색(.n0~.n2), 빛 번짐은 메모와 같은 값 */
   .note {
-    padding: 14px 13px 10px; border: 0; text-align: left; color: var(--text); display: flex; flex-direction: column; gap: 4px;
+    padding: 0; border: 0; text-align: left; color: var(--text);   /* ← [v0.14] 안쪽 여백·세로 배치는 아래 .in 으로 옮김 (값은 그대로) */
     box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26);     /* 조명처럼 번지는 빛 */
     transition: box-shadow 0.25s, filter 0.25s;
   }
+  /* ← [v0.14] 메모 안쪽(글자): 배율 단계와 무관하게 늘 원래 크기(150px 칸, 13px·25px 글자)로 줄바꿈을 계산하고, 그 결과를 통째로 줄여서 메모 칸에 맞춤
+     — zoom 을 되돌려(--lod-inv = 1 / 단계) 원래 크기로 배치한 뒤 scale(단계) 로 축소. 단계가 바뀌어도 줄바꿈·말줄임 위치가 달라지지 않고,
+       브라우저의 최소 글자 크기 설정에도 걸리지 않음 (크롬에서 단계에 따라 말줄임 위치가 한 글자씩 달라지는 것을 실측) */
+  .note .in { position: absolute; left: 0; top: 0; width: 150px; height: 150px; padding: 14px 13px 10px; display: flex; flex-direction: column; gap: 4px; zoom: var(--lod-inv, 1); transform: scale(var(--lod-s, 1)); transform-origin: 0 0; }
   .note .from, .note .msg { opacity: 0; transition: opacity 0.3s; }
   .world.near .note .from, .world.near .note .msg { opacity: 1; }   /* 가까이 갔을 때만 글자가 나타남 */
   .note .from { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -183,9 +209,9 @@
   .zoom .proto { font-size: 12px; color: var(--ink-sub); height: 32px; background: rgba(0, 0, 0, 0.3); }
 
   /* 메모 열기: 같은 색의 큰 종이 카드. 뒤로 트리가 희미하게 보임 */
-  .over { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 16, 16, 0); transition: background 0.35s; }   /* ← [v0.11] 어두운 막: 남색 기운 → 청록 기운 */
+  .over { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 16, 16, 0); transition: background 0.35s; }   /* ← [v0.11] 어두운 막: 남색 기운 → 청록 기운  ← [v0.14] inset: 0 → 실제로 보이는 영역(키보드를 뺀 높이)에 맞춤 */
   .over.is-in, .over.plain { background: rgba(0, 16, 16, 0.62); }   /* ← [v0.11] */
-  .card { width: min(460px, 100%); max-height: 86vh; padding: 30px 30px 26px; border-radius: 4px; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .card { width: min(460px, 100%); max-height: min(86vh, calc(var(--vvh, 100vh) - 32px)); padding: 30px 30px 26px; border-radius: 4px; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
   .card .who small { display: block; font-size: 12px; font-weight: 500; color: #6d6452; }
   .av { width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; }
@@ -194,9 +220,16 @@
   .x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.08); color: #4a4232; font-size: 22px; line-height: 1; }
 
   /* 작성·완료 창 */
-  .paper { width: min(480px, 100%); max-height: 92vh; overflow: auto; background: var(--paper); color: var(--text); border-radius: 20px; padding: 26px 24px 22px; position: relative; }
+  .paper { width: min(480px, 100%); max-height: min(92vh, calc(var(--vvh, 100vh) - 32px)); overflow: auto; background: var(--paper); color: var(--text); border-radius: 20px; padding: 26px 24px 22px; position: relative; }
   .paper h2 { margin: 0 0 6px; font-size: 20px; }
   .paper .sub { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: #6b6250; }
+  /* ← [v0.14] 작성 창: 내용만 스크롤하고 "취소 · 트리에 붙이기"는 아래에 고정 — 키보드가 올라와 창이 낮아져도 버튼이 늘 보임 (여백 값은 이전과 같음) */
+  #writeForm { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  #writeForm:focus { outline: none; }
+  #writeForm .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 26px 24px 0; }
+  #writeForm .row { flex: none; margin: 0; padding: 18px 24px 22px; }
+  #writeForm .inp { scroll-margin: 10px 0 30px; }   /* 입력칸을 보이는 곳으로 옮길 때 초점 테두리와 글자 수 줄까지 함께 보이게 */
+  #writeForm .x { background: #ebe9e2; z-index: 1; }   /* 내용이 닫기 버튼 밑으로 지나가도 비치지 않게 — 종이 위 rgba(0,0,0,0.08) 과 같은 색 */
   .btn { height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--bg); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }   /* ← [v0.10] 버튼 색이 배경색을 따라감 */
   .btn.ghost { background: #efe9da; color: #4a4232; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
@@ -233,9 +266,10 @@
     .mid { order: 3; width: 100%; }
     .cta { width: 100%; }
     .paper { padding: 22px 18px 18px; }
+    #writeForm .scroll { padding: 22px 18px 0; } #writeForm .row { padding: 18px; }   /* ← [v0.14] */
     /* 휴대폰: 메모는 아래에서 올라오는 종이 카드로 열림 */
     #noteOver { align-items: flex-end; padding: 0; }
-    .card { width: 100%; max-height: 78vh; border-radius: 18px 18px 0 0; padding: 30px 22px 26px; transform: translateY(105%); transform-origin: center; }
+    .card { width: 100%; max-height: min(78vh, calc(var(--vvh, 100vh) - 24px)); border-radius: 18px 18px 0 0; padding: 30px 22px 26px; transform: translateY(105%); transform-origin: center; }
     #noteOver.is-in .card { transform: none; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -295,8 +329,9 @@
 
 <!-- 작성 창 -->
 <div class="over plain" id="writeOver" hidden>
-  <form class="paper" id="writeForm" role="dialog" aria-modal="true" aria-labelledby="wTitle" novalidate>
+  <form class="paper" id="writeForm" role="dialog" aria-modal="true" aria-labelledby="wTitle" tabindex="-1" novalidate>   <!-- ← [v0.14] tabindex: 휴대폰에서 검색칸 대신 창 자체에 초점을 둘 수 있게 -->
     <button class="x" id="writeClose" type="button" aria-label="닫기">×</button>
+    <div class="scroll">   <!-- ← [v0.14] 스크롤되는 내용 (아래 버튼 줄은 고정) -->
     <h2 id="wTitle">격려 한마디 남기기</h2>
     <p class="sub" id="wSub"></p>
 
@@ -313,6 +348,7 @@
     <textarea class="inp" id="msg" maxlength="200" placeholder="올 한 해, 덕분에 든든했어요."></textarea>
     <div class="cnt"><span id="msgCnt">0</span> / 200</div>
     <p class="err" id="errMsg" hidden>격려 한마디를 적어 주세요.</p>
+    </div>   <!-- ← [v0.14] .scroll 끝 -->
 
     <div class="row">
       <button class="btn ghost" id="writeCancel" type="button">취소</button>
@@ -338,6 +374,22 @@
 </div>
 
 <script>
+/* ------------------------------------------------------------
+   0) ← [v0.14] 실제로 보이는 영역 — 키보드가 올라오면 줄어듦. 창(.over)의 위치·높이가 이 값을 씀
+   ------------------------------------------------------------ */
+const vvp = window.visualViewport;
+function syncViewport() {
+  const st = document.documentElement.style;
+  st.setProperty('--vvh', (vvp ? vvp.height : window.innerHeight).toFixed(1) + 'px');
+  st.setProperty('--vvt', (vvp ? vvp.offsetTop : 0).toFixed(1) + 'px');
+  const a = document.activeElement;                          // 입력 중인 칸이 줄어든 창 안에서 가려지지 않게
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.closest('.over')) a.scrollIntoView({ block: 'nearest' });
+}
+syncViewport();
+if (vvp) { vvp.addEventListener('resize', syncViewport); vvp.addEventListener('scroll', syncViewport); }
+window.addEventListener('resize', syncViewport);
+const coarse = window.matchMedia('(pointer: coarse)');      // 손가락으로 쓰는 기기
+
 /* ------------------------------------------------------------
    1) 규칙 (SSOT)
    ------------------------------------------------------------ */
@@ -432,13 +484,18 @@ const world = document.getElementById('world'), view = document.getElementById('
 const $ = (id) => document.getElementById(id);
 // ← [v0.9] 메모·빈자리를 자리에 놓는 곳은 여기 하나. 위치는 translate, 기울기는 rotate 로 잡음
 //   (이전: transform 한 줄에 함께 → 연출의 scale·rotate 가 메모 한가운데가 아닌 좌표 원점 기준으로 적용됐음)
-function place(el, x, y, rot) { el.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px'; el.style.rotate = rot.toFixed(1) + 'deg'; }
+// ← [v0.14] 자리를 px 이 아닌 % (메모 한 변 = 100%) 로 적음 — 배율 단계(zoom)가 바뀌면 메모 크기와 함께 자리도 같은 비율로 따라가고,
+//   적힌 값 자체는 변하지 않으므로 진행 중인 움직임(떨어지기·모양 바꾸기)이 끊기지 않음. x·y 는 전과 같이 확대 전 좌표
+function place(el, x, y, rot) { el.style.translate = (x / NOTE * 100).toFixed(2) + '% ' + (y / NOTE * 100).toFixed(2) + '%'; el.style.rotate = rot.toFixed(1) + 'deg'; }
+// ← [v0.14] 배율 단계 상자: 빈자리·기둥용 1개 + 떠 있는 층마다 1개. 크기(zoom)는 CSS 가 --lod-s 를 읽어 정함
+function lodBox(parent) { const d = document.createElement('div'); d.className = 'lod'; parent.appendChild(d); return d; }
+const baseLod = lodBox(world);
 const slotEls = SLOTS.map((s) => {
   const d = document.createElement('div'); d.className = 'slot';
   place(d, s.x, s.y, s.rot);                                 // ← [v0.9]
-  world.appendChild(d); return d;
+  baseLod.appendChild(d); return d;                          // ← [v0.14] world → 배율 단계 상자
 });
-SHAPES.tree.trunk.forEach((t) => { const d = document.createElement('div'); d.className = 'trunk n' + t.color; place(d, t.x, t.y, t.rot); world.appendChild(d); });   // ← [v0.11] 메모 색 클래스를 붙이고, 자리는 메모와 같은 place 로 잡음
+SHAPES.tree.trunk.forEach((t) => { const d = document.createElement('div'); d.className = 'trunk n' + t.color; place(d, t.x, t.y, t.rot); baseLod.appendChild(d); });   // ← [v0.11] 메모 색 클래스를 붙이고, 자리는 메모와 같은 place 로 잡음  ← [v0.14] world → 배율 단계 상자
 world.classList.toggle('heart', shapeKey === 'heart');
 // ← [v0.4] 떠 있는 층 8개: 층마다 흔들리는 방향·박자·깊이가 다름. 메모는 아무 층에나 고르게 나눠 담음
 const DRIFT_N = 8;
@@ -448,7 +505,9 @@ const drifts = Array.from({ length: DRIFT_N }, (_, i) => {
   d.style.setProperty('--ax', Math.cos(a).toFixed(2)); d.style.setProperty('--ay', Math.sin(a).toFixed(2));
   d.style.setProperty('--t', (6 + (i * 37 % 8) * 0.55).toFixed(2) + 's'); d.style.setProperty('--dl', (-i * 1.3).toFixed(1) + 's');
   d.depth = (i / (DRIFT_N - 1)) * 2 - 1;                     // -1(뒤) ~ 1(앞): 마우스를 따라오는 정도
-  world.appendChild(d); return d;
+  world.appendChild(d);
+  d.inner = lodBox(d); d.px = 0; d.py = 0;                   // ← [v0.14] 메모는 층 안의 배율 단계 상자에 담음 / px·py: 마우스를 따라온 거리(확대 전 좌표)
+  return d;
 });
 
 /* ------------------------------------------------------------
@@ -470,10 +529,10 @@ function addNote(from, to, text, fresh) {
   el.setAttribute('aria-label', byId[from].name + ' 님이 ' + byId[to].name + ' 님에게 남긴 메모 열기');
   const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = byId[from].name;
   const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = text;
-  el.append(fr, msg);
-  el.addEventListener('click', (e) => { e.stopPropagation(); if (!dragMoved) openNote(n); });
+  const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 || !dragMoved) openNote(n); });   // ← [v0.14] 키보드(Enter)로 연 경우(detail 0)는 끌기 여부와 무관
   slotEls[slotIndex].hidden = true;                          // 빈자리 표시를 메모로 교체
-  n.el = el; drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N].appendChild(el); notes.push(n);   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
+  n.el = el; drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N].inner.appendChild(el); notes.push(n);   // ← [v0.14] 층 → 층 안의 배율 단계 상자   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
   return n;
 }
 function renderCounts() {
@@ -494,14 +553,50 @@ for (let i = 0; i < 180; i++) {                             // 샘플 글 180개
 const cam = { k: 1, x: 0, y: 0 };
 let kMin = 0.05; const K_MAX = 2.4;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-function apply() {
-  world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')';
-  world.classList.toggle('near', cam.k >= NEAR_AT);         // 확대 단계에 따라 보이는 정보가 달라짐
-  // ← [v0.4] 흔들림 폭: 멀리서도 가까이서도 화면에서는 비슷한 크기로 보이게 (값이 바뀔 때만 다시 적용)
-  const amp = Math.round(Math.max(7, Math.min(28, 5 / cam.k)));
-  if (amp !== lastAmp) { lastAmp = amp; for (const d of drifts) d.style.setProperty('--amp', amp + 'px'); }   // ← [v0.9] 층 8개에만 적용 (이전: world 에 걸어 메모 전체가 다시 계산됨)
+/* ← [v0.14] 배율 단계 — 화면 배율 k 를 "실제 배치 크기 lodS(zoom)" × "줄여 보이기 k / lodS" 둘로 나눔
+   · 이전: 트리를 늘 원래 크기로 배치하고 world 를 scale(k) 로만 줄여 보임 → 층 9장이 늘 트리 전체 크기
+     (축소해 보여도 층을 원래 크기대로 그려 두는 엔진 = 사파리 계열에서는 전체 보기일수록 그릴 양·메모리가 폭증)
+   · 지금: lodS 는 k 이상인 가장 가까운 단계(√2 배 간격: … 0.125 · 0.177 · 0.25 · 0.354 · 0.5 · 0.707 · 1, 기기 픽셀에 맞춰 살짝 올림 — lodStep)
+     → k 가 1 이하로 멈춰 있을 때 줄여 보이는 비율은 0.71 ~ 1, 층 크기는 화면에 보이는 크기의 1.4배 이내
+   · 움직이는 동안에는 비율이 LOD_MIN ~ LOD_MAX 를 벗어날 때만 단계를 바꿈 (바꿀 때마다 전체를 다시 배치·다시 그리므로 횟수를 줄임),
+     멈춘 뒤 LOD_SETTLE_MS 가 지나면 맞는 단계로 정리
+   · 화면에 보이는 위치·크기는 어느 단계에서나 같음 (lodS × k / lodS = k)
+   · zoom 을 모르는 브라우저(2024년 5월 이전 파이어폭스)는 lodS = 1 로 고정 → 이전과 똑같이 동작 */
+const LOD_ON = !!(window.CSS && CSS.supports && CSS.supports('zoom', '0.5'));
+const LOD_MIN = 0.5, LOD_MAX = 1.5, LOD_SETTLE_MS = 160;
+// v 이상인 가장 가까운 단계 (1 을 넘지 않음 — 1 보다 크게 볼 때는 이전과 같이 늘려 보이기만 함. 그때는 화면에 들어오는 메모가 몇 장뿐이라 층도 작음).
+//   메모 반 변(NOTE / 2)이 화면의 실제 점(기기 픽셀) 정수 개가 되도록 살짝 올려 맞춤
+//   — 사파리 계열은 % 자리의 기준이 되는 메모 크기를 기기 픽셀로 반올림함. 어긋난 크기(예: 112.5점 → 113점)면 그 0.4% 가 자리 전체에 곱해져
+//     트리 아래쪽 메모가 4~5px 밀리고, 단계가 바뀔 때마다 트리가 미세하게 늘었다 줄어 보임 (WebKit 에서 실측)
+function lodStep(v) { const q = NOTE / 2 * (window.devicePixelRatio || 1); return Math.min(1, Math.ceil(Math.pow(2, Math.ceil(Math.log2(v) * 2 - 1e-6) / 2) * q - 1e-6) / q); }
+let lodS = 1, lodK = 0, lodTimer = 0, lastAmp = 0;
+function worldTransform() { world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + (cam.k / lodS).toFixed(4) + ')'; }
+// 떠 있는 층의 길이 단위 환산: 층은 배율 단계 상자 "밖"에 있어 zoom 을 받지 않으므로, 확대 전 좌표의 길이 × lodS 로 적어야 화면에서 전과 같은 크기가 됨
+function setAmp() { for (const d of drifts) d.style.setProperty('--amp', (lastAmp * lodS).toFixed(3) + 'px'); }
+function setParallax(d) { d.style.translate = (d.px * lodS).toFixed(2) + 'px ' + (d.py * lodS).toFixed(2) + 'px'; }
+function lodSet(s) {                                        // 배율 단계를 바꾸는 곳은 여기 하나
+  world.classList.add('lodding');                            // 이 순간의 크기 변화가 움직임(transition)으로 번지지 않게
+  lodS = s; world.style.setProperty('--lod-s', s.toFixed(8)); world.style.setProperty('--lod-inv', (1 / s).toFixed(8));   // 상자(.lod)는 이 크기로 배치, 메모 안쪽(.in)은 되돌려서 원래 크기로
+  setAmp(); for (const d of drifts) if (d.px || d.py) setParallax(d);
+  worldTransform();
+  void world.offsetWidth;                                    // 새 단계의 배치를 먼저 확정한 뒤 표시를 뗌
+  world.classList.remove('lodding');
 }
-let lastAmp = 0;
+function lodCheck(settled) {
+  if (!LOD_ON) return;
+  const want = lodStep(cam.k); if (want === lodS) return;
+  const r = cam.k / lodS;
+  if (settled || r > LOD_MAX || r < LOD_MIN) lodSet(want);
+}
+function apply() {
+  // ← [v0.4] 흔들림 폭: 멀리서도 가까이서도 화면에서는 비슷한 크기로 보이게 (값이 바뀔 때만 다시 적용)
+  const amp = Math.round(Math.max(7, Math.min(28, 5 / cam.k))), ampChanged = amp !== lastAmp; lastAmp = amp;
+  const s0 = lodS; lodCheck(false);                          // ← [v0.14] 줄여 보이는 비율이 범위를 벗어났으면 배율 단계부터 바꿈
+  worldTransform();                                          // ← [v0.14] scale(k) → scale(k / lodS)
+  world.classList.toggle('near', cam.k >= NEAR_AT);         // 확대 단계에 따라 보이는 정보가 달라짐
+  if (ampChanged && s0 === lodS) setAmp();                   // ← [v0.9] 층 8개에만 적용  ← [v0.14] 단계가 바뀐 경우는 lodSet 이 이미 적용
+  if (cam.k !== lodK) { lodK = cam.k; clearTimeout(lodTimer); lodTimer = setTimeout(() => lodCheck(true), LOD_SETTLE_MS); }   // ← [v0.14] 배율이 멈추면 맞는 단계로 정리
+}
 // ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
 function placeAll() {
   SLOTS.forEach((s, i) => { place(slotEls[i], s.x, s.y, s.rot); slotEls[i].hidden = false; });   // ← [v0.9]
@@ -543,7 +638,7 @@ if (calm.matches) setFloat(false);
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse' || ptrs.size || world.classList.contains('still')) return;
   const mx = (e.clientX / window.innerWidth - 0.5) * 2, my = (e.clientY / window.innerHeight - 0.5) * 2, r = 9 / cam.k;
-  for (const d of drifts) d.style.translate = (-mx * d.depth * r).toFixed(1) + 'px ' + (-my * d.depth * r).toFixed(1) + 'px';
+  for (const d of drifts) { d.px = -mx * d.depth * r; d.py = -my * d.depth * r; setParallax(d); }   // ← [v0.14] 거리는 확대 전 좌표로 기억하고, 적을 때 배율 단계에 맞춰 환산
 });
 function fitTarget() {
   const w = window.innerWidth, h = window.innerHeight, small = w < 760;
@@ -572,17 +667,19 @@ function zoomAt(sx, sy, factor) {                           // 커서(또는 손
 view.addEventListener('wheel', (e) => { e.preventDefault(); cancelAnimationFrame(flyRaf); cancelAnimationFrame(glideRaf); hideHint(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
 
 // 끌어서 이동 + 두 손가락 확대·축소
-const ptrs = new Map(); let dragMoved = false, pinch = 0, vx = 0, vy = 0, lastT = 0;
+// ← [v0.14] 끌기로 보기 시작하는 거리: 손가락은 누르는 동안에도 몇 px 씩 움직이므로 더 넉넉하게 (마우스는 그대로 6px)
+const DRAG_SLOP = { mouse: 6, pen: 8, touch: 12 };
+const ptrs = new Map(); let dragMoved = false, dragSlop = DRAG_SLOP.mouse, pinch = 0, vx = 0, vy = 0, lastT = 0;
 view.addEventListener('pointerdown', (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cancelAnimationFrame(flyRaf); cancelAnimationFrame(glideRaf); vx = vy = 0;
-  if (ptrs.size === 1) dragMoved = false;
+  if (ptrs.size === 1) { dragMoved = false; dragSlop = DRAG_SLOP[e.pointerType] || DRAG_SLOP.mouse; }   // ← [v0.14] "끌었는지"는 여기서만 초기화 — 다음에 누를 때까지 유지
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragMoved = true; }
 });
 window.addEventListener('pointermove', (e) => {
   const p = ptrs.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (ptrs.size === 1) {
-    if (!dragMoved && Math.hypot(dx, dy) < 6) return;       // 살짝 움직인 건 "누르기"로 봄
+    if (!dragMoved && Math.hypot(dx, dy) < dragSlop) return;   // 살짝 움직인 건 "누르기"로 봄  ← [v0.14] 6px 고정 → 입력 장치별
     dragMoved = true; view.classList.add('dragging'); hideHint();
     cam.x += dx; cam.y += dy; apply();
     const now = performance.now(), dt = Math.max(1, now - lastT); lastT = now;      // ← [v0.4] 끄는 속도를 기억해 두었다가 놓을 때 이어서 미끄러짐
@@ -605,7 +702,7 @@ function glide() {                                          // ← [v0.4] 놓은
     if (Math.hypot(vx, vy) > 0.02) glideRaf = requestAnimationFrame(step);
   })(t0);
 }
-function endPtr(e) { if (ptrs.size === 1 && ptrs.has(e.pointerId) && dragMoved && !pinch) glide(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (ptrs.size === 0) { view.classList.remove('dragging'); setTimeout(() => { dragMoved = false; }, 0); } }
+function endPtr(e) { if (ptrs.size === 1 && ptrs.has(e.pointerId) && dragMoved && !pinch) glide(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (ptrs.size === 0) view.classList.remove('dragging'); }   // ← [v0.14] 뗀 직후 시간차로 dragMoved 를 지우던 것 삭제 — 브라우저가 click 을 보내는 시점이 기기마다 달라, 끌고 난 뒤 메모가 열리거나 누른 메모가 안 열릴 수 있었음
 window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
 
 // 전체 보기처럼 메모가 아주 작을 때: 정확히 누르지 않아도 가장 가까운 메모가 열리게 함
@@ -629,6 +726,8 @@ const COLORS = ['#fff3cf', '#d6ecae', '#fffbe9'];
 const over = $('noteOver'), card = $('card');
 let opened = null, closeTimer = 0;
 const small = () => window.innerWidth < 760;
+// ← [v0.14] 메모가 화면에서 차지하는 자리 (기울기·떠다님 제외). 계산으로 구함 — zoom 이 걸린 요소의 측정값(getBoundingClientRect)은 엔진·버전에 따라 기준이 다름
+function noteRect(n) { const w = NOTE * cam.k; return { left: cam.x + n.x * cam.k - w / 2, top: cam.y + n.y * cam.k - w / 2, width: w, height: w }; }
 
 function openNote(n) {
   if (opened) return;
@@ -642,7 +741,7 @@ function openNote(n) {
   over.hidden = false;
   if (!small() && !calm.matches) {                           // 메모가 있던 자리에서 가운데로 커짐
     card.style.transition = 'none'; card.style.transform = 'none';
-    const r = n.el.getBoundingClientRect(), f = card.getBoundingClientRect();
+    const r = noteRect(n), f = card.getBoundingClientRect();   // ← [v0.14] 메모 자리는 계산값
     card.style.transform = 'translate(' + (r.left - f.left).toFixed(1) + 'px,' + (r.top - f.top).toFixed(1) + 'px) scale(' + (r.width / f.width).toFixed(4) + ',' + (r.height / f.height).toFixed(4) + ')';
     card.getBoundingClientRect(); card.style.transition = ''; card.style.transform = 'none';
   } else { card.style.transform = ''; over.getBoundingClientRect(); }
@@ -653,7 +752,7 @@ function closeNote() {
   if (!opened) return;
   const n = opened; over.classList.remove('is-in');
   if (!small() && !calm.matches) {
-    const r = n.el.getBoundingClientRect(), f = card.getBoundingClientRect();
+    const r = noteRect(n), f = card.getBoundingClientRect();   // ← [v0.14] 메모 자리는 계산값
     card.style.transform = 'translate(' + (r.left - f.left).toFixed(1) + 'px,' + (r.top - f.top).toFixed(1) + 'px) scale(' + (r.width / f.width).toFixed(4) + ',' + (r.height / f.height).toFixed(4) + ')';
   } else card.style.transform = '';
   closeTimer = setTimeout(() => { over.hidden = true; n.el.classList.remove('sel'); opened = null; n.el.focus({ preventScroll: true }); }, calm.matches ? 0 : 380);
@@ -687,9 +786,14 @@ function pick(id) {
   pickedId = id; const p = byId[id];
   $('pkName').textContent = p.name; $('pkTeam').textContent = p.team; $('pkAv').textContent = initial(p.name);
   $('pickArea').hidden = true; $('picked').hidden = false; $('errTo').hidden = true;
-  $('msg').focus({ preventScroll: true });
+  $('msg').focus({ preventScroll: true }); $('msg').scrollIntoView({ block: 'nearest' });   // ← [v0.14] 창 안에서 내용 칸이 가려져 있으면 보이는 곳으로
 }
-function unpick() { pickedId = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); $('search').focus({ preventScroll: true }); }
+// ← [v0.14] 받는 사람 고르기로 초점 옮기기: 손가락 기기에서는 검색칸에 커서를 넣지 않음 — 키보드가 올라와 목록을 가리므로. 찾아 쓰려면 검색칸을 직접 누르면 됨
+function focusPick() {
+  if (coarse.matches) { $('writeForm').focus({ preventScroll: true }); $('pickArea').scrollIntoView({ block: 'nearest' }); }
+  else $('search').focus({ preventScroll: true });
+}
+function unpick() { pickedId = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); focusPick(); }   // ← [v0.14] 검색칸 직접 초점 → focusPick
 function openWrite() {
   if (posting) return;
   if (myNotes.length >= MAX_WRITE) { showMine(); return; }   // ← [v0.3] 7번을 다 썼으면 내 글로 이동
@@ -697,7 +801,7 @@ function openWrite() {
   $('search').value = ''; $('msg').value = ''; $('msgCnt').textContent = '0';
   $('errTo').hidden = true; $('errMsg').hidden = true; pickedId = null;
   $('pickArea').hidden = false; $('picked').hidden = true; renderPeople();
-  $('writeOver').hidden = false; $('search').focus({ preventScroll: true });
+  $('writeOver').hidden = false; $('writeForm').querySelector('.scroll').scrollTop = 0; focusPick();   // ← [v0.14] 내용을 맨 위부터 / 검색칸 직접 초점 → focusPick
 }
 function closeWrite() { $('writeOver').hidden = true; $('writeBtn').focus({ preventScroll: true }); }
 $('search').addEventListener('input', renderPeople);
@@ -711,7 +815,7 @@ $('writeForm').addEventListener('submit', (e) => {
   const text = $('msg').value.trim().slice(0, MAX_LEN);
   const okTo = !!pickedId && canReceive(pickedId), okMsg = text.length > 0;
   $('errTo').hidden = okTo; $('errMsg').hidden = okMsg;
-  if (!okTo) { if (pickedId) unpick(); else $('search').focus({ preventScroll: true }); return; }
+  if (!okTo) { if (pickedId) unpick(); else focusPick(); return; }   // ← [v0.14]
   if (!okMsg) { $('msg').focus({ preventScroll: true }); return; }
   post(pickedId, text, true);
 });
@@ -756,7 +860,7 @@ function post(toId, text, fresh) {
 }
 // 빛 조각: 메모 한가운데에서 사방으로 튀어 나감
 function burst(n) {
-  const r = n.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, fx = $('fx');
+  const cx = cam.x + n.x * cam.k, cy = cam.y + n.y * cam.k, fx = $('fx');   // ← [v0.14] 메모 한가운데의 화면 위치를 계산으로
   for (let i = 0; i < 30; i++) {
     const sp = document.createElement('span'), a = (i / 30) * Math.PI * 2 + Math.random() * 0.4, d = 90 + Math.random() * 170;
     sp.className = 'spark' + (i % 3 === 0 ? ' w' : '');

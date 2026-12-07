@@ -3,6 +3,9 @@
  cnr-event / assets/page-snap.js — 스크롤로 다음 메뉴 넘기기 (뜸 들이다 촥 올라붙는 전환)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-07  v1.4  화면 전환이 건너뛰어졌을 때 오류가 기록되던 것 수정 (동작은 그대로)
+     · 휴대폰에서는 주소창이 나타나거나 사라져 두 페이지의 화면 크기가 달라지면 브라우저가 전환을 건너뜀 → 전환의 "끝남" 알림이 실패로 옴
+     · 그 실패를 받는 곳이 없어 "Transition was aborted" 오류가 남았음 → 끝났든 건너뛰었든 같은 정리(표시 떼기)를 하도록 받음
  - 2026-12-04  v1.3  "화면이 다 나타났다"는 신호를 페이지에 알려 줌 (cnr:pageshown) — 전환이 끝난 직후에 페이지가 자기 진입 연출을 시작할 수 있게 (Wall 진입 연출이 사용)
  - 2026-12-04  v1.2  메뉴를 눌러 넘어갈 때도 화면 전환을 켬 (겹쳐 넘어가는 페이드 0.35초, 헤더는 제자리·흰 알약만 미끄러짐)
      · 메뉴·페이지 안 이동 링크 주소를 서버 주소 형태(.html 없음)로 맞춤 — 누를 때마다 한 번씩 돌아가던 것(리다이렉트) 제거
@@ -64,13 +67,15 @@
     if (!s || Date.now() - s.at > 8000) {            // ← [v1.2] 메뉴 클릭·뒤로 가기: 효과 없이 → 페이드 전환
       if (reduce.matches) { e.viewTransition.skipTransition(); return; }   // ← [v1.2] 움직임 줄이기 설정이면 이전처럼 바로 바뀜
       root.classList.add('nav-fade');                // ← [v1.2] page-snap.css 의 페이드 전환을 켬
-      e.viewTransition.finished.finally(() => root.classList.remove('nav-fade'));   // ← [v1.2]
+      const offFade = () => root.classList.remove('nav-fade');
+      e.viewTransition.finished.then(offFade, offFade);   // ← [v1.2]  ← [v1.4] finally → then(끝남, 건너뜀): 건너뛴 경우의 실패가 오류로 남지 않게
       return;
     }
     const cls = s.dir > 0 ? 'snap-up' : 'snap-down';
     root.style.setProperty('--snap-pull', (s.pull || 0) + 'px');   // 이전 화면이 끌려 있던 만큼 이어서 시작 → 끊김 없이 붙음
     root.classList.add(cls);
-    e.viewTransition.finished.finally(() => { root.classList.remove(cls); root.style.removeProperty('--snap-pull'); });
+    const offSnap = () => { root.classList.remove(cls); root.style.removeProperty('--snap-pull'); };
+    e.viewTransition.finished.then(offSnap, offSnap);   // ← [v1.4] finally → then(끝남, 건너뜀)
   });
 
   /* ── 출발: 스크롤로 넘기는 게 아니면 전환을 끔 (메뉴 클릭은 이전과 똑같이) ── */
