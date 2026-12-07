@@ -3,6 +3,9 @@
  cnr-event / assets/page-snap.js — 스크롤로 다음 메뉴 넘기기 (뜸 들이다 촥 올라붙는 전환)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-07  v1.5  전환이 건너뛰어질 때 남던 오류를 실제 원인 지점에서 처리 (동작은 그대로)
+     · v1.4 는 전환의 "끝남" 알림(finished)만 받았는데, 오류를 남기던 것은 "준비됨" 알림(ready)이었음 — 건너뛴 전환은 ready 가 실패로 오고, 그걸 받는 곳이 없었음 (실측으로 확인)
+     · 도착한 쪽에서 ready 의 실패를 받도록 함. 건너뛰어진 경우 화면은 전환 없이 바로 바뀜(이전과 같음)
  - 2026-12-07  v1.4  화면 전환이 건너뛰어졌을 때 오류가 기록되던 것 수정 (동작은 그대로)
      · 휴대폰에서는 주소창이 나타나거나 사라져 두 페이지의 화면 크기가 달라지면 브라우저가 전환을 건너뜀 → 전환의 "끝남" 알림이 실패로 옴
      · 그 실패를 받는 곳이 없어 "Transition was aborted" 오류가 남았음 → 끝났든 건너뛰었든 같은 정리(표시 떼기)를 하도록 받음
@@ -64,6 +67,7 @@
     root.classList.remove('snap-up', 'snap-down', 'nav-fade');   // ← [v1.2] 뒤로 가기로 되살아난 화면에 이전 전환 표시가 남아 있지 않게
     (e.viewTransition ? e.viewTransition.finished : Promise.resolve()).then(notifyShown, notifyShown);   // ← [v1.3] 전환이 끝나면(없으면 바로) 알림
     if (!e.viewTransition) return;
+    e.viewTransition.ready.catch(() => {});          // ← [v1.5] 전환이 건너뛰어지면 ready 가 실패로 옴 — 받아 두지 않으면 "Transition was aborted" 오류가 기록됨 (정리는 아래 finished 쪽이 함)
     if (!s || Date.now() - s.at > 8000) {            // ← [v1.2] 메뉴 클릭·뒤로 가기: 효과 없이 → 페이드 전환
       if (reduce.matches) { e.viewTransition.skipTransition(); return; }   // ← [v1.2] 움직임 줄이기 설정이면 이전처럼 바로 바뀜
       root.classList.add('nav-fade');                // ← [v1.2] page-snap.css 의 페이드 전환을 켬
