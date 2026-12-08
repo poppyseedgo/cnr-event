@@ -134,7 +134,10 @@
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 
-  .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f; }
+  /* 사진 바깥은 일정한 크기의 잔결로 채워 넓은 화면에서도 주름이 반복되지 않게 한다. */
+  .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.065;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 192 192'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72 .48' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23g)' d='M0 0h192v192H0z'/%3E%3C/svg%3E") repeat; }
 
   /* 안내 글과 남은 횟수 */
   .hud { position: absolute; left: 0; right: 0; top: 65px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
@@ -355,11 +358,11 @@ function loadMine() {                                       // 내 문구를 서
 
 /* ------------------------------------------------------------
    3) 접시 사진 — 사진·좌표의 정본. 좌표는 사진(1600×2010) 기준 [x, y, 폭, 높이]   ← [v0.8] (이전: 그림 쿠키 SVG)
-      ck: 쿠키 자리 · kr: 금 간 쿠키 사진 자리 · plate: 접시 [왼쪽, 위, 폭, 높이] (화면에 맞출 때 기준) · edge: 사진 가장자리 천 색 · cloth: 사진 속 천의 결을 이어 붙인 무늬(사진 바깥을 채움), clothW: 그 무늬의 폭(사진 좌표)   ← [v0.9]
+      ck: 쿠키 자리 · kr: 금 간 쿠키 사진 자리 · plate: 접시 [왼쪽, 위, 폭, 높이] (화면에 맞출 때 기준)
    ------------------------------------------------------------ */
 const PW = 1600, PH = 2010, A = 'assets/fortune/';
 const PLATES = {
-  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp', empty: A + 'oval-empty.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
+  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp', empty: A + 'oval-empty.webp',  crack: A + 'oval-crack.webp',
            ck: [525, 749, 539, 457], kr: [519, 743, 551, 469], plate: [225, 194, 1147, 1696] }   // ← [v1.1] 2배 해상도 쿠키 사진에 맞춘 자리
 };
 const plate = 'oval';   // ← [v1.0] 타원 접시로 확정 (이전: 타원·원형을 버튼으로 바꿔 보고 브라우저에 기억)
@@ -411,7 +414,6 @@ function layout() {
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
-  stage.style.backgroundSize = (p.clothW * w / PW).toFixed(1) + 'px auto';   // ← [v0.9] 바깥 천 무늬를 사진과 같은 배율로
   const d = Math.min(window.devicePixelRatio || 1, 2);
   fx.width = Math.round(w * d); fx.height = Math.round(h * d);
   ctx.setTransform(fx.width / PW, 0, 0, fx.height / PH, 0, 0);       // 캔버스 좌표 = 사진 좌표
@@ -419,7 +421,6 @@ function layout() {
 }
 function setPlate() {                                        // ← [v1.0] 사진·자리 지정 (이전: 접시 2종을 바꿔 끼움)
   const p = PLATES[plate];
-  stage.style.backgroundColor = p.edge; stage.style.backgroundImage = 'url(' + p.cloth + ')';   // ← [v0.9] 천 무늬
   $('photo').src = p.photo; $('emptyimg').src = p.empty; crackimg.src = p.crack;   /* ← [v1.6] 빈 접시 */ whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
