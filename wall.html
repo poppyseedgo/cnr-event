@@ -4,6 +4,12 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.24  "전체 보기" 버튼 이름이 모양을 따라가게 + 메모 모서리 둥글기 0 (고지 지시 12/08, 채팅 미리보기 확인 뒤 반영)
+     · 원인: 버튼 글자가 HTML 에 "트리 전체 보기"로 고정돼 있어 하트 모양에서도 그대로 보였음 (v0.5 에서 하트를 넣을 때부터)
+     · 수정: 모양 이름을 한 곳(SHAPE_NAME)에 두고, 모양 표시를 갱신하는 곳(renderShapeUi)에서 버튼 글자를 함께 바꿈 → 트리: "트리 전체 보기" / 하트: "하트 전체 보기"
+     · 둥글기: 메모·빈자리 3px → 0, 반짝임 겹(같은 모양으로 겹치는 막) 3px → 0, 열어 본 메모(PC) 4px → 0. 휴대폰에서 아래에서 올라오는 창의 윗모서리(18px)는 그대로
+     · 빈자리(아직 글이 붙지 않은 칸) 테두리 투명도 10% → 5% — 트리·하트 모두. 빈자리 바탕(8%)과 색은 그대로
+     · 버튼 동작(전체 보기로 이동), 모양 바꾸기·연출, 글씨 표시, 작성·서버 연결은 그대로
  - 2026-12-08  v0.23  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김(현재 메뉴 글자색은 --menu-on 으로 배경색을 따라감). 글꼴 묶음에 나눔명조 추가
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
@@ -212,7 +218,7 @@
   /* ← [v0.14] 배율 단계를 바꾸는 순간: 빛 번짐 크기(px)가 한 번에 바뀌므로 그 변화가 0.25초 동안 움직여 보이지 않게 함. 자리(%)·기울기·투명도의 진행 중인 움직임은 그대로 이어짐 */
   .world.lodding .note { transition-property: translate, rotate, opacity !important; }
   .world.lodding .drift { transition: none !important; }
-  .slot, .note { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 3px; }
+  .slot, .note { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 0; }   /* ← [v0.24] 둥글기 3px → 0 */
   /* ← [v0.9] 흔들림 폭: 층 8개에만 적용되고 메모로는 물려 내려가지 않음 (이전: .world 에 걸어 값이 바뀔 때마다 메모 전체의 스타일을 다시 계산) */
   @property --amp { syntax: "<length>"; inherits: false; initial-value: 7px; }
   /* ← [v0.4] 떠 있는 층: 메모를 8개 층에 나눠 담고 층 단위로만 움직임 */
@@ -225,8 +231,8 @@
   .world.still .drift { animation: none; translate: none !important; }
   .world.morph .note, .world.morph .slot { transition: translate 1.2s cubic-bezier(0.6, 0, 0.2, 1), rotate 1.2s cubic-bezier(0.6, 0, 0.2, 1), background-color 1.2s, color 1.2s, box-shadow 1.2s; }   /* ← [v0.18] 모양을 바꾸면 메모·빈자리 색도 함께 넘어감 */   /* ← [v0.4] 모양을 바꿀 때 새 자리로 날아감  ← [v0.9] 위치를 translate·rotate 로 잡게 되어 대상 속성만 바꿈 (움직임은 같음) */
   /* ← [v0.18] 빈자리: 그 모양의 색조로 면 8% + 테두리 10% (이전: 흰색 4.5%, 테두리 없음). 장식 기둥(.trunk)은 삭제 — 기둥도 메모가 붙는 자리가 됨 */
-  .slot { background: hsla(135, 45%, 70%, 0.08); box-shadow: inset 0 0 0 6px hsla(135, 45%, 75%, 0.1); }
-  .world.heart .slot { background: hsla(350, 45%, 70%, 0.08); box-shadow: inset 0 0 0 6px hsla(350, 45%, 75%, 0.1); }
+  .slot { background: hsla(135, 45%, 70%, 0.08); box-shadow: inset 0 0 0 6px hsla(135, 45%, 75%, 0.05); }   /* ← [v0.24] 빈자리 테두리 투명도 0.1 → 0.05 */
+  .world.heart .slot { background: hsla(350, 45%, 70%, 0.08); box-shadow: inset 0 0 0 6px hsla(350, 45%, 75%, 0.05); }   /* ← [v0.24] 빈자리 테두리 투명도 0.1 → 0.05 */
   .note {
     padding: 0; border: 0; text-align: left; color: var(--text);   /* ← [v0.14] 안쪽 여백·세로 배치는 아래 .in 으로 옮김 (값은 그대로) */
     box-shadow: 0 0 34px 4px rgba(255, 233, 160, 0.26);     /* 조명처럼 번지는 빛 */
@@ -256,7 +262,7 @@
   /* ← [v0.18] 반짝임(glint): 붙어 있는 메모 일부가 번갈아 하얗게 빛났다 돌아옴. 미리 그려 둔 빛을 투명도로만 켰다 끔 (작성 뒤 빛 물결 twinkle 과 같은 방식 — 1/8 크기로 그려 8배로 키움)
      세기(--glint-a)는 전체 보기 0.7, 글씨가 보이는 배율에서는 0.3 — 읽는 데 방해되지 않게. 작성 연출(.fresh · .twinkle) 중인 메모에는 붙지 않음 */
   .world { --glint-a: 0.7; } .world.read { --glint-a: 0.3; }   /* ← [v0.19] .near → .read (읽을 만한 배율 0.42 이상. .near 는 이제 글씨 표시 기준이라 따로 둠) */
-  .note.glint:not(.twinkle):not(.fresh)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18.75px; height: 18.75px; margin: -9.375px 0 0 -9.375px; border-radius: 0.375px; scale: 8; pointer-events: none; background: rgba(255, 255, 255, var(--glint-a)); box-shadow: 0 0 7px 1.5px rgba(255, 255, 255, 0.55); opacity: 0; animation: glint 1.1s ease-in-out both; }
+  .note.glint:not(.twinkle):not(.fresh)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18.75px; height: 18.75px; margin: -9.375px 0 0 -9.375px; border-radius: 0; scale: 8; pointer-events: none; background: rgba(255, 255, 255, var(--glint-a)); box-shadow: 0 0 7px 1.5px rgba(255, 255, 255, 0.55); opacity: 0; animation: glint 1.1s ease-in-out both; }
   @keyframes glint { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
   .note.mine { outline: 6px solid #ffd978; outline-offset: 3px; z-index: 3; }
   .note.tome { outline: 6px solid #fff; outline-offset: 3px; z-index: 2; }
@@ -270,7 +276,7 @@
   .note.twinkle { animation: twinkle 0.9s ease both; }   /* ← [v0.9] 시차(animation-delay)는 없앰 — 차례가 온 메모에만 그때 붙임 (ripple) */
   @keyframes twinkle { 0%, 100% { scale: 1; } 40% { scale: 1.14; } }   /* ← [v0.8] 크기만 움직임 (밝아짐·빛 번짐은 아래 ::after 가 맡음. 이전: filter·box-shadow 를 직접 움직여 180장을 매 프레임 다시 그림) */
   /* ← [v0.8] 미리 그려 둔 빛을 투명도로만 켰다 끔  ← [v0.9] 빛 그림을 1/8 크기로 그려 scale 8 로 키움: 메모 150px → 18.75px, 번짐 80px → 10px, 퍼짐 22px → 2.75px (모양은 같고 그려 둘 넓이는 1/64) */
-  .note.twinkle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18.75px; height: 18.75px; margin: -9.375px 0 0 -9.375px; border-radius: 0.375px; scale: 8; pointer-events: none; background: rgba(255, 255, 255, 0.3); box-shadow: 0 0 10px 2.75px rgba(255, 236, 170, 0.8); opacity: 0; animation: glow 0.9s ease both; }
+  .note.twinkle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18.75px; height: 18.75px; margin: -9.375px 0 0 -9.375px; border-radius: 0; scale: 8; pointer-events: none; background: rgba(255, 255, 255, 0.3); box-shadow: 0 0 10px 2.75px rgba(255, 236, 170, 0.8); opacity: 0; animation: glow 0.9s ease both; }
   @keyframes glow { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }     /* ← [v0.8] */
   .fx { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
   .spark { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 14px 4px rgba(255, 233, 160, 0.8); animation: spark 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
@@ -312,7 +318,7 @@
   /* 메모 열기: 같은 색의 큰 종이 카드. 뒤로 트리가 희미하게 보임 */
   .over { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100%); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(var(--veil), 0); transition: background 0.35s; }   /* ← [v0.11] 어두운 막: 남색 기운 → 청록 기운  ← [v0.14] inset: 0 → 실제로 보이는 영역(키보드를 뺀 높이)에 맞춤 */
   .over.is-in, .over.plain { background: rgba(var(--veil), 0.62); }   /* ← [v0.11] */
-  .card { width: min(460px, 100%); max-height: min(86vh, calc(var(--vvh, 100vh) - 32px)); padding: 30px 30px 26px; border-radius: 4px; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .card { width: min(460px, 100%); max-height: min(86vh, calc(var(--vvh, 100vh) - 32px)); padding: 30px 30px 26px; border-radius: 0; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
   .card .who small { display: block; font-size: 12px; font-weight: 500; color: #6d6452; }
   /* ← [v0.19] 어두운 메모를 열었을 때: 카드 글자·부서·닫기 버튼·사진 자리를 밝게 (카드 바탕은 메모와 같은 색 — openNote) */
@@ -765,7 +771,8 @@ function setShape(key) {
   }
   clearTimeout(morphTimer); morphTimer = setTimeout(() => world.classList.remove('morph'), 1300);
 }
-function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); }
+const SHAPE_NAME = { tree: '트리', heart: '하트' };   // ← [v0.24] 화면 글자에 쓰는 모양 이름 (한 곳에서만 정함)
+function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; }   // ← [v0.24] "전체 보기" 버튼 이름이 지금 모양을 따라감 (이전: HTML 에 "트리 전체 보기" 고정)
 $('shapeTree').addEventListener('click', () => setShape('tree')); $('shapeHeart').addEventListener('click', () => setShape('heart')); renderShapeUi();
 // ← [v0.4] 떠다님 켜고 끄기   ← [v0.15] 비교용 버튼 삭제 — 기기의 움직임 줄이기 설정일 때만 끔
 function setFloat(on) { world.classList.toggle('still', !on); }
