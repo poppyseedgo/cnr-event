@@ -19,7 +19,6 @@
      · 문구 상자: 카드 아래 "n번째로 뽑은 문구" 줄 삭제, 목록 위에 "문구를 지우면 지운 만큼 다시 뽑을 수 있어요" 안내 추가
      · 뽑기를 다 쓴 화면 추가: 쿠키 없는 빈 접시(assets/fortune/oval-empty.webp — Figma 47:1002 의 빈 접시에서 안쪽 면만 가져와 원본 접시 사진에 위치·색을 맞춰 합성. 접시 테두리·천은 원본 그대로라 바뀔 때 어긋나지 않음)에 부스러기만 남고, 접시 위에 작은 종이가 놓이고 그 위에 "n번을 모두 뽑았어요 / 문구를 지우면 다시 뽑을 수 있어요" 안내가 적힘(제목 아래 안내 줄은 그동안 숨김 — 자리는 그대로라 접시 크기가 변하지 않음) + 종이 안에 "내 문구 상자 열기" 버튼
        판정은 doneNow() 한 곳 — 로그인했고 기록을 받았고 남은 뽑기가 0. 쪽지가 떠 있거나 상자에서 다시 펼쳐 보는 동안에는 쿠키가 보여야 하므로 적용하지 않음
-     · [프로토타입 전용] 주소 끝에 ?proto=done / ?proto=shelf 를 붙이면 로그인 없이 가짜 문구 7개로 화면을 볼 수 있음 — 확정되면 이 부분(맨 아래 9번)은 삭제
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
      · 이미지 속 쿠키: 금 간 쿠키 → 온전한 쿠키 (방금 뽑았을 때도, 상자에서 다시 펼쳤을 때도 같은 이미지)
      · 쪽지 위치: 쿠키 아래쪽에 살짝 걸치게 (이전 v1.4: 쿠키 아래로 완전히 내림)
@@ -724,25 +723,6 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);  
 setPlate(); renderHud();
 $('doneJarBtn').addEventListener('click', () => openShelf());   // ← [v1.6]
 
-/* ------------------------------------------------------------
-   9) [프로토타입 전용 — 확정되면 삭제] 주소 끝 ?proto=done / ?proto=shelf : 로그인·서버 없이 가짜 문구 7개로 화면 보기   ← [v1.6]
-   ------------------------------------------------------------ */
-(() => {
-  const mode = new URLSearchParams(location.search).get('proto'); if (!mode) return;
-  const SAMPLE = ['올 한 해 묵묵히 쌓아 온 수고가, 새해 가장 든든한 밑천이 됩니다.', '당신이 건넨 한마디가 누군가의 하루를 바꿨습니다.', '느리게 걸어온 길일수록 멀리까지 이어집니다.', '올해의 실수는 내년의 요령이 됩니다.', '곁에 있는 사람이 가장 큰 복입니다.', '작은 약속을 지켜 온 사람에게 큰 기회가 옵니다.', '쉬어 가는 것도 일의 한 부분입니다.'];
-  ev.ready.then(async () => {
-    await ev.rulesReady;
-    ev.state.status = 'ok'; ev.state.me = { name: '프로토타입', wall_written: 0 };
-    ev.rpc = async (name, args) => {                           // 가짜 서버
-      if (name === 'fortune_delete') return null;
-      if (name === 'fortune_draw') { const seq = (mineList.reduce((a, m) => Math.max(a, m.seq), 0)) + 1; return { seq, no: seq, body: SAMPLE[(seq - 1) % SAMPLE.length], drawn: mineList.length + 1, left: MAX_DRAWS - mineList.length - 1 }; }
-      return [];
-    };
-    mineList = SAMPLE.map((body, i) => ({ seq: i + 1, no: i + 1, body })); mineP = Promise.resolve(); mineFail = false;
-    renderHud();
-    if (mode === 'shelf') openShelf();
-  });
-})();
 </script>
 </body>
 </html>
