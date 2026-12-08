@@ -5,6 +5,7 @@
 ------------------------------------------------------------
  변경 이력
  - 2026-12-08  v0.7  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가. 화면·동작 코드는 그대로
+     · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
  - 2026-12-08  v0.6  헤더에 공통 계정 자리 추가 — 로그인 전 "로그인" 버튼, 로그인 뒤 이름 알약(이름·부서·로그아웃). 이 페이지는 로그인 없이 전부 볼 수 있음 (화면·기능 코드는 그대로)
  - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결, page-snap.css / page-snap.js 연결 (화면·기능 코드는 그대로)
@@ -40,7 +41,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap v1.2] 메뉴 전환 받기 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap v1.2] 도착 전환만 받음 (스크롤로는 나가지 않음) -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->

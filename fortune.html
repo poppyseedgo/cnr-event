@@ -5,9 +5,11 @@
 ------------------------------------------------------------
  변경 이력
  - 2026-12-08  v1.6  화면 배치·글꼴을 Figma 'C&R Event · 메뉴별 화면 디자인' 55:763(포춘 쿠키 v1.4 · 기본) 기준으로 맞춤. 뽑기·저장·공유·문구 상자 동작은 그대로
+     · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
      · 헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김
-     · 제목·안내·남은 횟수: 위치는 전과 같이 헤더 아래(메뉴가 화면 가운데에 있어 헤더 줄로 올리지 않음). 남은 횟수 글자 굵기 600 → 400
+     · 제목: Instrument Serif 400 · 70px · 줄높이 1 (이전: Petit Formal Script 50px), 위에서 65px — 가운데 메뉴 알약 바로 아래
+     · "남은 뽑기 n회" 알약은 화면에서 숨김 (Figma 최신본에 없음). 요소와 갱신 코드는 그대로 두어 CSS 한 줄로 되살릴 수 있음. 남은 횟수는 뽑은 뒤 "한 번 더 뽑기 (남은 n회)" 버튼에 표시됨
      · 쪽지: 나눔명조 400 · 16px · #111 · 여백 22/26px (이전: Noto Serif KR 500 · 16~21px · 붉은 갈색), 양 끝 음영 삭제, 위치는 쿠키 아래쪽 절반에 걸치게 (이전: 쿠키 정중앙)
      · 쪽지 아래 "n번째 문구" 줄 삭제 — 문구만 표시
      · 저장하기·공유하기·한 번 더 뽑기: 쿠키 바로 아래 → 화면 맨 아래 가운데(아래에서 27px), 14px · 굵기 400. 휴대폰·좁은 창에서는 문구 상자 버튼 위
@@ -103,7 +105,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
@@ -131,10 +133,11 @@
   .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
 
   /* 안내 글과 남은 횟수 */
-  .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
-  .hud h1 { margin: 0 0 10px; font-family: "Petit Formal Script", var(--serif); font-weight: 400; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; }   /* ← [v0.9] 제목을 영문 스크립트 서체로 (이전: Noto Serif KR 500, 28~44px) */
+  .hud { position: absolute; left: 0; right: 0; top: 65px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
+  .hud h1 { margin: 0 0 10px; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: capitalize; }   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
+  .hud .left { display: none; }   /* ← [v1.6] Figma 최신본에 없어 숨김 — 이 줄만 지우면 다시 보임 */
   /* ← [v1.6] 제목을 헤더 줄로 올리는 규칙(1280px 이상 top 17px)은 넣었다가 뺌 — 메뉴가 화면 가운데로 와서 제목은 헤더 아래(88px) */
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
@@ -214,7 +217,7 @@
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
-    .hud { top: 104px; }
+    .hud { top: 98px; }   /* ← [v1.6] */
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
     .fslip { padding: 16px 20px; }   /* ← [v1.6] */
     .stage > .acts { gap: 8px; }   /* ← [v1.6] */
@@ -369,7 +372,7 @@ function place(el, r) {                                      // 사진 좌표 �
 }
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 8, bottom = acts.getBoundingClientRect().top - 19;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16)
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 8, bottom = acts.getBoundingClientRect().top - 6;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16)
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
   const wMax = vw * 0.94 / pf;                                       // 접시 폭이 화면 폭의 94%를 넘지 않게
@@ -389,7 +392,7 @@ function setPlate() {                                        // ← [v1.0] 사�
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
   flash.style.top = cy;
-  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.76) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 76% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
+  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.69) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 69% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
   // ← [v1.6] 버튼 위치 지정 삭제 — 화면 맨 아래 고정 (CSS)
   layout();
 }
