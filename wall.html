@@ -177,7 +177,7 @@
 <script src="assets/event-core.js"></script>   <!-- ← [v0.15] 로그인 상태·서버 함수 호출 -->
 <style>
   /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
-  .menu { --menu-on: var(--bg); --menu-sub-ink: #c9c9c5; --menu-sub-bg: rgba(255, 255, 255, 0.1); }   /* ← 보조 메뉴 색: 청록·붉은 배경 어디서나 어울리게 (다른 페이지는 분홍 글자·적갈색 알약) */
+  .menu { --menu-on: var(--bg); --menu-sub-ink: #c9c9c5; }   /* ← 보조 메뉴 색: 청록·붉은 배경 어디서나 어울리게 (다른 페이지는 분홍 글자·적갈색 알약) */
   /* (아래 설명은 --menu-on 에 대한 것)   /* ← [v0.23] 현재 메뉴 글자색이 배경색을 따라감 (헤더 스타일 본체는 assets/event-core.css) */
   /* ← [v0.18] 배경색 세 개를 "색"으로 등록 — 모양을 바꿀 때 배경이 0.35초에 걸쳐 바뀜 (등록을 모르는 브라우저는 바로 바뀜) */
   @property --bg { syntax: "<color>"; inherits: true; initial-value: #001915; }

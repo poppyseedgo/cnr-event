@@ -6,8 +6,8 @@
  - 2026-12-08  v1.4  헤더를 Figma 55:763 최신본대로 (고지 지시 12/08)
      · "C&R EVENT": Instrument Serif 400 · 16px (이전: Pretendard 700)
      · 주 메뉴 알약: 화면 정중앙 고정(왼쪽·오른쪽 폭과 무관), 바탕 흰색 10% (이전 20%)
-     · 보조 메뉴: 오른쪽 끝(계정 자리 왼쪽), 글자 #ff9092. 사주운세만 알약 바탕 #84342b, 팀·동호회 사진은 글자만
-       색은 --menu-sub-ink · --menu-sub-bg 로 페이지가 바꿀 수 있음 (Wall 은 배경이 청록이라 따로 지정)
+     · 보조 메뉴: 오른쪽 끝(계정 자리 왼쪽), 글자 #ff9092, 알약 바탕 없음 (사주운세 알약 바탕 #84342b 는 넣었다가 같은 날 뺌)
+       글자색은 --menu-sub-ink 로 페이지가 바꿀 수 있음 (Wall 은 배경이 청록이라 따로 지정)
      · 1160px 미만 창: 가운데 알약이 오른쪽 메뉴와 겹치므로 가운데 고정을 풀고 오른쪽으로 나란히
  - 2026-12-08  v1.3  헤더 배치 변경 (고지 지시 12/08) — 맨 왼쪽 "C&R EVENT" 글자 다시 넣음, 메뉴는 화면 정중앙, 계정 자리는 맨 오른쪽
      · 3칸 배치(1fr · 메뉴 · 1fr)라 양옆 폭이 달라도 메뉴가 늘 화면 가운데. 메뉴 묶음은 주 메뉴 알약 + 보조 메뉴 글자가 나란히
@@ -43,7 +43,7 @@
 .menu a[aria-current="page"] { color: var(--menu-on, #7a0d14); background: #fff; font-weight: 500; }   /* ← [v1.1] 글자색은 페이지가 --menu-on 으로 바꿀 수 있음 */
 .menus .menu + .menu { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }   /* ← [v1.2] 보조 메뉴(오른쪽): 알약 바탕 없이 글자만 */
 .menus .menu + .menu a:not([aria-current="page"]) { color: var(--menu-sub-ink, #ff9092); }   /* ← [v1.4] 보조 메뉴 글자 #ff9092 (v1.2: #c9c9c5) */
-.menus .menu + .menu a[data-saju]:not([aria-current="page"]) { background: var(--menu-sub-bg, #84342b); }   /* ← [v1.4] 사주운세만 알약 바탕 */
+/* ← [v1.4] 사주운세 알약 바탕(#84342b)은 넣었다가 뺌 (고지 지시 12/08) — 보조 메뉴는 둘 다 글자만 */
 .menus .menu + .menu a:not([aria-current="page"]):hover { color: #fff; }   /* ← [v1.4] */
 .menu .lock { display: none; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(icons/lock.svg) center / 11px 13px no-repeat; mask: url(icons/lock.svg) center / 11px 13px no-repeat; }   /* ← [v1.1] Figma 자물쇠(11×13)를 16px 칸 가운데에, 색은 글자색 */
 .menu a[data-locked] .lock { display: block; }   /* ← [v1.1] 잠겨 있을 때만 */

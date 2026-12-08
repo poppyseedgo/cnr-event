@@ -16,6 +16,10 @@
      · 접시: 안내 글 아래 ~ 화면 끝 → 안내 글 아래 ~ 하단 버튼 위 (버튼 자리를 재서 맞춤)
      · 내 문구 상자 버튼: 나눔명조 400, 개수 14px (이전: Pretendard 600, 개수 12px). 상자 안 문구 카드도 나눔명조
      · 글꼴 묶음에 나눔명조 추가 (전 페이지 같은 주소)
+     · 문구 상자: 카드 아래 "n번째로 뽑은 문구" 줄 삭제, 목록 위에 "문구를 지우면 지운 만큼 다시 뽑을 수 있어요" 안내 추가
+     · 뽑기를 다 쓴 화면 추가: 쿠키 없는 빈 접시(assets/fortune/oval-empty.webp)에 부스러기만 남고, 안내 글이 "n번을 모두 뽑았어요 / 문구를 지우면 다시 뽑을 수 있어요"로 바뀜 + "내 문구 상자 열기" 버튼
+       판정은 doneNow() 한 곳 — 로그인했고 기록을 받았고 남은 뽑기가 0. 쪽지가 떠 있거나 상자에서 다시 펼쳐 보는 동안에는 쿠키가 보여야 하므로 적용하지 않음
+     · [프로토타입 전용] 주소 끝에 ?proto=done / ?proto=shelf 를 붙이면 로그인 없이 가짜 문구 7개로 화면을 볼 수 있음 — 확정되면 이 부분(맨 아래 9번)은 삭제
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
      · 이미지 속 쿠키: 금 간 쿠키 → 온전한 쿠키 (방금 뽑았을 때도, 상자에서 다시 펼쳤을 때도 같은 이미지)
      · 쪽지 위치: 쿠키 아래쪽에 살짝 걸치게 (이전 v1.4: 쿠키 아래로 완전히 내림)
@@ -150,6 +154,11 @@
   .pic .photo, .pic canvas { inset: 0; width: 100%; height: 100%; }
   .pic .crackimg { opacity: 0; transition: opacity 0.1s linear; }            /* 금 간 쿠키 — 열리는 순간 온전한 쿠키 위에 겹쳐 나타남 */
   .pic .whole { background: center / 100% 100% no-repeat; transition: opacity 0.1s linear; }   /* 흔들림용 쿠키(사진 속 쿠키와 같은 그림을 같은 자리에) */
+  .pic .emptyimg { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease; }   /* ← [v1.6] 빈 접시 — 뽑기를 다 썼을 때 쿠키 사진 위를 덮음 */
+  .scene.done .emptyimg { opacity: 1; }
+  .scene.done .whole { opacity: 0; }
+  .scene.done .cookie { display: none; }   /* ← [v1.6] 누를 쿠키가 없음 */
+  .stage > .acts.fin { opacity: 1; pointer-events: auto; }   /* ← [v1.6] 다 뽑았을 때의 버튼 묶음 — 늘 보임 */
   .scene.open .crackimg { opacity: 1; }
   .scene.open .whole { opacity: 0; }
   .cookie { position: absolute; border: 0; padding: 0; background: none; border-radius: 40% 40% 30% 30%; }
@@ -211,7 +220,8 @@
   .shelf .ndel:hover { background: #f6ece4; }
   .shelf .note:hover { border-color: #c9b89c; }
   .shelf .note p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.55; }
-  .shelf .note span { font-size: 12px; color: #9a8a78; }
+  /* ← [v1.6] 카드 아래 "n번째로 뽑은 문구"(span) 삭제 */
+  .shelf .tip { margin: 0; padding: 0 24px 14px; font-size: 14px; line-height: 1.5; color: #8a7a68; }   /* ← [v1.6] 지우면 다시 뽑을 수 있다는 안내 */
   .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
 
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
@@ -258,6 +268,7 @@
     <div class="pic">
       <img class="photo" id="photo" alt="붉은 천 위 은색 접시에 놓인 포춘 쿠키" draggable="false">
       <div class="whole" id="whole"></div>
+      <img class="emptyimg" id="emptyimg" alt="" draggable="false">   <!-- ← [v1.6] 빈 접시 -->
       <img class="crackimg" id="crackimg" alt="" draggable="false">
       <canvas id="fx"></canvas>
     </div>
@@ -271,6 +282,9 @@
     <button class="btn" id="againBtn" type="button"></button>
     <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
     <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
+  </div>
+  <div class="acts fin" id="doneActs" hidden>   <!-- ← [v1.6] 뽑기를 다 썼을 때 -->
+    <button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button>
   </div>
 </main>
 
@@ -299,6 +313,7 @@
       <h2 id="shelfTitle">내 문구 상자<span id="shelfCount"></span></h2>
       <button class="x" id="shelfClose" type="button" aria-label="닫기">×</button>
     </header>
+    <p class="tip" id="shelfTip" hidden>문구를 지우면 지운 만큼 다시 뽑을 수 있어요.</p>   <!-- ← [v1.6] -->
     <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 눌러 첫 문구를 만나 보세요.</p>   <!-- ← [v0.8] 골라 → 눌러 -->
     <div class="grid" id="shelfGrid"></div>
   </div>
@@ -339,7 +354,7 @@ function loadMine() {                                       // 내 문구를 서
    ------------------------------------------------------------ */
 const PW = 1600, PH = 2010, A = 'assets/fortune/';
 const PLATES = {
-  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
+  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp', empty: A + 'oval-empty.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
            ck: [525, 749, 539, 457], kr: [519, 743, 551, 469], plate: [225, 194, 1147, 1696] }   // ← [v1.1] 2배 해상도 쿠키 사진에 맞춘 자리
 };
 const plate = 'oval';   // ← [v1.0] 타원 접시로 확정 (이전: 타원·원형을 버튼으로 바꿔 보고 브라우저에 기억)
@@ -352,7 +367,8 @@ const stage = $('stage'), scene = $('scene'), whole = $('whole'), crackimg = $('
 const fx = $('fx'), ctx = fx.getContext('2d'), flash = $('flash'), fslip = $('fslip'), acts = $('acts');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function renderHud() {
+function renderHud() { paintHud(); syncDone(); }   // ← [v1.6] 표시를 고친 뒤 다 뽑은 화면도 맞춤
+function paintHud() {
   const left = $('hudLeft'), jar = $('jarCount');
   const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
   left.classList.toggle('sk', waiting); jar.classList.toggle('sk', waiting);   // ← [v0.7] 받는 동안 스켈레톤
@@ -361,6 +377,17 @@ function renderHud() {
   if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; return; }
   left.textContent = '남은 뽑기 ' + drawsLeft() + '회';
   jar.textContent = drawnCount() + '개';   // ← [v1.4] 전체 개수 표시 삭제 (이전: n / 77개)
+}
+// ← [v1.6] 뽑기를 다 쓴 화면 — 판정은 여기 한 곳
+function doneNow() { return loggedIn() && !!mineList && !mineFail && drawsLeft() <= 0 && !drawing && !paperOut && !viewing; }
+let doneShown = false;
+function syncDone() {
+  const d = doneNow(); if (d === doneShown) return; doneShown = d;
+  scene.classList.toggle('done', d); $('doneActs').hidden = !d;
+  const hint = $('hudHint'); hint.textContent = '';
+  if (d) { hint.append(MAX_DRAWS + '번을 모두 뽑았어요', document.createElement('br'), '내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요'); crumbs = restCrumbs(); }
+  else { hint.textContent = '접시 위 쿠키를 눌러 보세요'; if (!paperOut) crumbs = []; }
+  layout();                                                  // 안내 글 줄 수가 달라지므로 접시 자리를 다시 맞춤 (부스러기도 여기서 다시 그림)
 }
 
 /* ------------------------------------------------------------
@@ -388,7 +415,7 @@ function layout() {
 function setPlate() {                                        // ← [v1.0] 사진·자리 지정 (이전: 접시 2종을 바꿔 끼움)
   const p = PLATES[plate];
   stage.style.backgroundColor = p.edge; stage.style.backgroundImage = 'url(' + p.cloth + ')';   // ← [v0.9] 천 무늬
-  $('photo').src = p.photo; crackimg.src = p.crack; whole.style.backgroundImage = 'url(' + p.cookie + ')';
+  $('photo').src = p.photo; $('emptyimg').src = p.empty; crackimg.src = p.crack;   /* ← [v1.6] 빈 접시 */ whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
   flash.style.top = cy;
@@ -410,6 +437,16 @@ function spawnCrumbs(n, power) {
   }
 }
 function stepCrumbs(dt) { const f = Math.exp(-3.4 * dt); for (const c of crumbs) { c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.vx *= f; c.vy *= f; c.vr *= f; } }
+function restCrumbs() {                                      // ← [v1.6] 빈 접시에 남은 부스러기 — 늘 같은 자리 (정해진 씨앗의 난수)
+  let s = 20261208; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const c = PLATES[plate].ck, cols = ['#f3c06a', '#e8a747', '#f8d695', '#cf8a2e', '#dd9a3b'], out = [];
+  for (let i = 0; i < 54; i++) {
+    const a = r() * Math.PI * 2, d = Math.pow(r(), 1.7), k = 3 + (r() * 3 | 0), rad = 2.5 + r() * (i < 9 ? 12 : 6), pts = [];   // 가운데에 몰리고, 큰 조각은 몇 개만
+    for (let j = 0; j < k; j++) { const t = j / k * Math.PI * 2; pts.push([Math.cos(t) * rad * (0.6 + r() * 0.4), Math.sin(t) * rad * (0.6 + r() * 0.4)]); }
+    out.push({ x: c[0] + c[2] / 2 + Math.cos(a) * d * c[2] * 0.62, y: c[1] + c[3] * 0.58 + Math.sin(a) * d * c[3] * 0.6, vx: 0, vy: 0, rot: r() * 6, vr: 0, pts, c: cols[i % cols.length] });
+  }
+  return out;
+}
 function drawCrumbs() {
   ctx.clearRect(0, 0, PW, PH);
   for (const c of crumbs) for (const sh of [1, 0]) {         // 그림자 먼저, 그 위에 부스러기
@@ -483,8 +520,9 @@ function resetCookie(quiet) {
   drawing = false; paperOut = false; viewing = null; shown = null; cardP = null;   // ← [v1.3]
   scene.classList.remove('open', 'busy', 'view'); acts.classList.remove('out'); $('hudHint').style.visibility = '';
   if (document.activeElement && acts.contains(document.activeElement)) document.activeElement.blur();
+  syncDone();                                                // ← [v1.6] 마지막 뽑기를 닫았으면 빈 접시로
   if (quiet === true || !had) return;
-  if (!calm.matches) anims.push(whole.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }));   // 새 쿠키가 내려앉음
+  if (!calm.matches && !doneShown) anims.push(whole.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }));   // 새 쿠키가 내려앉음
   const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');   // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
 }
 $('againBtn').addEventListener('click', () => resetCookie());   // ← [v0.7] 클릭 정보가 quiet 로 넘어가지 않게
@@ -597,16 +635,16 @@ async function openShelf() {                                 // ← [v0.7] 로�
     const box = document.createElement('div'); box.className = 'note';   // ← [v1.3] 문구를 여는 버튼 + 지우기 버튼
     const b = document.createElement('button'); b.type = 'button'; b.className = 'nopen';
     const p = document.createElement('p'); p.textContent = m.body;
-    const sp = document.createElement('span'); sp.textContent = m.seq + '번째로 뽑은 문구';
-    b.append(p, sp);
+    b.append(p);   // ← [v1.6] "n번째로 뽑은 문구" 줄 삭제
     b.addEventListener('click', () => viewNote(m));
     const del = document.createElement('button'); del.type = 'button'; del.className = 'ndel'; del.textContent = '지우기';
-    del.setAttribute('aria-label', m.seq + '번째로 뽑은 문구 지우기');
+    del.setAttribute('aria-label', '문구 지우기: ' + m.body);   // ← [v1.6] 순번 대신 문구로 읽어 줌
     del.addEventListener('click', async () => { if (await deleteNote(m)) openShelf(); });
     box.append(b, del);
     grid.appendChild(box);
   }
   $('shelfNone').hidden = mineList.length > 0;
+  $('shelfTip').hidden = mineList.length === 0;   // ← [v1.6] 문구가 있을 때만 안내
   $('shelfCount').textContent = mineList.length + '개';   // ← [v1.4] 전체 개수 표시 삭제
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
@@ -617,7 +655,7 @@ function closeShelf() { shelf.hidden = true; }
 function viewNote(m) {                                       // m: 내 문구 한 건 { seq, body }
   closeShelf();
   if (paperOut || viewing) resetCookie(true);
-  viewing = m; shown = { seq: m.seq, body: m.body };
+  viewing = m; shown = { seq: m.seq, body: m.body }; syncDone();   // ← [v1.6] 다시 펼치는 동안에는 빈 접시를 걷음
   $('drawText').textContent = m.body;
   setActs(true); $('hudHint').style.visibility = 'hidden';
   scene.classList.add('view');                               // 쿠키는 그대로, 쪽지만 떠오름 (CSS)
@@ -672,6 +710,27 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);   // ← [v0.8] 글꼴이 바뀌며 안내 글 높이가 달라지면 다시 맞춤
 
 setPlate(); renderHud();
+$('doneJarBtn').addEventListener('click', () => openShelf());   // ← [v1.6]
+
+/* ------------------------------------------------------------
+   9) [프로토타입 전용 — 확정되면 삭제] 주소 끝 ?proto=done / ?proto=shelf : 로그인·서버 없이 가짜 문구 7개로 화면 보기   ← [v1.6]
+   ------------------------------------------------------------ */
+(() => {
+  const mode = new URLSearchParams(location.search).get('proto'); if (!mode) return;
+  const SAMPLE = ['올 한 해 묵묵히 쌓아 온 수고가, 새해 가장 든든한 밑천이 됩니다.', '당신이 건넨 한마디가 누군가의 하루를 바꿨습니다.', '느리게 걸어온 길일수록 멀리까지 이어집니다.', '올해의 실수는 내년의 요령이 됩니다.', '곁에 있는 사람이 가장 큰 복입니다.', '작은 약속을 지켜 온 사람에게 큰 기회가 옵니다.', '쉬어 가는 것도 일의 한 부분입니다.'];
+  ev.ready.then(async () => {
+    await ev.rulesReady;
+    ev.state.status = 'ok'; ev.state.me = { name: '프로토타입', wall_written: 0 };
+    ev.rpc = async (name, args) => {                           // 가짜 서버
+      if (name === 'fortune_delete') return null;
+      if (name === 'fortune_draw') { const seq = (mineList.reduce((a, m) => Math.max(a, m.seq), 0)) + 1; return { seq, no: seq, body: SAMPLE[(seq - 1) % SAMPLE.length], drawn: mineList.length + 1, left: MAX_DRAWS - mineList.length - 1 }; }
+      return [];
+    };
+    mineList = SAMPLE.map((body, i) => ({ seq: i + 1, no: i + 1, body })); mineP = Promise.resolve(); mineFail = false;
+    renderHud();
+    if (mode === 'shelf') openShelf();
+  });
+})();
 </script>
 </body>
 </html>
