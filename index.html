@@ -4,6 +4,11 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.11  월 카드를 브랜드실 선정 기사 11건(1~11월)으로 교체 + 확대 화면에 "기사 원문 보기" 링크(새 창). 링·영상·확대 동작은 그대로
+     · NEWS 6장 → 11장. 사진이 있는 5장(4·5·6·7·11월)은 그대로, 사진이 없는 6장(1·2·3·8·9·10월)은 임시 색(연핑크·화이트 번갈아)
+     · 월 표기는 선정표의 "해당 월" 기준 — 1월 12일 기사는 2월 자리, 10월 7일 기사는 9월 자리(해당 월 대체 선정 기사)
+     · 12월 샘플 카드("12월 소식 제목")는 삭제 — 12월 기사는 추후 선정되면 추가
+     · link 값 추가: 확대 화면 제목 아래 링크 버튼, target="_blank" + rel="noopener noreferrer". link 가 비어 있으면 버튼을 숨김
  - 2026-12-08  v2.10  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가(전 페이지 같은 주소). 화면·동작 코드는 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
@@ -284,6 +289,15 @@
   .zoom h2 { word-break: keep-all; margin: 0 0 16px; font-family: var(--serif); font-size: clamp(26px, 4.2vh, 40px); font-weight: 500; line-height: 1.25; }   /* ← [v2.7] word-break: keep-all 추가 */
   .zoom h2:last-child, .zoom h2:has(+ p[hidden]) { margin-bottom: 0; }   /* ← [v2.7] 요약이 없으면 제목 아래 여백 없음 */
   .zoom p { margin: 0; font-size: clamp(15px, 2vh, 18px); line-height: 1.7; opacity: 0.92; white-space: pre-line; }
+  /* ← [v2.11] 기사 원문 링크 (새 창). 확대 화면 글자색(어두운 색)을 따라감 */
+  .zoom .go {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 10px 20px;
+    border: 1px solid rgba(28, 28, 26, 0.55); border-radius: 999px;
+    font-size: clamp(13px, 1.8vh, 15px); font-weight: 600; color: inherit; text-decoration: none;
+    background: rgba(255, 255, 255, 0.35); transition: background 0.2s ease;
+  }
+  .zoom .go:hover, .zoom .go:focus-visible { background: rgba(255, 255, 255, 0.75); }
+  .zoom .go[hidden] { display: none; }
   .zoom .x {
     position: absolute; right: 24px; top: 24px; z-index: 2; width: 44px; height: 44px;
     border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
@@ -297,6 +311,7 @@
     .zoom .txt { left: 20px; right: 20px; bottom: 26px; }
     .zoom { height: auto; width: 94vw; max-height: 92vh; border-radius: 22px; }
     .zoom .txt { left: 24px; right: 24px; bottom: 32px; }
+    .zoom .go { margin-top: 12px; padding: 8px 16px; }      /* ← [v2.11] 좁은 화면에서는 링크 버튼도 작게 */
   }
 </style>
 </head>
@@ -353,6 +368,7 @@
     <div class="txt">
       <h2 id="zTt"></h2>
       <p id="zBody"></p>
+      <a class="go" id="zLink" target="_blank" rel="noopener noreferrer" hidden>기사 원문 보기 <span aria-hidden="true">↗</span></a>   <!-- ← [v2.11] 새 창으로 열림 -->
     </div>
   </article>
 </div>
@@ -368,19 +384,36 @@
 //   image : 확대용 큰 사진 / thumb : 카드용 작은 사진 (둘 다 비우면 임시 색)
 //   temp  : 사진이 없을 때 임시 색 (0 연핑크 / 1 화이트)  ← [v2.8]
 //   kind  : 'photo' 사진 위에 제목 / 'logo' 흰 바탕 로고 / 'poster' 포스터만(글자 없음)
-const NEWS = [
+//   link  : 기사 원문 주소 — 확대 화면의 "기사 원문 보기" 가 새 창으로 엶 (비우면 버튼 숨김)  ← [v2.11]
+const NEWS = [   // ← [v2.11] 브랜드실 선정 기사 11건. 월은 선정표의 "해당 월", link 는 기사 원문(새 창)
+  { month: 1,  title: '씨엔알리서치, 메디플렉서스 인수…‘데이터 CRO’ 본격화', body: '', image: '', thumb: '', temp: 0,   // ← [v2.11] 2026.01.09
+    link: 'https://news.bizwatch.co.kr/article/healthcare/2026/01/08/0050' },
+  { month: 2,  title: '씨엔알리서치, 인도네시아 CRO 이퀼랩과 ‘우선 협력 파트너십’ 체결', body: '', image: '', thumb: '', temp: 1,   // ← [v2.11] 2026.01.12 (2월분)
+    link: 'https://www.hankyung.com/article/202601124293i' },
+  { month: 3,  title: '씨엔알리서치, 인도네시아 지사 설립…“아세안 시장 공략 본격화”', body: '', image: '', thumb: '', temp: 0,   // ← [v2.11] 2026.03.18
+    link: 'https://www.edaily.co.kr/News/Read?newsId=02958566645384632&mediaCodeNo=257&OutLnkChk=Y' },
   { month: 4,  title: '씨엔알리서치, 타이메이와 AI 기반 임상 혁신 가속', body: '', kind: 'photo',
-    image: 'assets/news/news-04.webp', thumb: 'assets/news/news-04-thumb.webp' },
+    image: 'assets/news/news-04.webp', thumb: 'assets/news/news-04-thumb.webp',
+    link: 'https://www.edaily.co.kr/News/Read?newsId=03056966645420712&mediaCodeNo=257&OutLnkChk=Y' },   // ← [v2.11] 링크 추가
   { month: 5,  title: '씨엔알리서치, 베트남 CRO 기업 2곳과 ‘맞손’…동남아 임상 역량 확대', body: '', kind: 'photo',
-    image: 'assets/news/news-05.webp', thumb: 'assets/news/news-05-card-thumb.webp' },   // 카드 = 협약식 한 장, 확대 = 두 곳 협약식 위아래
+    image: 'assets/news/news-05.webp', thumb: 'assets/news/news-05-card-thumb.webp',   // 카드 = 협약식 한 장, 확대 = 두 곳 협약식 위아래
+    link: 'https://www.thebionews.net/news/articleView.html?idxno=24638' },   // ← [v2.11] 링크 추가
   { month: 6,  title: '씨엔알리서치, 국내 1호 디지털치료기기 美 임상 수주', body: '', kind: 'logo',
-    image: 'assets/news/news-06.webp', thumb: 'assets/news/news-06-thumb.webp' },
+    image: 'assets/news/news-06.webp', thumb: 'assets/news/news-06-thumb.webp',
+    link: 'https://www.edaily.co.kr/News/Read?newsId=02699446645478440&mediaCodeNo=257&OutLnkChk=Y' },   // ← [v2.11] 링크 추가
   { month: 7,  title: '씨엔알리서치, EPSI Korea 인수… 한·중·일 임상 플랫폼 완성', body: '', kind: 'logo',
-    image: 'assets/news/news-07.webp', thumb: 'assets/news/news-07-thumb.webp' },
+    image: 'assets/news/news-07.webp', thumb: 'assets/news/news-07-thumb.webp',
+    link: 'https://www.hankyung.com/article/202607130710i' },   // ← [v2.11] 링크 추가
+  { month: 8,  title: '[회장님 인터뷰] “中·日서도 임상대행…빅파마 수주 늘릴것”', body: '', image: '', thumb: '', temp: 0,   // ← [v2.11] 2026.08.13
+    link: 'https://www.sedaily.com/article/20070353?ref=nate' },
+  { month: 9,  title: '씨엔알리서치, 美 원메드넷과 계약…‘데이터 CRO’ 확장', body: '', image: '', thumb: '', temp: 1,   // ← [v2.11] 2026.10.07 (9월분)
+    link: 'https://news.bizwatch.co.kr/article/healthcare/2026/10/07/0006' },
+  { month: 10, title: '씨엔알리서치, 글로벌 CRO 47위·APAC 15위…아시아 임상 경쟁력 확대', body: '', image: '', thumb: '', temp: 0,   // ← [v2.11] 2026.10.08
+    link: 'https://www.biotimes.co.kr/news/articleView.html?idxno=35042' },
   { month: 11, title: '씨엔알리서치, 창립 29주년 맞아 중랑천변에 ‘밀원숲’ 조성…ESG 경영 실천', body: '', kind: 'photo',
-    image: 'assets/news/news-11.webp', thumb: 'assets/news/news-11-thumb.webp' },
-  // ← [v2.8] 카카오톡 채널 홍보 카드 삭제 → 연핑크 임시 카드 (실제 소식이 정해지면 교체)
-  { month: 12, title: '12월 소식 제목', body: '이 달의 소식을 두세 줄로 요약한 문장이 들어갑니다.', image: '', thumb: '', temp: 0 }
+    image: 'assets/news/news-11.webp', thumb: 'assets/news/news-11-thumb.webp',
+    link: 'https://www.mk.co.kr/news/stock/12203804' }   // ← [v2.11] 링크 추가
+  // ← [v2.11] 12월 샘플 카드 삭제 — 12월 기사는 선정되면 여기에 추가
 ];
 const TITLE_HEAD = /^씨엔알리서치,\s*/;                      // ← [v2.7] 카드에서만 빼는 공통 머리말
 const tidy = (t) => t.replace(/·/g, '\u2060·\u2060');       // ← [v2.7] "한·중·일" 같은 가운뎃점 묶음이 줄 끝에서 갈라지지 않게
@@ -608,6 +641,9 @@ function openZoom(card) {
   document.getElementById('zTt').textContent = tidy(card.item.title);   // ← [v2.7] 가운뎃점 묶음 유지
   zBody.textContent = card.item.body;
   zBody.hidden = !card.item.body;                           // ← [v2.7] 요약이 없으면 자리째 숨김
+  const zLink = document.getElementById('zLink');           // ← [v2.11] 기사 원문 링크 (새 창)
+  if (card.item.link) zLink.href = card.item.link; else zLink.removeAttribute('href');   // ← [v2.11]
+  zLink.hidden = !card.item.link;                           // ← [v2.11] 링크가 없으면 버튼 숨김
   zoom.style.backgroundImage = bgOf(card.item, card.index, true);   // ← [v2.7] 확대용 큰 사진
   zoom.className = 'zoom' + kindClass(card.item);           // ← [v0.6]  ← [v2.7] 종류별 모양
 
