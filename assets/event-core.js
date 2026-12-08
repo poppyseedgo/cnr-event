@@ -3,6 +3,11 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.6  헤더 위 흐르는 띠 배너 추가 (고지 지시 12/08 · Figma 78:203 · 모양은 event-core.css v1.8)
+     · 헤더가 있는 페이지(로그인 제외 5곳)에 띠를 만들어 헤더 앞에 넣음. 문구·속도는 GIFT 한 곳
+     · 문구 한 묶음의 폭을 재서 화면 폭을 채울 만큼 복제하고, 묶음 폭 ÷ 속도로 한 바퀴 시간을 정함 → 화면 폭·글꼴과 무관하게 늘 30px/초
+     · 페이지를 옮겨도 흐름이 이어지도록 시작 시각을 탭에 기억해 두고 그만큼 진행된 위치에서 시작
+     · 누르는 동작(영상 팝업)은 아직 없음 — 다음 단계
  - 2026-12-08  v1.5  사주운세 잠금 안내 창 배경을 밤하늘로 — 뒤 페이지가 보이지 않게 완전히 덮음 (고지 지시 12/08 A안 · 이전: 어두운 빨강 반투명 막)
      · 별은 assets/night-sky.js(사주 페이지와 같은 코드)로 그림. 창이 처음 열릴 때 그 파일을 불러오고, 창이 열려 있는 동안만 그림 — 닫으면 멈춤
      · 창의 문구 · 버튼 · 여닫는 동작은 그대로. 모양은 event-core.css v1.7
@@ -210,6 +215,32 @@
     renderAccount(); syncMenu(); showCurrentMenu();                // ← [v1.3]
   }
   document.addEventListener('click', closeMenu);
+
+  /* ← [v1.6] 헤더 위 흐르는 띠 배너 — 문구·속도는 여기 한 곳 */
+  var GIFT = { speed: 30, texts: [['ko', '12월 15일 특별한 선물이 찾아옵니다!'], ['en', 'SECRET GIFT']] };   // speed: 초당 px, 오른쪽으로
+  function mountGift() {
+    var top = document.querySelector('header.top'); if (!top || document.querySelector('.ev-gift')) return;
+    var bar = document.createElement('div'); bar.className = 'ev-gift';
+    var track = document.createElement('div'); track.className = 'ev-gift-track'; bar.appendChild(track);
+    top.parentNode.insertBefore(bar, top);
+    var t0 = 0;                                                    // 흐름이 시작된 시각 — 페이지를 옮겨도 이어지게 탭에 기억
+    try { t0 = +sessionStorage.getItem('cnr-gift-t0') || 0; if (!t0) { t0 = Date.now(); sessionStorage.setItem('cnr-gift-t0', String(t0)); } } catch (_) { t0 = Date.now(); }
+    function addSet(hidden) {
+      GIFT.texts.forEach(function (t) { var s = document.createElement('span'); s.className = t[0]; s.textContent = t[1]; if (hidden) s.setAttribute('aria-hidden', 'true'); track.appendChild(s); });
+    }
+    function fit() {
+      track.textContent = ''; addSet(false);
+      var unit = track.getBoundingClientRect().width; if (!unit) return;   // 문구 한 묶음의 폭 (문구 사이 여백 포함)
+      var n = Math.ceil(window.innerWidth / unit) + 1; for (var i = 0; i < n; i++) addSet(true);   // 화면 폭 + 한 묶음을 채울 만큼 복제
+      var dur = unit / GIFT.speed;
+      track.style.setProperty('--gift-unit', unit.toFixed(2) + 'px');
+      track.style.setProperty('--gift-dur', dur.toFixed(3) + 's');
+      track.style.setProperty('--gift-delay', (-(((Date.now() - t0) / 1000) % dur)).toFixed(3) + 's');
+    }
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   // 글꼴이 도착하면 폭이 달라지므로 다시 잼
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fit, 150); });
+  }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
 
   /* ------------------------------------------------------------
@@ -313,7 +344,8 @@
     pageName: pageName, safePage: safePage, urlError: urlError, returning: returning,
     sajuUnlocked: sajuUnlocked, syncMenu: syncMenu                 // ← [v1.3]
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccount); else mountAccount();
+  function mountAll() { mountGift(); mountAccount(); }             // ← [v1.6] 띠 배너를 먼저 넣음
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll); else mountAll();   // ← [v1.6] mountAccount → mountAll
   refresh().then(function () { readyDone(state); });
   // 다른 탭에서 로그인·로그아웃하면 이 탭도 맞춤
   sb.auth.onAuthStateChange(function (event) {
