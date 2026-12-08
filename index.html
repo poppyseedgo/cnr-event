@@ -4,6 +4,13 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.7  월 카드에 실제 소식 반영 — 브랜드실 이미지(261123) 6장. 링·영상·확대 동작은 그대로
+     · NEWS 를 샘플 12장 → 실제 6장(4·5·6·7·11월 + 카카오톡 채널 홍보)으로 교체. 카드는 소식 개수만큼만 돈다
+     · 이미지는 assets/news/ 에 카드 비율(205:237)로 잘라 둠. 카드는 작은 파일(-thumb), 확대는 큰 파일을 씀
+     · 카드 종류(kind) 3가지: photo(사진 위에 제목) / logo(흰 바탕에 로고, 어두운 글자) / poster(포스터만, 글자 없음)
+     · 카드 제목은 공통 머리말 "씨엔알리서치, " 를 빼고 3줄까지만 표시(15px). 확대 화면은 제목 전체
+     · 사진 카드는 위쪽을 살짝 어둡게 덮어 월 표기가 밝은 현수막 위에서도 읽히게 함
+     · 요약 문장(body)이 비어 있으면 확대 화면에서 그 자리를 숨김, 월이 없는 카드는 월 표기를 숨김
  - 2026-12-08  v2.6  헤더에 공통 계정 자리 추가 — 로그인 전 "로그인" 버튼, 로그인 뒤 이름 알약(이름·부서·로그아웃). 이 페이지는 로그인 없이 전부 볼 수 있음 (화면·기능 코드는 그대로)
  - 2026-12-08  v2.5  영상 끝의 "예" 소리 제거 — 화면·기능 코드는 그대로, 영상 파일만 교체
      · 원인: 마지막 문장("…기원합니다." 76.21초에 끝남) 뒤, 영상 맨 끝 77.56초에 다음 말이 시작되다 끊긴 소리가 0.04초 남아 있었음
@@ -229,6 +236,18 @@
   }
   .card.no-img, .zoom.no-img { color: #1c1c1a; }            /* ← [v0.6] 밝은 임시 배경에서는 어두운 글자 */
   .card.no-img::after, .zoom.no-img::after { display: none; } /* ← [v0.6] 사진이 없으면 어둡게 덮는 층도 없음 */
+  /* ← [v2.7] 로고 카드: 흰 바탕 위에 로고 전체가 보이게 + 어두운 글자, 어둡게 덮는 층 없음 */
+  .card.is-logo, .zoom.is-logo { color: #1c1c1a; background-color: #fff; background-size: 84% auto; background-position: 50% 38%; }
+  .card.is-logo::after, .zoom.is-logo::after, .card.is-poster::after, .zoom.is-poster::after { display: none; }
+  /* ← [v2.7] 포스터 카드: 포스터 자체에 글이 있으므로 월·제목을 올리지 않음. 확대하면 포스터 전체(QR 포함)가 잘리지 않게 */
+  .card.is-poster .mo, .card.is-poster .tt, .zoom.is-poster .mo, .zoom.is-poster .txt { display: none; }
+  .zoom.is-poster { background-color: #141414; background-size: contain; }
+  /* ← [v2.7] 사진 카드: 밝은 현수막 위에서도 월 표기가 읽히게 위쪽만 살짝 어둡게 */
+  .card:not(.no-img):not(.is-logo):not(.is-poster)::before, .zoom:not(.no-img):not(.is-logo):not(.is-poster)::before {
+    content: ""; position: absolute; inset: 0 0 72% 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%);
+  }
+  .zoom .mo[hidden], .zoom p[hidden] { display: none; }      /* ← [v2.7] 월·요약이 없으면 자리째 숨김 */
   .card.is-open { visibility: hidden; }                     /* 확대 중인 카드는 링에서 잠시 숨김 */
   .card::after {                                            /* 제목이 읽히도록 아래쪽을 어둡게 */
     content: ""; position: absolute; inset: 40% 0 0 0;
@@ -237,7 +256,9 @@
   .card .mo { position: absolute; left: 22px; top: 20px; z-index: 1; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.9; }
   .card .tt {
     position: absolute; left: 16px; right: 16px; bottom: 26px; z-index: 1;
-    font-family: var(--serif); font-size: 16px; font-weight: 500; line-height: 1.3; text-align: center;
+    font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.32; text-align: center;   /* ← [v2.7] 실제 제목 길이에 맞춰 16 → 15 */
+    word-break: keep-all; overflow: hidden;                   /* ← [v2.7] 낱말 중간에서 끊지 않음 */
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;   /* ← [v2.7] 3줄까지만, 넘치면 … */
   }
 
   /* 확대 보기: 선택한 카드가 화면 가운데로 커짐 — ← [v0.5] 크기 키움, 카드와 같은 모양 */
@@ -262,7 +283,8 @@
   }
   .zoom .mo { position: absolute; left: 40px; top: 36px; z-index: 1; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
   .zoom .txt { position: absolute; left: 36px; right: 36px; bottom: 44px; z-index: 1; text-align: center; max-height: 60%; overflow: auto; }
-  .zoom h2 { margin: 0 0 16px; font-family: var(--serif); font-size: clamp(26px, 4.2vh, 40px); font-weight: 500; line-height: 1.25; }
+  .zoom h2 { word-break: keep-all; margin: 0 0 16px; font-family: var(--serif); font-size: clamp(26px, 4.2vh, 40px); font-weight: 500; line-height: 1.25; }   /* ← [v2.7] word-break: keep-all 추가 */
+  .zoom h2:last-child, .zoom h2:has(+ p[hidden]) { margin-bottom: 0; }   /* ← [v2.7] 요약이 없으면 제목 아래 여백 없음 */
   .zoom p { margin: 0; font-size: clamp(15px, 2vh, 18px); line-height: 1.7; opacity: 0.92; white-space: pre-line; }
   .zoom .x {
     position: absolute; right: 24px; top: 24px; z-index: 2; width: 44px; height: 44px;
@@ -337,12 +359,29 @@
 /* ------------------------------------------------------------
    1) 월별 소식 데이터 — 여기만 고치면 카드와 확대 내용이 바뀝니다 (SSOT)
    ------------------------------------------------------------ */
-const NEWS = Array.from({ length: 12 }, (_, i) => ({
-  month: i + 1,
-  title: (i + 1) + '월 소식 제목',                        // ← 실제 제목으로 교체
-  body: '이 달의 소식을 두세 줄로 요약한 문장이 들어갑니다.', // ← 실제 요약으로 교체
-  image: ''                                                // ← 카드 사진 경로 (예: assets/news-01.jpg). 비우면 임시 색
-}));
+// ← [v2.7] 샘플 12장 → 브랜드실 이미지(261123) 기준 실제 소식. 제목·월은 전달받은 파일명 그대로
+//   month : 월 (없으면 null — 월 표기를 숨김)
+//   title : 제목 전체 (확대 화면). 카드에는 머리말 "씨엔알리서치, " 를 뺀 나머지가 3줄까지 보임
+//   body  : 요약 문장 (비우면 확대 화면에서 자리째 숨김)
+//   image : 확대용 큰 사진 / thumb : 카드용 작은 사진 (둘 다 비우면 임시 색)
+//   kind  : 'photo' 사진 위에 제목 / 'logo' 흰 바탕 로고 / 'poster' 포스터만(글자 없음)
+const NEWS = [
+  { month: 4,  title: '씨엔알리서치, 타이메이와 AI 기반 임상 혁신 가속', body: '', kind: 'photo',
+    image: 'assets/news/news-04.webp', thumb: 'assets/news/news-04-thumb.webp' },
+  { month: 5,  title: '씨엔알리서치, 베트남 CRO 기업 2곳과 ‘맞손’…동남아 임상 역량 확대', body: '', kind: 'photo',
+    image: 'assets/news/news-05.webp', thumb: 'assets/news/news-05-card-thumb.webp' },   // 카드 = 협약식 한 장, 확대 = 두 곳 협약식 위아래
+  { month: 6,  title: '씨엔알리서치, 국내 1호 디지털치료기기 美 임상 수주', body: '', kind: 'logo',
+    image: 'assets/news/news-06.webp', thumb: 'assets/news/news-06-thumb.webp' },
+  { month: 7,  title: '씨엔알리서치, EPSI Korea 인수… 한·중·일 임상 플랫폼 완성', body: '', kind: 'logo',
+    image: 'assets/news/news-07.webp', thumb: 'assets/news/news-07-thumb.webp' },
+  { month: 11, title: '씨엔알리서치, 창립 29주년 맞아 중랑천변에 ‘밀원숲’ 조성…ESG 경영 실천', body: '', kind: 'photo',
+    image: 'assets/news/news-11.webp', thumb: 'assets/news/news-11-thumb.webp' },
+  { month: null, title: '씨엔알리서치 카카오톡 비즈니스 채널 홍보', body: '', kind: 'poster',
+    image: 'assets/news/news-kakao.webp', thumb: 'assets/news/news-kakao-thumb.webp' }
+];
+const TITLE_HEAD = /^씨엔알리서치,\s*/;                      // ← [v2.7] 카드에서만 빼는 공통 머리말
+const tidy = (t) => t.replace(/·/g, '\u2060·\u2060');       // ← [v2.7] "한·중·일" 같은 가운뎃점 묶음이 줄 끝에서 갈라지지 않게
+const moOf = (item) => item.month ? item.month + '월' : '';  // ← [v2.7] 월 표기 (없으면 빈칸)
 
 /* ← [v0.9] 사진이 없을 때 쓰는 임시 배경: 연핑크·화이트 번갈아, 위에서 아래로 그라데이션
             (사진을 넣으면 사용되지 않음) */
@@ -372,19 +411,24 @@ const canHover = window.matchMedia('(hover: hover)');
 const cards = [];
 let hovered = null, opened = null;
 
-function bgOf(item, i) {                                    // ← [v0.5] 사진이 있으면 사진, 없으면 임시 색
-  return item.image ? 'url("' + item.image + '")' : TEMP_BG[i % TEMP_BG.length];   // ← [v0.9] 그라데이션
+function bgOf(item, i, big) {                               // ← [v0.5] 사진이 있으면 사진, 없으면 임시 색  ← [v2.7] big: 확대용
+  if (!item.image) return TEMP_BG[i % TEMP_BG.length];      // ← [v0.9] 그라데이션
+  const small = 'url("' + (item.thumb || item.image) + '")';
+  return big ? 'url("' + item.image + '"), ' + small : small;   // ← [v2.7] 확대: 큰 사진이 오기 전까지 카드 사진이 먼저 보임
+}
+function kindClass(item) {                                  // ← [v2.7] 카드 종류별 모양 (사진 없으면 임시 색 모양)
+  return !item.image ? ' no-img' : item.kind === 'logo' ? ' is-logo' : item.kind === 'poster' ? ' is-poster' : '';
 }
 
 NEWS.forEach((item, i) => {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = 'card' + (item.image ? '' : ' no-img');     // ← [v0.6] 사진 없는 카드 표시
+  el.className = 'card' + kindClass(item);                   // ← [v0.6] 사진 없는 카드 표시  ← [v2.7] 종류별 모양
   el.style.backgroundImage = bgOf(item, i);
-  el.setAttribute('aria-label', item.month + '월 ' + item.title + ' 크게 보기');
+  el.setAttribute('aria-label', (moOf(item) + ' ' + item.title).trim() + ' 크게 보기');   // ← [v2.7] 월이 없는 카드 대응
 
-  const mo = document.createElement('span'); mo.className = 'mo'; mo.textContent = item.month + '월';
-  const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = item.title;
+  const mo = document.createElement('span'); mo.className = 'mo'; mo.textContent = moOf(item);   // ← [v2.7]
+  const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = tidy(item.title.replace(TITLE_HEAD, ''));   // ← [v2.7] 카드에서는 머리말 제외
   el.append(mo, tt);
 
   const card = { el, item, index: i, face: 0 };             // face: 0=기울어짐, 1=정면
@@ -555,11 +599,14 @@ function toCardRect(card) {
 function openZoom(card) {
   if (opened) return;
   clearTimeout(closing);
-  document.getElementById('zMo').textContent = '2026년 ' + card.item.month + '월';
-  document.getElementById('zTt').textContent = card.item.title;
-  document.getElementById('zBody').textContent = card.item.body;
-  zoom.style.backgroundImage = bgOf(card.item, card.index);
-  zoom.classList.toggle('no-img', !card.item.image);        // ← [v0.6]
+  const zMo = document.getElementById('zMo'), zBody = document.getElementById('zBody');
+  zMo.textContent = card.item.month ? '2026년 ' + card.item.month + '월' : '';   // ← [v2.7] 월이 없으면 비움
+  zMo.hidden = !card.item.month;                            // ← [v2.7]
+  document.getElementById('zTt').textContent = tidy(card.item.title);   // ← [v2.7] 가운뎃점 묶음 유지
+  zBody.textContent = card.item.body;
+  zBody.hidden = !card.item.body;                           // ← [v2.7] 요약이 없으면 자리째 숨김
+  zoom.style.backgroundImage = bgOf(card.item, card.index, true);   // ← [v2.7] 확대용 큰 사진
+  zoom.className = 'zoom' + kindClass(card.item);           // ← [v0.6]  ← [v2.7] 종류별 모양
 
   zoomBack.hidden = false;
   zoom.style.transition = 'none';
