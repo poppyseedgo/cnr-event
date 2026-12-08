@@ -3,6 +3,8 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.10  헤더 왼쪽 이름이 "2026 C&R Year-End Celebration" 으로 길어짐 (고지 지시 12/08 · 이전: C&R EVENT) — 글꼴·크기는 그대로
+     · 761~960px 창: 이름이 길어진 만큼 로그인 버튼이 화면 밖으로 밀리므로, 이름을 두 줄로 접고 헤더 좌우 여백을 28 → 16px 로 줄임
  - 2026-12-08  v1.9  띠 배너 크기를 80%로 (고지 지시 12/08 — Figma 78:203 값에 0.8 을 곱함)
      · 높이 49 → 39px, 한글 문구 17 → 13.6px, "SECRET GIFT" 30 → 24px, 문구 사이 40 → 32px. 글꼴·두께(400)·색·흐름 속도(30px/초)는 그대로
      · 헤더와 각 페이지 위쪽 여백은 --gift-h 를 따라 함께 10px 올라감
@@ -145,6 +147,10 @@ html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 �
 }
 @media (max-width: 900px) {
   .menu a { padding: 8px 10px; }   /* ← [v1.1] 좁은 창에서 알약 2개와 계정 자리가 한 줄에 들어가게 */
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .top { padding-left: 16px; padding-right: 16px; }   /* ← [v1.10] 길어진 이름만큼 자리를 냄 */
+  .top b { white-space: normal; max-width: 7.4em; line-height: 1.15; }   /* ← [v1.10] 이름을 두 줄로 */
 }
 @media (max-width: 760px) {
   /* ← [v1.3] 휴대폰: 이름 줄(C&R EVENT · 계정 자리) + 메뉴 줄(5개, 옆으로 밀기) */

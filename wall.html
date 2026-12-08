@@ -4,6 +4,7 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.27  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 헤더 왼쪽 이름 · 브라우저 탭 제목(title). 화면·동작 코드는 그대로
  - 2026-12-08  v0.26  헤더 위 흐르는 띠 배너 — 왼쪽 위 제목 묶음(.hud)을 띠 높이(--gift-h)만큼 아래로. 동작 코드는 그대로
  - 2026-12-08  v0.25  작성 창의 붙이기 버튼 이름도 모양을 따라가게 (고지 지시 12/08)
      · 원인: 버튼 글자가 HTML 과 저장 뒤 되돌리는 곳 두 군데에 "트리에 붙이기"로 고정돼 있었음 (v0.24 의 "전체 보기" 버튼과 같은 원인)
@@ -175,7 +176,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>격려 한마디 &amp; Wall · C&amp;R EVENT</title>
+<title>격려 한마디 &amp; Wall · 2026 C&amp;R Year-End Celebration</title>
 <script>try { if (localStorage.getItem('cnr-event:wall-shape') === 'heart') document.documentElement.classList.add('heart'); } catch (_) {}</script>   <!-- ← [v0.18] 지난번에 고른 모양이 하트면 첫 화면부터 붉은 배경 (청록이 잠깐 보였다 바뀌지 않게). 값을 정하는 곳은 아래 스크립트의 SHAPE_KEY -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
@@ -397,7 +398,7 @@
 <body>
 
 <header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
-  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
+  <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v0.27] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>
