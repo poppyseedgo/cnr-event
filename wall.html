@@ -1,9 +1,22 @@
 <!DOCTYPE html>
 <!--
 ============================================================
- cnr-event / wall.html — 격려 한마디 & Wall (프로토타입)
+ cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.15  로그인·DB 연결 — 샘플 직원·샘플 글을 걷어 내고 실제 직원 명단·실제 글로 (트리 모양·연출·조작·작성 창 모습은 그대로)
+     · 읽기는 로그인 없이: 메모(글·작성자·받는 사람)를 서버에서 받아 트리에 붙임 (wall_list, 1,000건씩 끊어 끝까지)
+     · 로그인이 필요한 동작: 글 쓰기, 내가 받은 격려·내가 쓴 글 보기 → 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작을 이어서 실행
+       (쓰던 글이 있는 상태에서 로그인이 풀렸으면 받는 사람·내용도 되살림)
+     · 글 저장은 서버 함수(wall_post)로만. 7번·3회·200자·본인에게 쓰기 금지는 서버가 판정하고, 화면은 서버가 돌려준 값(쓴 횟수·받은 횟수·자리 번호)만 반영
+       거절되면 작성 창 안에 이유를 보여 줌 (이전: 화면에서만 세고 이 브라우저에 임시 저장)
+     · 메모 자리는 "전체에서 몇 번째 글인지"(seq)로 정함 — 숨겨진 글의 자리는 비워 두고 뒤 글이 당겨 앉지 않음. 메모 색은 글 번호로 정해 누가 열어도 같은 색
+     · 받는 사람 목록은 작성 창을 열 때마다 서버 명단을 새로 받음 (받은 횟수 포함, 본인 제외). 받는 동안은 스켈레톤
+     · 사람 표시: 사진이 있으면 사진, 없으면 이름 끝 두 글자 / 소속은 부서
+     · 규칙 숫자는 서버(event_rules)가 정본 — 화면의 7·3·200 은 받은 값으로 바뀜
+     · 글이 0개일 때는 진입 연출의 확대 없이 트리 전체를 보여 줌 (빈 트리 한가운데만 보이지 않게)
+     · 삭제: 샘플 직원 240명·샘플 글 180개, "프로토타입 초기화"·"떠다님 끄기" 버튼, 이 브라우저에 내 글을 저장하던 부분
+     · 자리(540칸)를 넘는 글은 개수에만 포함되고 트리에는 붙지 않음 — 트리를 키울지 540장에서 마감할지는 미정
  - 2026-12-07  v0.14  휴대폰에서 심하게 느려지던 것, 터치 조작이 어긋나던 것 수정 (화면 모습·연출·규칙은 그대로)
      · 원인 1 (사파리 계열 엔진에서 화면이 거의 멈춤): 떠 있는 층 8장 + 빈자리 층 1장이 각각 트리 전체 크기(약 4,800 × 5,200px)였음.
          크롬은 층을 화면에 보이는 배율로 줄여 그리지만, 사파리 계열(아이폰의 모든 브라우저)은 축소해 보여도 원래 크기 그대로 그려 둠
@@ -93,6 +106,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap] 도착 전환만 받음 (나가는 방향 없음) -->
+<link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.15] 공통 틀: 헤더 계정 자리·스켈레톤 -->
+<script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.15] 서버 연결 라이브러리 -->
+<script src="assets/event-core.js"></script>   <!-- ← [v0.15] 로그인 상태·서버 함수 호출 -->
 <style>
   :root {
     --bg: #001915; --bg-center: #003242; --bg-edge: #082117;   /* ← [v0.12] 배경: 기본 · 가운데 · 가장자리 (v0.10: #001414 · #004242 · #001F1F / 그 전: 남색 #0b1330 · #16224d · #070c20). 배경색은 여기서만 정함 */
@@ -246,6 +262,10 @@
   .people .nm small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
   .people .ct { font-size: 12px; color: #857b66; white-space: nowrap; }
   .people .empty { padding: 16px 12px; font-size: 14px; color: #857b66; }
+  .people .skrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f1eadc; }   /* ← [v0.15] 명단을 받는 동안 */
+  .people .skrow .sk { height: 14px; } .people .skrow .sk.a { width: 40px; height: 40px; border-radius: 50%; flex: none; } .people .skrow .sk.n { width: 38%; } .people .skrow .sk.c { width: 22%; margin-left: auto; }
+  .people .empty button { width: auto; display: inline; padding: 0; border: 0; text-decoration: underline; color: inherit; font-weight: 600; }
+  .btn:disabled { opacity: 0.6; }   /* ← [v0.15] 저장 중 */
   .picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--bg); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }   /* ← [v0.10] 테두리 색이 배경색을 따라감 */
   .picked small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
   .picked button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: #efe9da; color: #4a4232; font-size: 13px; font-weight: 600; }
@@ -293,13 +313,13 @@
 
 <div class="hud">
   <h1>30년을 함께 만든<br>우리의 이야기</h1>
-  <p>메시지 <b id="hudCount"></b>개</p>
+  <p>메시지 <b id="hudCount" class="sk">00</b>개</p>   <!-- ← [v0.15] 받는 동안 스켈레톤 -->
   <div class="cmp" role="group" aria-label="모양 바꾸기"><span>모양</span><button type="button" id="shapeTree">A 트리</button><button type="button" id="shapeHeart">B 하트</button></div>
 </div>
 
 <div class="dock">
   <div class="chips">
-    <button class="chip" id="toMeBtn" type="button"></button>
+    <button class="chip" id="toMeBtn" type="button" hidden></button>   <!-- ← [v0.15] 글을 받기 전에는 숨김 -->
     <button class="chip" id="mineBtn" type="button" hidden>내가 쓴 글 보기</button>
   </div>
   <div class="mid">
@@ -307,8 +327,6 @@
     <button class="cta" id="writeBtn" type="button">격려 한마디 남기기</button>
   </div>
   <div class="zoom">
-    <button class="proto" id="floatBtn" type="button">떠다님 끄기</button>
-    <button class="proto" id="resetBtn" type="button">프로토타입 초기화</button>
     <div class="grp" role="group" aria-label="확대·축소">
       <button type="button" id="zoomOut" aria-label="축소">−</button>
       <button type="button" id="zoomIn" aria-label="확대">＋</button>
@@ -344,15 +362,16 @@
     <p class="err" id="errTo" hidden>받는 사람을 골라 주세요.</p>
 
     <div class="gap"></div>
-    <label class="f" for="msg">격려 한마디 <small>필수 · 200자까지</small></label>
+    <label class="f" for="msg">격려 한마디 <small>필수 · <span id="maxLenA">200</span>자까지</small></label>   <!-- ← [v0.15] 숫자는 서버 규칙 값 -->
     <textarea class="inp" id="msg" maxlength="200" placeholder="올 한 해, 덕분에 든든했어요."></textarea>
-    <div class="cnt"><span id="msgCnt">0</span> / 200</div>
+    <div class="cnt"><span id="msgCnt">0</span> / <span id="maxLenB">200</span></div>   <!-- ← [v0.15] -->
     <p class="err" id="errMsg" hidden>격려 한마디를 적어 주세요.</p>
+    <p class="err" id="errSend" role="alert" hidden></p>   <!-- ← [v0.15] 서버가 거절했거나 저장하지 못했을 때 -->
     </div>   <!-- ← [v0.14] .scroll 끝 -->
 
     <div class="row">
       <button class="btn ghost" id="writeCancel" type="button">취소</button>
-      <button class="btn" type="submit">트리에 붙이기</button>
+      <button class="btn" id="writeSubmit" type="submit">트리에 붙이기</button>   <!-- ← [v0.15] 저장하는 동안 잠금 -->
     </div>
   </form>
 </div>
@@ -393,30 +412,25 @@ const coarse = window.matchMedia('(pointer: coarse)');      // 손가락으로 �
 /* ------------------------------------------------------------
    1) 규칙 (SSOT)
    ------------------------------------------------------------ */
-const MAX_RECEIVE = 3;      // 한 사람이 받을 수 있는 최대 횟수
-const MAX_WRITE = 7;        // ← [v0.3] 한 사람이 쓸 수 있는 최대 횟수 (이전: 1회)
-const MAX_LEN = 200;        // 메시지 글자 수 상한 (제안값)
+let MAX_RECEIVE = 3;        // 한 사람이 받을 수 있는 최대 횟수   ← [v0.15] const → let: 서버 규칙(event_rules)을 받으면 그 값으로 바뀜. 아래 세 숫자는 받기 전 안내 문구용이고 판정은 서버가 함
+let MAX_WRITE = 7;          // ← [v0.3] 한 사람이 쓸 수 있는 최대 횟수 (이전: 1회)   ← [v0.15] let
+let MAX_LEN = 200;          // 메시지 글자 수 상한   ← [v0.15] let
 const NOTE = 150;           // 메모 한 변(px, 확대 전) — 트리 위에서는 모두 같은 크기
 const SX = 164, SY = 142;   // 메모 사이 가로·세로 간격(px, 확대 전)
 const NEAR_AT = 0.42;       // 이 배율 이상으로 가까이 가면 작성자와 첫 두 줄이 나타남
 const STORE_KEY = 'cnr-event:wall';
-const ME = { id: 'me', name: '나', team: '로그인 연결 전' };
+const ev = window.cnrEvent;                                 // ← [v0.15] 공통 틀 (로그인 상태·서버 함수) — assets/event-core.js
+const meId = () => (ev.state.status === 'ok' ? ev.state.me.id : null);   // ← [v0.15] 로그인한 직원의 id. 로그인 전이면 null (이전: 가짜 사용자 'me')
 
 /* ------------------------------------------------------------
-   2) 샘플 데이터 — DB 연결 시 실제 직원·글로 교체
+   2) 사람 — 서버에서 받은 직원 정보. id 로만 구분   ← [v0.15] 샘플 직원 240명·샘플 문구 삭제
    ------------------------------------------------------------ */
 let seed = 20261204;
-function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }   // 항상 같은 샘플·같은 자리가 나오도록 고정된 난수
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }   // 항상 같은 자리가 나오도록 고정된 난수 — 모든 사람의 화면에서 메모 자리가 같아야 하므로 값·호출 순서를 바꾸지 말 것
 
-const PEOPLE = Array.from({ length: 240 }, (_, i) => ({ id: 'p' + i, name: '직원 ' + String(i + 1).padStart(3, '0'), team: '샘플 ' + (i % 12 + 1) + '팀' }));
-const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p])); byId.me = ME;
-const SAMPLE_LINES = [
-  '올 한 해, 덕분에 든든했어요.', '바쁜 와중에도 늘 먼저 도와줘서 고마웠어요.', '질문할 때마다 친절하게 알려줘서 큰 힘이 됐어요.',
-  '함께 일해서 즐거웠습니다. 내년에도 잘 부탁해요.', '꼼꼼하게 챙겨 준 덕분에 실수 없이 마쳤어요.', '힘든 프로젝트였는데 끝까지 같이 해줘서 고마워요.',
-  '항상 밝게 인사해 줘서 아침이 좋았어요.', '조용히 뒤에서 챙겨 주는 거, 다 알고 있어요.', '올해 가장 많이 배운 건 당신 덕분이에요.',
-  '어려운 부탁도 흔쾌히 받아 줘서 감사했습니다.', '회의 때마다 좋은 아이디어 고마웠어요.', '새해에는 더 자주 같이 점심 먹어요.',
-  '덕분에 팀 분위기가 한결 좋아졌어요.', '늦게까지 함께 남아 준 날, 잊지 않을게요.'
-];
+const byId = {};                                            // ← [v0.15] id → { id, name, team(부서), avatar_url, received? }
+function person(id, name, dept, avatar) { const p = byId[id] || (byId[id] = { id }); p.name = name; p.team = dept || ''; p.avatar_url = avatar || null; return p; }
+let PEOPLE = null;                                          // ← [v0.15] 받는 사람 목록 (서버 명단, 본인 제외). 작성 창을 열 때 받음 — null 이면 아직 받기 전
 
 /* ------------------------------------------------------------
    3) 트리 자리 — 메모마다 고정 좌표. 새 글은 미리 확보한 빈자리에 한 장씩 채움   ← [v0.2]
@@ -513,38 +527,38 @@ const drifts = Array.from({ length: DRIFT_N }, (_, i) => {
 /* ------------------------------------------------------------
    4) 메모
    ------------------------------------------------------------ */
-const received = {};                                        // 사람별 받은 횟수
-function canReceive(id) { return (received[id] || 0) < MAX_RECEIVE; }
-function initial(name) { return name === '나' ? '나' : name.slice(-2); }
+function canReceive(id) { const p = byId[id]; return !!p && (p.received || 0) < MAX_RECEIVE; }   // ← [v0.15] 받은 횟수는 서버 명단의 값 (최종 판정은 서버)
+function noteColor(id) { return ((id * 2654435761) >>> 0) % 3; }   // ← [v0.15] 메모 색은 글 번호로 정함 — 누가 언제 열어도 같은 색 (이전: 붙인 순서대로 난수)
+let noteTotal = 0;                                          // ← [v0.15] 서버에 있는 글 수 (자리가 없어 트리에 못 붙인 글 포함)
 const notes = [];
 
-function addNote(from, to, text, fresh) {
-  if (notes.length >= SLOTS.length) return null;            // 자리가 다 찼을 때 (540칸)
-  received[to] = (received[to] || 0) + 1;
-  const slotIndex = ORDER[notes.length], s = SLOTS[slotIndex];
-  const n = { from, to, text, color: Math.floor(rnd() * 3), x: s.x, y: s.y };
+function markMine(n) { const me = meId(); n.el.classList.toggle('mine', !!me && n.from === me); n.el.classList.toggle('tome', !!me && n.to === me); }   // ← [v0.15] 내가 쓴 글·내가 받은 글 테두리 (로그인 상태가 바뀌면 다시 계산)
+// ← [v0.15] row: 서버가 준 글 한 건 { id, seq, body, from, to }. seq = 전체에서 몇 번째 글인지 — 자리는 seq 로 정하므로 숨겨진 글의 자리는 비어 있고, 누가 열어도 같은 자리
+//   (이전: addNote(from, to, text) — 화면에 붙인 순서대로 자리를 채움)
+function addNote(row, fresh) {
+  const slotIndex = ORDER[row.seq - 1];
+  if (slotIndex === undefined) return null;                  // 자리가 다 찼을 때 (540칸) — 넘는 글은 개수에만 포함
+  const s = SLOTS[slotIndex];
+  const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, text: row.body, color: noteColor(row.id), x: s.x, y: s.y };
   const el = document.createElement('button'); el.type = 'button';
-  el.className = 'note n' + n.color + (from === 'me' ? ' mine' : '') + (to === 'me' ? ' tome' : '') + (fresh ? ' fresh' : '');
+  el.className = 'note n' + n.color + (fresh ? ' fresh' : '');   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
   place(el, s.x, s.y, s.rot);                                // ← [v0.9]
-  el.setAttribute('aria-label', byId[from].name + ' 님이 ' + byId[to].name + ' 님에게 남긴 메모 열기');
-  const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = byId[from].name;
-  const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = text;
+  el.setAttribute('aria-label', byId[n.from].name + ' 님이 ' + byId[n.to].name + ' 님에게 남긴 메모 열기');
+  const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = byId[n.from].name;
+  const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = n.text;
   const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
   el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 || !dragMoved) openNote(n); });   // ← [v0.14] 키보드(Enter)로 연 경우(detail 0)는 끌기 여부와 무관
   slotEls[slotIndex].hidden = true;                          // 빈자리 표시를 메모로 교체
   n.el = el; drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N].inner.appendChild(el); notes.push(n);   // ← [v0.14] 층 → 층 안의 배율 단계 상자   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
+  markMine(n);
   return n;
 }
 function renderCounts() {
-  $('hudCount').textContent = notes.length;
-  const toMe = notes.filter(n => n.to === 'me').length;
-  $('toMeBtn').textContent = '내가 받은 격려 ' + toMe; $('toMeBtn').hidden = toMe === 0;
-}
-for (let i = 0; i < 180; i++) {                             // 샘플 글 180개: 작성자는 한 번씩만, 받는 사람은 3회 상한
-  if (i === 40) { addNote('p200', 'me', '올해 맡은 일마다 끝까지 책임져 줘서 고마웠어요.'); continue; }    // "내가 받은 격려" 시연용
-  if (i === 120) { addNote('p201', 'me', '덕분에 한 해가 수월했습니다. 내년에도 함께해요.'); continue; }
-  let to; do { to = PEOPLE[Math.floor(rnd() * PEOPLE.length)].id; } while (to === 'p' + i || !canReceive(to));
-  addNote('p' + i, to, SAMPLE_LINES[Math.floor(rnd() * SAMPLE_LINES.length)]);
+  const c = $('hudCount'); c.textContent = noteTotal; c.classList.remove('sk');   // ← [v0.15] 서버의 글 수
+  const me = meId(), b = $('toMeBtn');
+  if (!me) { b.textContent = '내가 받은 격려 보기'; b.hidden = false; return; }   // ← [v0.15] 로그인 전: 누르면 로그인으로
+  const toMe = notes.filter(n => n.to === me).length;
+  b.textContent = '내가 받은 격려 ' + toMe; b.hidden = toMe === 0;
 }
 
 /* ------------------------------------------------------------
@@ -600,8 +614,8 @@ function apply() {
 // ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
 function placeAll() {
   SLOTS.forEach((s, i) => { place(slotEls[i], s.x, s.y, s.rot); slotEls[i].hidden = false; });   // ← [v0.9]
-  notes.forEach((n, i) => {
-    const s = SLOTS[ORDER[i]]; n.x = s.x; n.y = s.y; slotEls[ORDER[i]].hidden = true;
+  notes.forEach((n) => {                                    // ← [v0.15] 자리는 글의 순번(seq)으로 (이전: 붙인 순서 i)
+    const si = ORDER[n.seq - 1], s = SLOTS[si]; n.x = s.x; n.y = s.y; slotEls[si].hidden = true;
     place(n.el, s.x, s.y, s.rot);                            // ← [v0.9]
   });
 }
@@ -630,9 +644,8 @@ function setShape(key) {
 }
 function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); }
 $('shapeTree').addEventListener('click', () => setShape('tree')); $('shapeHeart').addEventListener('click', () => setShape('heart')); renderShapeUi();
-// ← [v0.4] 떠다님 켜고 끄기 (프로토타입 비교용)
-function setFloat(on) { world.classList.toggle('still', !on); $('floatBtn').textContent = on ? '떠다님 끄기' : '떠다님 켜기'; }
-$('floatBtn').addEventListener('click', () => setFloat(world.classList.contains('still')));
+// ← [v0.4] 떠다님 켜고 끄기   ← [v0.15] 비교용 버튼 삭제 — 기기의 움직임 줄이기 설정일 때만 끔
+function setFloat(on) { world.classList.toggle('still', !on); }
 if (calm.matches) setFloat(false);
 // 마우스를 따라 층마다 조금씩 다르게 움직임 (앞 층은 많이, 뒤 층은 반대로 조금)
 window.addEventListener('pointermove', (e) => {
@@ -734,8 +747,8 @@ function openNote(n) {
   clearTimeout(closeTimer);
   const to = byId[n.to], from = byId[n.from];
   card.style.background = COLORS[n.color];
-  $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; $('cToAv').textContent = initial(to.name);
-  $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; $('cFromAv').textContent = initial(from.name);
+  $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; ev.setAvatar($('cToAv'), to);   // ← [v0.15] 사진이 있으면 사진, 없으면 이름 두 글자
+  $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; ev.setAvatar($('cFromAv'), from);   // ← [v0.15]
   $('cBody').textContent = n.text;
   opened = n; n.el.classList.add('sel');
   over.hidden = false;
@@ -761,20 +774,57 @@ $('noteClose').addEventListener('click', closeNote);
 over.addEventListener('click', (e) => { if (e.target === over) closeNote(); });
 
 /* ------------------------------------------------------------
-   7) 작성 — 받는 사람(다음 주자) 필수, 1인 7회까지
+   7) 작성 — 받는 사람(다음 주자) 필수, 1인 7회까지   ← [v0.15] 로그인 필요, 저장은 서버 함수로
    ------------------------------------------------------------ */
-let myNotes = [], pickedId = null, posting = false;          // ← [v0.3] 내 글 여러 개
+let pickedId = null, posting = false, sending = false;      // ← [v0.15] sending: 서버에 저장하는 중 (이전의 myNotes 는 삭제 — 내 글은 서버에서 받은 글 중 작성자가 나인 것)
+let myWritten = 0;                                          // ← [v0.15] 내가 쓴 횟수 — 서버가 알려 준 값 (숨겨진 글도 횟수에 포함)
+function mine() { const me = meId(); return me ? notes.filter(n => n.from === me) : []; }   // ← [v0.15] 트리에 붙어 있는 내 글
+// ← [v0.15] 받는 사람 목록을 서버 명단에서 받음 (1,000명씩 끊어 끝까지, 본인 제외). 작성 창을 열 때마다 새로 받아 받은 횟수를 맞춤
+let peopleBusy = false, peopleFail = false;
+async function loadPeople() {
+  if (peopleBusy) return;
+  peopleBusy = true; peopleFail = false;
+  try {
+    const all = []; let rows = [];
+    for (let off = 0; ; off += rows.length) {
+      rows = await ev.rpc('directory', { p_offset: off, p_limit: 1000 });
+      if (!rows.length) break;                              // 빈 묶음이 올 때까지
+      all.push(...rows);
+    }
+    const me = meId();
+    PEOPLE = all.filter(p => p.id !== me).map(p => { const o = person(p.id, p.name, p.dept, p.avatar_url); o.received = p.received; return o; });
+  } catch (err) {
+    if (err.code === 'NOT_ALLOWED') { peopleBusy = false; ev.goLogin({ action: 'write' }); return; }   // 로그인이 풀린 경우
+    peopleFail = true;
+  }
+  peopleBusy = false;
+  if (!$('writeOver').hidden) renderPeople();
+}
 function renderPeople() {
   const q = $('search').value.trim(), box = $('people'); box.textContent = '';
+  if (!PEOPLE) {                                            // ← [v0.15] 아직 명단을 받기 전
+    if (peopleFail) {
+      const d = document.createElement('div'); d.className = 'empty'; d.textContent = '명단을 불러오지 못했어요. ';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 시도';
+      b.addEventListener('click', () => { peopleFail = false; renderPeople(); loadPeople(); });
+      d.appendChild(b); box.appendChild(d); return;
+    }
+    for (let i = 0; i < 4; i++) {                           // 받는 동안: 스켈레톤 네 줄
+      const r = document.createElement('div'); r.className = 'skrow'; r.setAttribute('aria-hidden', 'true');
+      for (const c of ['a', 'n', 'c']) { const s = document.createElement('span'); s.className = 'sk dark ' + c; r.appendChild(s); }
+      box.appendChild(r);
+    }
+    return;
+  }
   const list = PEOPLE.filter(p => !q || p.name.includes(q) || p.team.includes(q)).slice(0, 40);
   if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '찾는 사람이 없어요. 이름이나 팀을 다시 확인해 주세요.'; box.appendChild(d); return; }
   for (const p of list) {
     const b = document.createElement('button'); b.type = 'button';
-    const av = document.createElement('span'); av.className = 'av'; av.textContent = initial(p.name);
+    const av = document.createElement('span'); av.className = 'av'; ev.setAvatar(av, p);   // ← [v0.15] 사진 또는 이름 두 글자
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
     const tm = document.createElement('small'); tm.textContent = p.team; nm.appendChild(tm);
     const ct = document.createElement('span'); ct.className = 'ct';
-    const r = received[p.id] || 0;
+    const r = p.received || 0;                              // ← [v0.15] 서버 명단의 받은 횟수
     ct.textContent = '받은 격려 ' + r + '/' + MAX_RECEIVE + (r >= MAX_RECEIVE ? ' · 마감' : '');
     b.disabled = r >= MAX_RECEIVE;                          // 3회를 다 받은 사람은 고를 수 없음
     b.append(av, nm, ct);
@@ -784,7 +834,7 @@ function renderPeople() {
 }
 function pick(id) {
   pickedId = id; const p = byId[id];
-  $('pkName').textContent = p.name; $('pkTeam').textContent = p.team; $('pkAv').textContent = initial(p.name);
+  $('pkName').textContent = p.name; $('pkTeam').textContent = p.team; ev.setAvatar($('pkAv'), p);   // ← [v0.15]
   $('pickArea').hidden = true; $('picked').hidden = false; $('errTo').hidden = true;
   $('msg').focus({ preventScroll: true }); $('msg').scrollIntoView({ block: 'nearest' });   // ← [v0.14] 창 안에서 내용 칸이 가려져 있으면 보이는 곳으로
 }
@@ -794,67 +844,91 @@ function focusPick() {
   else $('search').focus({ preventScroll: true });
 }
 function unpick() { pickedId = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); focusPick(); }   // ← [v0.14] 검색칸 직접 초점 → focusPick
-function openWrite() {
+function showErr(id, text) { const el = $(id); if (text) el.textContent = text; el.hidden = false; }   // ← [v0.15] 작성 창 안의 오류 문구
+// ← [v0.15] draft: 로그인하러 다녀오기 전에 쓰던 글 { to, text } — 있으면 되살림
+async function openWrite(draft) {
   if (posting) return;
-  if (myNotes.length >= MAX_WRITE) { showMine(); return; }   // ← [v0.3] 7번을 다 썼으면 내 글로 이동
-  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다. 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myNotes.length) + '번)';
-  $('search').value = ''; $('msg').value = ''; $('msgCnt').textContent = '0';
-  $('errTo').hidden = true; $('errMsg').hidden = true; pickedId = null;
+  if (!(await ev.requireLogin({ action: 'write' }))) return;   // ← [v0.15] 로그인 전이면 로그인 페이지로 — 돌아오면 이 창이 다시 열림
+  if (myWritten >= MAX_WRITE) { showMine(); return; }        // ← [v0.3] 7번을 다 썼으면 내 글로 이동   ← [v0.15] 횟수는 서버 값
+  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다. 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myWritten) + '번)';
+  $('search').value = ''; $('msg').value = draft && draft.text ? String(draft.text).slice(0, MAX_LEN) : ''; $('msgCnt').textContent = $('msg').value.length;
+  $('errTo').hidden = true; $('errMsg').hidden = true; $('errSend').hidden = true; pickedId = null;
   $('pickArea').hidden = false; $('picked').hidden = true; renderPeople();
   $('writeOver').hidden = false; $('writeForm').querySelector('.scroll').scrollTop = 0; focusPick();   // ← [v0.14] 내용을 맨 위부터 / 검색칸 직접 초점 → focusPick
+  await loadPeople();                                        // ← [v0.15] 명단을 새로 받음 (이미 받은 목록이 있으면 그걸 먼저 보여 주고 조용히 갱신)
+  if (draft && draft.to && !pickedId && !$('writeOver').hidden && canReceive(draft.to)) pick(draft.to);
 }
 function closeWrite() { $('writeOver').hidden = true; $('writeBtn').focus({ preventScroll: true }); }
 $('search').addEventListener('input', renderPeople);
 $('pkChange').addEventListener('click', unpick);
 $('msg').addEventListener('input', () => { $('msgCnt').textContent = $('msg').value.length; if ($('msg').value.trim()) $('errMsg').hidden = true; });
-$('writeBtn').addEventListener('click', openWrite);
+$('writeBtn').addEventListener('click', () => openWrite());   // ← [v0.15] 클릭 정보가 draft 로 넘어가지 않게
 $('writeClose').addEventListener('click', closeWrite); $('writeCancel').addEventListener('click', closeWrite);
 
-$('writeForm').addEventListener('submit', (e) => {
+// ← [v0.15] 저장: 서버 함수(wall_post)가 규칙을 판정하고 저장. 화면은 돌려받은 값(글 번호·자리 순번·쓴 횟수·받은 횟수)만 반영
+$('writeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (sending || posting) return;
   const text = $('msg').value.trim().slice(0, MAX_LEN);
   const okTo = !!pickedId && canReceive(pickedId), okMsg = text.length > 0;
-  $('errTo').hidden = okTo; $('errMsg').hidden = okMsg;
+  $('errSend').hidden = true;
+  if (okTo) $('errTo').hidden = true; else showErr('errTo', '받는 사람을 골라 주세요.');
+  if (okMsg) $('errMsg').hidden = true; else showErr('errMsg', '격려 한마디를 적어 주세요.');
   if (!okTo) { if (pickedId) unpick(); else focusPick(); return; }   // ← [v0.14]
   if (!okMsg) { $('msg').focus({ preventScroll: true }); return; }
-  post(pickedId, text, true);
+  const toId = pickedId, to = byId[toId], btn = $('writeSubmit');
+  sending = true; btn.disabled = true; btn.textContent = '붙이는 중…';
+  try {
+    const r = await ev.rpc('wall_post', { p_recipient: toId, p_body: text });
+    myWritten = r.wall_written; to.received = r.recipient_received; if (ev.state.me) ev.state.me.wall_written = r.wall_written;
+    post({ id: r.id, seq: r.seq, body: text, from: meId(), to: toId });
+  } catch (err) {
+    const c = err.code;
+    if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'write', to: toId, text }); return; }   // 로그인이 풀림 → 다녀와서 쓰던 글 그대로
+    if (c === 'RECIPIENT_LIMIT') { to.received = MAX_RECEIVE; unpick(); showErr('errTo', to.name + ' 님은 방금 ' + MAX_RECEIVE + '번을 모두 받았어요. 다른 분을 골라 주세요.'); }
+    else if (c === 'INVALID_RECIPIENT') { unpick(); showErr('errTo', '이 분에게는 남길 수 없어요. 다른 분을 골라 주세요.'); }
+    else if (c === 'AUTHOR_LIMIT') { myWritten = MAX_WRITE; renderWriteUi(); showErr('errSend', '글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. 이미 모두 쓰셨어요.'); }
+    else if (c === 'EMPTY_BODY') showErr('errMsg', '격려 한마디를 적어 주세요.');
+    else if (c === 'BODY_TOO_LONG') showErr('errMsg', MAX_LEN + '자까지 쓸 수 있어요.');
+    else showErr('errSend', '저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
+  } finally { sending = false; btn.disabled = false; btn.textContent = '트리에 붙이기'; }
 });
 
 // ← [v0.3] 버튼 문구: 쓴 횟수에 따라 바뀜
 function renderWriteUi() {
-  const c = myNotes.length, b = $('writeBtn');
+  const c = myWritten, b = $('writeBtn'), l = mine().length;   // ← [v0.15] 쓴 횟수는 서버 값, 내 글 수는 트리에 붙어 있는 것
   b.textContent = c === 0 ? '격려 한마디 남기기' : c < MAX_WRITE ? '격려 한마디 더 남기기 (' + c + '/' + MAX_WRITE + ')' : MAX_WRITE + '번 모두 작성 · 내 글 보기';
   b.classList.toggle('done', c >= MAX_WRITE);
-  $('mineBtn').hidden = c === 0; $('mineBtn').textContent = '내가 쓴 글 ' + c;
+  $('mineBtn').hidden = l === 0; $('mineBtn').textContent = '내가 쓴 글 ' + l;
 }
-function saveMine() { try { localStorage.setItem(STORE_KEY, JSON.stringify(myNotes.map(n => ({ to: n.to, text: n.text })))); } catch (_) {} }   // 사주풀이 페이지가 이 기록으로 열람 자격을 확인
 let mineIdx = 0;
-function showMine() { if (myNotes.length) flyToNote(myNotes[mineIdx++ % myNotes.length]); }   // 누를 때마다 내 다음 글로
+function showMine() { const l = mine(); if (l.length) flyToNote(l[mineIdx++ % l.length]); }   // 누를 때마다 내 다음 글로
 
-function post(toId, text, fresh) {
-  if (myNotes.length >= MAX_WRITE) return;
-  if (!fresh) { const n = addNote('me', toId, text, false); if (n) myNotes.push(n); return; }   // 저장된 글을 다시 불러올 때: 연출 없이
+// ④ 완료 안내   ← [v0.15] 따로 떼어 냄 (자리가 없어 연출을 건너뛰는 경우에도 씀)
+function showDone(toId) {
+  const first = myWritten === 1, left = MAX_WRITE - myWritten;
+  $('dSub').textContent = byId[toId].name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다.' + (left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
+  $('dGift').hidden = !first; $('doneSaju').hidden = !first; $('doneMore').hidden = first || left <= 0;
+  $('doneOver').hidden = false; $('doneStay').focus({ preventScroll: true }); posting = false;
+}
+// ← [v0.15] row: 서버에 저장된 내 새 글 { id, seq, body, from, to } (이전: post(toId, text, fresh) — 저장 없이 화면에만 붙임)
+function post(row) {
   posting = true; $('writeOver').hidden = true;
-  const slot = SLOTS[ORDER[notes.length]];                   // 이번 글이 들어갈 빈자리
+  const slot = SLOTS[ORDER[row.seq - 1]];                    // 이번 글이 들어갈 빈자리 — 서버가 알려 준 순번
+  if (!slot) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row.to); return; }   // 자리(540칸)가 다 참: 저장은 됐으므로 안내만
   const q = calm.matches ? 0 : 1;                            // 움직임 줄이기 설정이면 연출 없이 바로
   // ① 내 메모가 붙을 자리로 다가감
   flyTo({ k: 0.9, x: window.innerWidth / 2 - slot.x * 0.9, y: window.innerHeight / 2 - slot.y * 0.9 }, 800 * q);
   setTimeout(() => {
     // ② 메모가 내려와 붙으며 불이 켜지고 빛 조각이 터짐
-    const n = addNote('me', toId, text, true); if (!n) { posting = false; return; }
-    myNotes.push(n); saveMine(); renderCounts(); renderWriteUi();
+    const n = addNote(row, true); if (!n) { posting = false; return; }
+    noteTotal += 1; renderCounts(); renderWriteUi();
     if (q) setTimeout(() => burst(n), 520);
     setTimeout(() => {
       // ③ 트리 전체로 물러나며 내 메모에서부터 빛이 퍼짐
       n.el.classList.remove('fresh');
       flyTo(fitTarget(), 900 * q); if (q) ripple(n);
-      setTimeout(() => {
-        // ④ 완료 안내
-        const first = myNotes.length === 1, left = MAX_WRITE - myNotes.length;
-        $('dSub').textContent = byId[toId].name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다(프로토타입에서는 보내지 않아요).' + (left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
-        $('dGift').hidden = !first; $('doneSaju').hidden = !first; $('doneMore').hidden = first || left <= 0;
-        $('doneOver').hidden = false; $('doneStay').focus({ preventScroll: true }); posting = false;
-      }, 1900 * q);
+      setTimeout(() => showDone(row.to), 1900 * q);          // ④ 완료 안내
     }, 1750 * q);
   }, 700 * q);
 }
@@ -891,12 +965,12 @@ function ripple(from) {
 world.addEventListener('animationend', (e) => {             // ← [v0.9] 반짝임이 끝난 메모는 바로 원래 상태로
   if (e.animationName === 'twinkle' && !e.pseudoElement) e.target.classList.remove('twinkle');
 });
-$('doneStay').addEventListener('click', () => { $('doneOver').hidden = true; const n = myNotes[myNotes.length - 1]; if (n) flyToNote(n); });
+$('doneStay').addEventListener('click', () => { $('doneOver').hidden = true; const l = mine(), n = l[l.length - 1]; if (n) flyToNote(n); });   // ← [v0.15] 내 글 목록은 mine()
 $('doneMore').addEventListener('click', () => { $('doneOver').hidden = true; openWrite(); });
 $('mineBtn').addEventListener('click', showMine);
 let toMeIdx = 0;
-$('toMeBtn').addEventListener('click', () => { const l = notes.filter(n => n.to === 'me'); if (l.length) flyToNote(l[toMeIdx++ % l.length]); });   // 누를 때마다 다음 글로
-$('resetBtn').addEventListener('click', () => { try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '-hint'); } catch (_) {} location.reload(); });
+function showToMe() { const me = meId(), l = notes.filter(n => n.to === me); if (l.length) flyToNote(l[toMeIdx++ % l.length]); else ev.toast('아직 받은 격려가 없어요.'); }   // 누를 때마다 다음 글로
+$('toMeBtn').addEventListener('click', async () => { if (await ev.requireLogin({ action: 'tome' })) showToMe(); });   // ← [v0.15] 로그인 필요
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (opened) closeNote(); else if (!$('writeOver').hidden) closeWrite(); else if (!$('doneOver').hidden) $('doneOver').hidden = true;
@@ -915,14 +989,50 @@ let seenHint = false; try { seenHint = !!localStorage.getItem(STORE_KEY + '-hint
 if (!seenHint) { hint.hidden = false; requestAnimationFrame(() => hint.classList.remove('off')); hintTimer = setTimeout(hideHint, 8000); }
 
 /* ------------------------------------------------------------
-   9) 시작
+   9) 시작 — 서버에서 글을 받아 붙임   ← [v0.15] (이전: 이 브라우저에 저장해 둔 내 글을 다시 붙임)
    ------------------------------------------------------------ */
-try {
-  let saved = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
-  if (saved && !Array.isArray(saved)) saved = [saved];       // v0.2 까지는 글 하나만 저장했음
-  for (const s of saved || []) if (s && byId[s.to] && typeof s.text === 'string') post(s.to, s.text.slice(0, MAX_LEN), false);
-} catch (_) {}
-renderCounts(); renderWriteUi();
+let dataReady = false, touched = false;                     // 글을 다 받아 붙였는지 / 그 전에 사용자가 조작을 시작했는지
+function applyRules() {                                     // 서버 규칙을 화면 숫자에 반영
+  const r = ev.rules;
+  MAX_WRITE = r.wall_max_per_author; MAX_RECEIVE = r.wall_max_per_recipient; MAX_LEN = r.wall_body_max;
+  $('msg').maxLength = MAX_LEN; $('maxLenA').textContent = MAX_LEN; $('maxLenB').textContent = MAX_LEN;
+}
+function syncMe() {                                         // 로그인 상태가 정해지거나 바뀔 때: 내 글·받은 글 표시와 버튼 문구를 맞춤
+  myWritten = ev.state.status === 'ok' ? ev.state.me.wall_written : 0;
+  applyRules();
+  for (const n of notes) markMine(n);
+  if (dataReady) { renderCounts(); renderWriteUi(); }
+}
+ev.onChange(syncMe);
+async function loadNotes() {                                // 1,000건씩 끊어 끝까지
+  let after = 0;
+  for (;;) {
+    const rows = await ev.rpc('wall_list', { p_after: after, p_limit: 1000 });
+    for (const r of rows) {
+      person(r.author_id, r.author_name, r.author_dept, r.author_avatar);
+      person(r.recipient_id, r.recipient_name, r.recipient_dept, r.recipient_avatar);
+      addNote({ id: r.id, seq: r.seq, body: r.body, from: r.author_id, to: r.recipient_id }, false);
+      noteTotal += 1;
+    }
+    if (!rows.length) break;                                // 빈 묶음이 올 때까지 — 서버가 한 번에 주는 양이 1,000건보다 적게 바뀌어도 빠뜨리지 않음
+    after = rows[rows.length - 1].id;
+  }
+}
+renderWriteUi();                                            // 받기 전: 기본 문구
+(async function start() {
+  let failed = false;
+  try { await loadNotes(); } catch (_) { failed = true; }
+  await Promise.race([Promise.all([ev.ready, ev.rulesReady]), new Promise(r => setTimeout(r, 4000))]);   // 로그인 확인이 늦어도 화면은 먼저 보여 줌 (확인되면 syncMe 가 다시 맞춤)
+  dataReady = true; syncMe();
+  if (failed) ev.toast('메모를 불러오지 못했어요. 새로고침해 주세요.');
+  const it = ev.takeIntent();                               // 로그인하러 가기 전에 하려던 동작
+  if (it && (it.action === 'tome' || it.action === 'mine')) touched = true;   // 메모로 바로 이동할 것이므로 진입 연출은 건너뜀
+  introWhenReady();
+  if (!it) return;
+  if (it.action === 'write') openWrite({ to: it.to, text: it.text });
+  else if (it.action === 'tome') showToMe();
+  else if (it.action === 'mine') showMine();
+})();
 
 /* ------------------------------------------------------------
    10) ← [v0.7] 진입 연출 — 열릴 때마다: 메모가 쏟아져 내려 모양을 만듦 → 글씨가 보이는 배율까지 확대 → 멈춤
@@ -957,6 +1067,7 @@ function introEnd() {                                       // 끝(또는 중단
   placeAll();
 }
 function introPlay() {
+  if (!notes.length) { introPlayed = true; return; }        // ← [v0.15] 글이 없으면 확대하지 않고 트리 전체를 그대로 보여 줌
   introPlayed = true;
   if (calm.matches) { flyTo(introTarget(), 0); return; }   // 움직임 줄이기: 연출 없이 확대된 상태로 시작
   introEnd(); introPrep();                                  // 뒤로 가기로 되살아난 화면에서도 처음부터
@@ -975,13 +1086,19 @@ function introPlay() {
   ];
 }
 /* 연출 중에 조작이 들어오면 바로 멈추고 조작을 따름 */
-for (const ev of ['wheel', 'pointerdown', 'keydown']) {
-  window.addEventListener(ev, () => { shapeZoomStop(); if (introOn) { cancelAnimationFrame(flyRaf); introEnd(); } }, { capture: true, passive: true });   // ← [v0.13] 모양을 바꾼 뒤 이어지는 확대도 함께 멈춤
+for (const evName of ['wheel', 'pointerdown', 'keydown']) {   // ← [v0.15] 변수 이름 ev → evName (ev 는 공통 틀)
+  window.addEventListener(evName, () => { touched = true; shapeZoomStop(); if (introOn) { cancelAnimationFrame(flyRaf); introEnd(); } }, { capture: true, passive: true });   // ← [v0.13] 모양을 바꾼 뒤 이어지는 확대도 함께 멈춤
 }
-introPrep();
-window.addEventListener('cnr:pageshown', introPlay);       // 페이지 전환이 끝난 직후 (page-snap.js v1.3)
-if (window.cnrPageShown) requestAnimationFrame(introPlay); // 이미 다 나타난 뒤라면 바로
-setTimeout(() => { if (!introPlayed) introPlay(); }, 1500); // 신호를 못 받은 경우에도 시작
+// ← [v0.15] 글을 서버에서 받아야 하므로: 받기 전에는 빈 트리를 전체 보기로 두고, "글 도착"과 "페이지가 다 나타남" 둘 다 된 뒤에 연출 시작
+//   (이전: 샘플 글이 처음부터 있어 바로 준비 → 페이지가 나타나면 시작)
+flyTo(fitTarget(), 0);
+let pageShown = !!window.cnrPageShown, introSkip = false;   // introSkip: 이번 진입에서는 연출을 건너뜀 (받는 사이에 조작을 시작했거나, 로그인 뒤 메모로 바로 이동하는 경우)
+window.addEventListener('cnr:pageshown', () => { pageShown = true; if (dataReady && !introSkip) introPlay(); introSkip = false; });   // 페이지 전환이 끝난 직후 (page-snap.js v1.3). 뒤로 가기로 되살아난 화면에서도 처음부터
+setTimeout(() => { if (!pageShown) { pageShown = true; if (dataReady && !introPlayed) introPlay(); } }, 1500);   // 신호를 못 받은 경우에도 시작
+function introWhenReady() {                                 // 글을 다 붙인 뒤에 부름 (9번)
+  if (touched) { introPlayed = true; introSkip = !pageShown; return; }   // 받는 사이에 이미 조작을 시작했으면 연출 없이 그대로 (곧 올 "다 나타남" 신호에도 시작하지 않게)
+  if (pageShown) introPlay(); else introPrep();             // 아직 페이지가 나타나는 중이면 메모를 위에 숨겨 두고 기다림
+}
 </script>
 </body>
 </html>

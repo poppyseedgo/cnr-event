@@ -4,6 +4,7 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.5  헤더에 공통 계정 자리 추가 — 로그인 전 "로그인" 버튼, 로그인 뒤 이름 알약(이름·부서·로그아웃). 이 페이지는 로그인 없이 전부 볼 수 있음 (화면·기능 코드는 그대로)
  - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v2.4  스크롤로 다음 메뉴 넘기기 연결 — 아래로 넘기면 포춘 쿠키 (assets/page-snap.js·css 추가, 이 페이지 안의 기존 코드는 변경 없음)
  - 2026-12-04  v2.3  반짝이 배경을 가볍게 — 보이는 모습은 v2.2 그대로, 그리는 주체만 바꿈
@@ -126,6 +127,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-next="fortune.html"></script>   <!-- ← [page-snap] 아래로 넘기면 포춘 쿠키 -->
+<link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v2.5] 공통 틀: 헤더 계정 자리·스켈레톤 -->
+<script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v2.5] 서버 연결 라이브러리 -->
+<script src="assets/event-core.js"></script>   <!-- ← [v2.5] 로그인 상태·서버 함수 호출 -->
 <style>
   :root {
     --bg: #770000;              /* ← [v2.1] Figma Frame 2 배경색 (이전 #B0151E). 바꾸면 assets/ceo-message.mp4 도 같은 색으로 다시 합성해야 함 */

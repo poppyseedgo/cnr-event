@@ -1,9 +1,17 @@
 <!DOCTYPE html>
 <!--
 ============================================================
- cnr-event / fortune.html — 포춘 쿠키 (프로토타입)
+ cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.7  로그인·DB 연결 (쿠키 화면·깨지는 연출·문구 상자 모습은 그대로)
+     · 보기는 로그인 없이. 쿠키 뽑기·내 문구 상자는 로그인 필요 → 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작(뽑기·상자 열기)을 이어서 실행
+     · 뽑기는 서버 함수(fortune_draw)로만 — 횟수·중복 없는 문구 고르기는 서버가 판정하고, 화면은 돌려받은 문구·남은 횟수만 보여 줌
+       쿠키가 가운데로 날아와 흔들리는 동안 서버에서 문구를 받아 오고, 받은 뒤에 깨짐 (이전: 이 브라우저 안에서 섞어 둔 순서대로, 브라우저에만 기록)
+     · 뽑기 횟수: 기본 3회 → 7회. "Wall 에 글을 남기면 7회 추가" 규칙은 폐기 — 관련 안내·버튼·코드 삭제
+     · 내 문구 상자는 서버 기록(fortune_mine)으로 — 다른 기기에서 열어도 같은 상자. 받는 동안 횟수 자리는 스켈레톤
+     · 문구 77개·횟수 7회는 서버(event_rules·fortune_phrases)가 정본 — 이 파일에 있던 임시 문구 배열 삭제
+     · 삭제: 프로토타입 막대("+7회"·"초기화")와 그 스타일. 막대 위에 띄워 두었던 휴대폰의 문구 상자 버튼은 아래로 내림(66px → 12px)
  - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v0.6  스크롤로 메뉴 넘기기 연결 — 위로 넘기면 CEO 송년사, 아래로 넘기면 격려 한마디 & Wall (assets/page-snap.js·css 추가, 기존 코드는 변경 없음)
  - 2026-12-04  배경색 #B0151E → #770000 (Figma 'CEO' Frame 2 기준, 첫 페이지와 통일). 흰 버튼 위 글자색 #7d0f16 도 같은 값으로
@@ -45,6 +53,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
+<link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
+<script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.7] 서버 연결 라이브러리 -->
+<script src="assets/event-core.js"></script>   <!-- ← [v0.7] 로그인 상태·서버 함수 호출 -->
 <style>
   :root {
     --bg: #770000;            /* index.html 과 같은 배경색 */
@@ -148,12 +159,7 @@
   .shelf .note span { margin-top: auto; font-size: 12px; color: #9a8a78; }
   .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
 
-  /* 프로토타입용 막대 — 실제 배포 때는 삭제 */
-  .lab { position: fixed; right: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); font-size: 13px; }
-  .lab > span { padding: 0 8px 0 10px; color: #f3c9cc; }   /* ← [v0.2] 버튼 안 글자까지 옅은 색이 되어 선택된 버튼 글자가 안 보이던 것 수정 */
-  .lab button { height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: #fff; font-size: 13px; font-weight: 600; }
-  .lab button { white-space: nowrap; }
-  .lab .s { display: none; }                                /* ← [v0.2] 휴대폰용 짧은 이름 */
+  /* ← [v0.7] 프로토타입용 막대(.lab) 스타일 삭제 */
 
   @media (max-width: 760px) {
     .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
@@ -161,12 +167,7 @@
     .menu::-webkit-scrollbar { display: none; }
     .menu a { padding: 8px 12px; font-size: 13px; }
     .hud { top: 104px; }
-    .lab { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
-    .lab > span { display: none; }
-    .lab .l { display: none; }
-    .lab .s { display: inline; }
-    .lab button { padding: 0 12px; }
-    .jar { left: 12px; bottom: 66px; }
+    .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
     .shelf .sheet { max-height: 88vh; }
     .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
   }
@@ -204,7 +205,6 @@
   <div class="acts" id="acts">
     <button class="btn" id="againBtn" type="button"></button>
     <button class="btn ghost" id="backBtn" type="button" hidden>상자로 돌아가기</button>
-    <a class="btn ghost" id="wallLink" href="wall.html" hidden>Wall 에 글 남기고 7회 더 받기</a>
   </div>
 </div>
 
@@ -214,7 +214,6 @@
     <h2 id="noticeTitle"></h2>
     <p id="noticeBody"></p>
     <div class="acts">
-      <a class="btn" id="noticeWall" href="wall.html">Wall 로 가기</a>
       <button class="btn ghost" id="noticeClose" type="button">닫기</button>
     </div>
   </div>
@@ -236,62 +235,32 @@
   </div>
 </div>
 
-<!-- 프로토타입용 — 실제 배포 때는 삭제 -->
-<div class="lab" role="group" aria-label="프로토타입 조작">
-  <span>프로토타입</span>
-  <button type="button" id="bonusBtn"><span class="l">+7회(글 작성 가정)</span><span class="s">+7회</span></button>
-  <button type="button" id="resetBtn">초기화</button>
-</div>
 
 <script>
 /* ------------------------------------------------------------
-   1) 규칙과 문구 (SSOT)
+   1) 규칙 — 정본은 서버(event_rules). 아래 숫자는 받기 전 안내 문구용   ← [v0.7]
    ------------------------------------------------------------ */
-const TOTAL = 77;          // 문구 개수
-const FREE_DRAWS = 3;      // 기본 뽑기 횟수
-const BONUS_DRAWS = 0;     // ← [v0.5] Wall 에 글을 쓰면 추가되는 횟수. 보상이 사주풀이로 바뀌어 0(꺼짐). 다시 켜려면 7
-const STORE_KEY = 'cnr-event:fortune';
-
-// 임시 문구 12개를 돌려 써서 77칸을 채움 — 최종 77개가 정해지면 이 배열만 교체
-const TEMP_LINES = [
-  '올해 당신이 버텨 준 하루하루가 모여, 내년의 든든한 바탕이 됩니다.',
-  '수고했다는 말을 가장 먼저 들어야 할 사람은 바로 당신입니다.',
-  '2027년에는 애쓴 만큼 돌아오는 일이 유난히 많을 거예요.',
-  '당신이 건넨 작은 친절이 누군가의 한 해를 바꿨습니다.',
-  '서두르지 않아도 괜찮아요. 좋은 일은 제때 도착합니다.',
-  '내년의 당신은 올해의 당신에게 고마워할 거예요.',
-  '곁에 있는 사람들이 당신의 가장 큰 행운입니다.',
-  '올해 넘은 고비만큼, 내년의 길은 한결 평탄할 거예요.',
-  '당신의 꾸준함은 누군가에게 이미 본보기입니다.',
-  '새해 첫 좋은 소식은 생각보다 가까이 와 있어요.',
-  '잘 쉬는 것도 실력입니다. 연말만큼은 푹 쉬세요.',
-  '당신이 웃는 날이 올해보다 훨씬 많은 한 해가 될 거예요.'
-];
-const FORTUNES = Array.from({ length: TOTAL }, (_, i) => TEMP_LINES[i % TEMP_LINES.length]);
+const ev = window.cnrEvent;   // ← [v0.7] 공통 틀 (로그인 상태·서버 함수) — assets/event-core.js
+let TOTAL = 77;            // 문구 개수
+let MAX_DRAWS = 7;         // ← [v0.7] 뽑기 횟수 — 기본 7회 (이전: FREE_DRAWS 3회 + Wall 글 작성 시 BONUS_DRAWS 7회. 추가 규칙은 폐기)
 
 /* ------------------------------------------------------------
-   2) 내 기록 — 지금은 이 브라우저에만 임시 저장 (DB 연결 시 서버 기록으로 교체)
+   2) 내 기록 — 서버에 저장된 내가 뽑은 문구   ← [v0.7] (이전: 이 브라우저에만 임시 저장, 문구는 임시 12개를 돌려 씀)
    ------------------------------------------------------------ */
-function shuffled(n) {
-  const a = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+let mineList = null;       // [{ seq(몇 번째로 뽑았는지), no(문구 번호), body }] — null: 로그인 전이거나 아직 받는 중
+let mineP = null, mineFail = false, drawing = false;
+const loggedIn = () => ev.state.status === 'ok';
+const drawnCount = () => (mineList ? mineList.length : 0);
+const drawsLeft = () => Math.max(0, MAX_DRAWS - drawnCount());
+function loadMine() {                                       // 내 문구를 서버에서 받음 (한 번만 — 뽑을 때마다 서버 응답을 덧붙임)
+  if (mineP) return mineP;
+  mineFail = false;
+  mineP = ev.rpc('fortune_mine').then(
+    (rows) => { mineList = rows.map(r => ({ seq: r.seq, no: r.no, body: r.body })); renderHud(); },
+    (err) => { mineP = null; if (err.code === 'NOT_ALLOWED') return; mineFail = true; renderHud(); ev.toast('뽑은 문구를 불러오지 못했어요. 새로고침해 주세요.'); }
+  );
+  return mineP;
 }
-function freshState() { return { order: shuffled(TOTAL), drawn: 0, bonus: 0 }; }
-function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (s && Array.isArray(s.order) && s.order.length === TOTAL) return s;
-  } catch (_) {}
-  return freshState();
-}
-function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} }
-let state = loadState();
-// ← [v0.5] Wall 에 쓴 글이 있는지 (wall.html 이 같은 브라우저에 남기는 기록을 읽음. DB 연결 시 서버 조회로 교체)
-function wroteOnWall() { try { const w = JSON.parse(localStorage.getItem('cnr-event:wall') || 'null'); return Array.isArray(w) ? w.length > 0 : !!w; } catch (_) { return false; } }
-if (BONUS_DRAWS > 0 && state.bonus === 0 && wroteOnWall()) { state.bonus = BONUS_DRAWS; saveState(); }
-
-const drawsLeft = () => Math.min(FREE_DRAWS + state.bonus, TOTAL) - state.drawn;
 
 /* ------------------------------------------------------------
    3) 쿠키 그림
@@ -313,8 +282,14 @@ const reveal = $('reveal'), big = $('big'), slip = $('slip'), acts = $('acts');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function renderHud() {
-  $('hudLeft').textContent = '남은 뽑기 ' + drawsLeft() + '회';
-  $('jarCount').textContent = state.drawn + ' / ' + TOTAL + '개';
+  const left = $('hudLeft'), jar = $('jarCount');
+  const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
+  left.classList.toggle('sk', waiting); jar.classList.toggle('sk', waiting);   // ← [v0.7] 받는 동안 스켈레톤
+  if (waiting) { left.textContent = '남은 뽑기 0회'; jar.textContent = '0 / 00개'; return; }
+  if (!loggedIn()) { left.textContent = '로그인하면 ' + MAX_DRAWS + '번 뽑을 수 있어요'; jar.textContent = '로그인하고 열기'; return; }   // ← [v0.7] 로그인 전
+  if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; return; }
+  left.textContent = '남은 뽑기 ' + drawsLeft() + '회';
+  jar.textContent = drawnCount() + ' / ' + TOTAL + '개';
 }
 
 /* ------------------------------------------------------------
@@ -344,7 +319,9 @@ function spawnField() {
     field.appendChild(el); floats.push(f);
   }
 }
-function pickFloating(f) {
+async function pickFloating(f) {                            // ← [v0.7] 로그인 필요
+  if (drawing || !reveal.hidden) return;                    // 뽑는 중에는 다른 쿠키를 고를 수 없음
+  if (!(await ev.requireLogin({ action: 'draw' }))) return;  // 로그인 전이면 로그인 페이지로 — 돌아오면 이어서 뽑음
   if (!canDraw()) return;
   const r = f.el.getBoundingClientRect();
   f.el.classList.add('taken');
@@ -377,13 +354,10 @@ function frame(now) {
 /* ------------------------------------------------------------
    6) 뽑기 가능 여부, 쿠키가 깨지며 쪽지가 나오는 연출
    ------------------------------------------------------------ */
-function canDraw() {
-  if (state.drawn >= TOTAL) { showNotice('77개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.', false); return false; }
-  if (drawsLeft() <= 0) {
-    if (state.bonus > 0 || BONUS_DRAWS === 0) showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.', false);
-    else showNotice('뽑기를 모두 썼어요', 'Wall 에 격려 한마디를 남기면 뽑기 ' + BONUS_DRAWS + '회가 추가됩니다.', true);
-    return false;
-  }
+function canDraw() {                                         // ← [v0.7] 화면에서 먼저 걸러 줌 — 최종 판정은 서버
+  if (!mineList) { if (mineFail) ev.toast('기록을 불러오지 못했어요. 새로고침해 주세요.'); return false; }   // 아직 내 기록을 받는 중
+  if (drawnCount() >= TOTAL) { showNotice(TOTAL + '개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.'); return false; }
+  if (drawsLeft() <= 0) { showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.'); return false; }
   return true;
 }
 
@@ -391,16 +365,11 @@ big.querySelector('.l').innerHTML = COOKIE_SVG;
 big.querySelector('.r').innerHTML = COOKIE_SVG;
 let timers = [], onClose = null;
 
+// ← [v0.7] 쿠키가 가운데로 날아와 흔들리는 동안 서버에서 문구를 받아 오고, 받은 뒤에 깨짐
+//   (이전: 이 브라우저에 섞어 둔 순서에서 다음 문구를 꺼내 바로 표시. 깨지는 시점 1.08초·버튼이 나오는 시점 +0.42초는 그대로 — 응답이 더 늦으면 그만큼 기다림)
 function openReveal(fromRect, closed) {
-  const idx = state.order[state.drawn];
-  state.drawn += 1; saveState(); renderHud();               // 뽑는 순간 기록 (새로고침해도 횟수가 되살아나지 않음)
-  onClose = closed || null;
-
-  $('slipText').textContent = FORTUNES[idx];
-  $('slipNo').textContent = state.drawn + '번째 문구 · 전체 ' + TOTAL + '개';
-  const left = drawsLeft();
-  $('againBtn').textContent = left > 0 ? '한 번 더 뽑기 (남은 ' + left + '회)' : '닫기';
-  $('wallLink').hidden = !(BONUS_DRAWS > 0 && left <= 0 && state.bonus === 0);   // ← [v0.5]
+  onClose = closed || null; drawing = true;
+  $('slipText').textContent = ''; $('slipNo').textContent = '';
 
   big.className = 'ck big'; slip.classList.remove('out'); acts.classList.remove('out');
   reveal.classList.remove('view'); $('againBtn').hidden = false; $('backBtn').hidden = true;
@@ -415,28 +384,42 @@ function openReveal(fromRect, closed) {
   reveal.classList.add('is-in');
 
   const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림 없이 바로 결과
-  timers = [
-    setTimeout(() => big.classList.add('shake'), 520 * q),
-    setTimeout(() => { big.classList.remove('shake'); big.classList.add('cracked'); slip.classList.add('out'); }, 1080 * q),
-    setTimeout(() => { acts.classList.add('out'); $('againBtn').focus({ preventScroll: true }); }, 1500 * q)
-  ];
+  timers = [setTimeout(() => big.classList.add('shake'), 520 * q)];
+  const shown = new Promise((r) => setTimeout(r, 1080 * q));
+  Promise.all([ev.rpc('fortune_draw'), shown]).then(([d]) => {
+    drawing = false;
+    mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
+    if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
+    $('slipText').textContent = d.body;
+    $('slipNo').textContent = d.seq + '번째 문구 · 전체 ' + TOTAL + '개';
+    $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
+    big.classList.remove('shake'); big.classList.add('cracked'); slip.classList.add('out');
+    timers.push(setTimeout(() => { acts.classList.add('out'); $('againBtn').focus({ preventScroll: true }); }, 420 * q));
+  }, (err) => {
+    drawing = false; closeReveal(true);                     // 뽑지 못함: 쿠키를 제자리로 돌려보내고 이유를 알림
+    const c = err.code;
+    if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'draw' }); return; }   // 로그인이 풀림
+    if (c === 'FORTUNE_LIMIT') { mineP = null; loadMine(); showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.'); }
+    else if (c === 'FORTUNE_EXHAUSTED') showNotice(TOTAL + '개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.');
+    else { mineP = null; loadMine(); showNotice('뽑지 못했어요', '연결이 잠시 끊겼어요. 남은 횟수를 확인한 뒤 다시 골라 주세요.'); }   // 서버에 기록됐을 수도 있으므로 기록을 다시 받음
+  });
 }
-function closeReveal() {
+function closeReveal(quiet) {                                // ← [v0.7] quiet: 뽑지 못하고 닫는 경우 — 상자에 들어갔다는 표시 없이
   if (reveal.hidden) return;
   timers.forEach(clearTimeout); timers = [];
   reveal.classList.remove('is-in'); reveal.hidden = true;
   if (document.activeElement) document.activeElement.blur();
   const cb = onClose; onClose = null; if (cb) cb();
-  if (!reveal.classList.contains('view')) {                 // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
+  if (quiet !== true && !reveal.classList.contains('view')) {                 // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
     const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');
   }
 }
-$('againBtn').addEventListener('click', closeReveal);
+$('againBtn').addEventListener('click', () => closeReveal());   // ← [v0.7] 클릭 정보가 quiet 로 넘어가지 않게
 reveal.addEventListener('click', (e) => { if (e.target === reveal && acts.classList.contains('out')) closeReveal(); });
 
-function showNotice(title, body, withWall) {
+function showNotice(title, body) {                           // ← [v0.7] "Wall 로 가기" 버튼 삭제 (추가 뽑기 규칙 폐기)
   $('noticeTitle').textContent = title; $('noticeBody').textContent = body;
-  $('noticeWall').hidden = !withWall; $('notice').hidden = false;
+  $('notice').hidden = false;
   $('noticeClose').focus({ preventScroll: true });
 }
 $('noticeClose').addEventListener('click', () => { $('notice').hidden = true; });
@@ -446,43 +429,56 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('notic
    7) 내 문구 상자 — 뽑은 문구는 뽑는 순간 자동으로 기록되고, 여기서 다시 펼쳐 봄   ← [v0.3]
    ------------------------------------------------------------ */
 const shelf = $('shelf');
-function openShelf() {
+async function openShelf() {                                 // ← [v0.7] 로그인 필요, 내용은 서버 기록
+  if (!(await ev.requireLogin({ action: 'shelf' }))) return;
+  if (!mineList) { await loadMine(); if (!mineList) return; }
   const grid = $('shelfGrid'); grid.textContent = '';
-  for (let n = state.drawn; n >= 1; n--) {                  // 최근에 뽑은 것부터
+  for (let i = mineList.length - 1; i >= 0; i--) {          // 최근에 뽑은 것부터
+    const m = mineList[i];
     const b = document.createElement('button'); b.type = 'button'; b.className = 'note';
-    const p = document.createElement('p'); p.textContent = FORTUNES[state.order[n - 1]];
-    const sp = document.createElement('span'); sp.textContent = n + '번째로 뽑은 문구';
+    const p = document.createElement('p'); p.textContent = m.body;
+    const sp = document.createElement('span'); sp.textContent = m.seq + '번째로 뽑은 문구';
     b.append(p, sp);
-    b.addEventListener('click', () => viewNote(n));
+    b.addEventListener('click', () => viewNote(m));
     grid.appendChild(b);
   }
-  $('shelfNone').hidden = state.drawn > 0;
-  $('shelfCount').textContent = state.drawn + ' / ' + TOTAL + '개';
+  $('shelfNone').hidden = mineList.length > 0;
+  $('shelfCount').textContent = mineList.length + ' / ' + TOTAL + '개';
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
 }
 function closeShelf() { shelf.hidden = true; }
 // 상자 속 쪽지 하나를 크게 다시 펼쳐 봄 (뽑기 횟수는 쓰지 않음)
-function viewNote(n) {
+function viewNote(m) {                                       // ← [v0.7] m: 내 문구 한 건 { seq, body }
   closeShelf();
-  $('slipText').textContent = FORTUNES[state.order[n - 1]];
-  $('slipNo').textContent = n + '번째로 뽑은 문구 · 전체 ' + TOTAL + '개';
-  $('againBtn').hidden = true; $('wallLink').hidden = true; $('backBtn').hidden = false;
+  $('slipText').textContent = m.body;
+  $('slipNo').textContent = m.seq + '번째로 뽑은 문구 · 전체 ' + TOTAL + '개';
+  $('againBtn').hidden = true; $('backBtn').hidden = false;
   reveal.classList.add('view'); reveal.hidden = false;
   slip.classList.remove('out'); acts.classList.remove('out'); slip.getBoundingClientRect();
   reveal.classList.add('is-in'); slip.classList.add('out'); acts.classList.add('out');
   onClose = null;
   $('backBtn').focus({ preventScroll: true });
 }
-$('jarBtn').addEventListener('click', openShelf);
+$('jarBtn').addEventListener('click', () => openShelf());
 $('shelfClose').addEventListener('click', closeShelf);
 shelf.addEventListener('click', (e) => { if (e.target === shelf) closeShelf(); });
 $('backBtn').addEventListener('click', () => { closeReveal(); openShelf(); });
 
-/* 프로토타입용 조작 */
-$('bonusBtn').hidden = BONUS_DRAWS === 0;                     // ← [v0.5] 규칙이 꺼져 있으면 시험 버튼도 숨김
-$('bonusBtn').addEventListener('click', () => { if (state.bonus === 0) { state.bonus = BONUS_DRAWS; saveState(); renderHud(); } });   // Wall 글 작성을 가정 (1인 1회라 한 번만)
-$('resetBtn').addEventListener('click', () => { state = freshState(); saveState(); closeShelf(); spawnField(); renderHud(); });
+/* ← [v0.7] 로그인 상태에 맞춰 규칙 숫자·내 기록을 준비하고, 로그인하러 가기 전에 하려던 동작을 이어서 실행 (이전: 프로토타입용 "+7회"·"초기화" 조작) */
+function sync() {
+  const r = ev.rules; TOTAL = r.fortune_total; MAX_DRAWS = r.fortune_max;
+  if (loggedIn()) loadMine(); else { mineList = null; mineP = null; mineFail = false; }
+  renderHud();
+}
+ev.onChange(sync);
+ev.ready.then(async () => {
+  await ev.rulesReady; sync();
+  const it = ev.takeIntent(); if (!it) return;
+  await loadMine();
+  if (it.action === 'draw' && floats.length) pickFloating(floats[Math.floor(Math.random() * floats.length)]);   // 로그인 전에 고르려던 쿠키 대신 아무 쿠키나 하나
+  else if (it.action === 'shelf') openShelf();
+});
 
 let resizeTimer = 0;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(spawnField, 200); });

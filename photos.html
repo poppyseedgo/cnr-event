@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.6  헤더에 공통 계정 자리 추가 — 로그인 전 "로그인" 버튼, 로그인 뒤 이름 알약(이름·부서·로그아웃). 이 페이지는 로그인 없이 전부 볼 수 있음 (화면·기능 코드는 그대로)
  - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결, page-snap.css / page-snap.js 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v0.5  흐르는 사진이 넓은 화면에서 잘리던 문제 수정
      · 원인 — 사진 줄이 본문 상자(최대 폭 1360px) 안에 갇혀 있어, 화면이 그보다 넓으면 가운데 1360px 밖이 잘려 보였음
@@ -40,6 +41,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap v1.2] 메뉴 전환 받기 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap v1.2] 도착 전환만 받음 (스크롤로는 나가지 않음) -->
+<link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->
+<script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.6] 서버 연결 라이브러리 -->
+<script src="assets/event-core.js"></script>   <!-- ← [v0.6] 로그인 상태·서버 함수 호출 -->
 <style>
   :root {
     --bg: #770000;            /* 첫 페이지와 같은 빨강 (색은 나중에 조정) */

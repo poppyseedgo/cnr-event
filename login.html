@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+============================================================
+ cnr-event / login.html — 로그인
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-08  v1.0  최초 작성
+     · 로그인이 필요한 동작(글 쓰기·쿠키 뽑기 등)이나 헤더의 "로그인"을 누르면 이 페이지로 옴 (?next=돌아갈 페이지)
+     · "Microsoft 계정으로 로그인" → 회사 로그인 창 → 이 페이지로 돌아옴 → 직원 명단과 대조 → 원래 페이지로 이동
+     · 돌아갈 페이지는 정해진 다섯 곳(event-core.js 의 PAGES)만 허용 — 그 밖의 값은 첫 페이지로
+     · 화면 네 가지: 로그인 안내 / 확인 중(스켈레톤) / 명단에 없는 계정 / 로그인 실패
+     · 이미 로그인된 상태로 들어오면 바로 원래 페이지로 보냄
+============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>로그인 · C&amp;R EVENT</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">
+<link rel="stylesheet" href="assets/page-snap.css">
+<link rel="stylesheet" href="assets/event-core.css">
+<script src="assets/page-snap.js"></script>
+<script src="assets/vendor/supabase-2.120.0.js"></script>
+<script src="assets/event-core.js"></script>
+<style>
+  :root { --bg: #770000; --ink: #fff6ee; --ink-sub: #f3d9cf; --ink-dim: #e0b9ad; --serif: "Noto Serif KR", "Nanum Myeongjo", serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg); }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 40px 24px; text-align: center; }
+  .panel { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
+  h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 5vw, 48px); line-height: 1.3; }
+  h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  p { margin: 0; font-size: 16px; line-height: 1.65; color: var(--ink-sub); }
+  .note { font-size: 14px; color: var(--ink-dim); }
+  .ms { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; margin-top: 6px; border-radius: 999px; border: 0; background: #fff; color: #1c1c1a; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .ms:hover { background: #fff3ea; }
+  .ms:disabled { opacity: 0.6; cursor: default; }
+  .line { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; margin-top: 6px; border-radius: 999px; border: 1px solid var(--ink-sub); background: none; color: var(--ink); font-family: inherit; font-size: 15px; cursor: pointer; }
+  .line:hover { background: rgba(255, 255, 255, 0.1); }
+  .ico { color: var(--ink); }
+  .back { margin-top: 4px; font-size: 14px; color: var(--ink-dim); text-underline-offset: 3px; }
+  /* 확인 중 — 실제 화면과 같은 자리의 스켈레톤 */
+  .wait .sk.t { width: 240px; height: 52px; }
+  .wait .sk.l1 { width: 300px; max-width: 80vw; height: 20px; }
+  .wait .sk.l2 { width: 220px; height: 20px; }
+  .wait .sk.b { width: 250px; height: 52px; border-radius: 999px; margin-top: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <!-- 1) 로그인 안내 -->
+  <div class="panel" id="vLogin" hidden>
+    <h1>C&amp;R EVENT</h1>
+    <p>2026 송년회에 오신 것을 환영합니다.<br>회사 계정으로 로그인해 주세요.</p>
+    <button class="ms" id="loginBtn" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M4 12h11m-3-3 3 3-3 3"/></svg>
+      Microsoft 계정으로 로그인
+    </button>
+    <p class="note">@cnrres.com 계정만 들어올 수 있어요</p>
+    <p class="note" id="loginErr" role="alert" hidden></p>
+  </div>
+
+  <!-- 2) 확인 중 -->
+  <div class="panel wait" id="vWait" aria-busy="true">
+    <span class="sr">로그인을 확인하고 있어요</span>
+    <span class="sk t"></span><span class="sk l1"></span><span class="sk l2"></span><span class="sk b"></span>
+  </div>
+
+  <!-- 3) 명단에 없는 계정 -->
+  <div class="panel" id="vNone" hidden>
+    <svg class="ico" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.3 3.1-6 7-6 1.1 0 2.2.2 3.1.6"/><path d="M17 14.5a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.6"/><path d="M19 21v.01"/></svg>
+    <h2>직원 명단에서 찾지 못했어요</h2>
+    <p>입사한 지 얼마 안 됐다면<br>MS팀에 알려 주세요.</p>
+    <button class="line" id="otherBtn" type="button">다른 계정으로 로그인</button>
+  </div>
+</main>
+
+<script>
+const ev = window.cnrEvent;
+const $ = (id) => document.getElementById(id);
+const next = ev.safePage(new URLSearchParams(location.search).get('next'));   // 정해진 페이지만
+function show(id) { for (const v of ['vLogin', 'vWait', 'vNone']) $(v).hidden = v !== id; }
+function fail(msg) { $('loginErr').textContent = msg; $('loginErr').hidden = false; }
+
+async function start(other) {
+  $('loginBtn').disabled = true; $('otherBtn').disabled = true; $('loginErr').hidden = true;
+  const r = await ev.login(next, other);
+  if (!r.error) return;                                      // 회사 로그인 창으로 이동 중
+  $('loginBtn').disabled = false; $('otherBtn').disabled = false;
+  show('vLogin');
+  fail(r.error === 'NOT_READY' ? '로그인 연결을 준비하고 있어요. 잠시 뒤 다시 시도해 주세요.' : '로그인 창을 열지 못했어요. 다시 시도해 주세요.');
+}
+$('loginBtn').addEventListener('click', () => start(false));
+$('otherBtn').addEventListener('click', () => start(true));
+
+ev.ready.then(() => {
+  if (ev.state.status === 'ok') { location.replace(next + '.html'); return; }   // 확인됨 → 원래 페이지로 (하려던 동작은 그 페이지가 이어서 실행)
+  if (ev.state.status === 'not_in_roster') { show('vNone'); return; }
+  show('vLogin');
+  if (ev.urlError || ev.returning) fail('로그인을 마치지 못했어요. 다시 시도해 주세요.');   // 로그인 창에서 돌아왔는데 로그인되지 않은 경우
+});
+</script>
+</body>
+</html>

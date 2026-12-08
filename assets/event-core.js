@@ -1,0 +1,221 @@
+/*
+============================================================
+ cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-08  v1.0  최초 작성 — 모든 페이지가 이 파일 하나로 로그인 상태를 공유
+     · 접속 정보(주소·공개 키)는 여기 한 곳에만 둠 (SSOT). 공개 키는 브라우저에 노출돼도 되는 키 — 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 씀
+     · 로그인 없이 모든 페이지를 볼 수 있음. 로그인이 필요한 동작(글 쓰기·뽑기 등)을 누르면 requireLogin 이 하려던 동작을 기억해 두고 로그인 페이지로 보냄
+       → 로그인 뒤 원래 페이지로 돌아와 takeIntent 로 꺼내 이어서 실행 (기억은 이 탭에서 10분만 유효)
+     · 헤더: 로그인 전 "로그인" 버튼 / 로그인 뒤 이름 알약(누르면 이름·부서·로그아웃) / 확인 중에는 스켈레톤
+     · 서버 함수 호출(rpc)은 오류를 약속된 코드(AUTHOR_LIMIT 등)로 바꿔 던짐 — 문구는 각 페이지가 정함
+     · 규칙 숫자(7번·3회·200자 등)는 서버의 event_rules() 가 정본. 로그인 없이도 읽을 수 있음 (rules)
+ ------------------------------------------------------------
+ 필요한 것: 이 파일보다 먼저 assets/vendor/supabase-2.120.0.js 를 불러와야 함
+ 쓰는 법  : window.cnrEvent — ready(Promise) · state · onChange · rpc · rules · requireLogin · takeIntent · login · logout · setAvatar · toast
+============================================================
+*/
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------
+     1) 접속 정보·약속 (SSOT)
+     ------------------------------------------------------------ */
+  var SUPABASE_URL = 'https://seahygtmjvwmwesofyzo.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_TlO8Uye608K71uDKvthNbA_OATdAE-h';
+  var PAGES = ['index', 'fortune', 'wall', 'photos', 'saju'];      // 로그인 뒤 돌아갈 수 있는 페이지 — 이 밖의 주소로는 보내지 않음
+  var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
+  var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
+  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND'];
+  var RULES_DEFAULT = { wall_max_per_author: 7, wall_max_per_recipient: 3, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
+
+  // 로그인 창에서 돌아올 때 붙는 오류 (라이브러리가 주소를 정리하기 전에 먼저 읽어 둠)
+  var urlError = (function () {
+    var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    return q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error') || '';
+  })();
+  var returning = /[?&]code=/.test(location.search);              // 로그인 창에서 막 돌아온 상태
+
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+  });
+
+  function pageName() { var f = location.pathname.split('/').pop().replace(/\.html$/, ''); return f || 'index'; }
+  function safePage(p) { return PAGES.indexOf(p) >= 0 ? p : 'index'; }
+
+  /* ------------------------------------------------------------
+     2) 로그인 상태 — loading(확인 중) · anon(로그인 전) · ok(직원 확인됨) · not_in_roster(명단에 없는 계정)
+     ------------------------------------------------------------ */
+  var state = { status: 'loading', me: null };
+  var listeners = [];
+  var readyDone; var ready = new Promise(function (res) { readyDone = res; });
+  function setState(status, me) {
+    state.status = status; state.me = me || null;
+    if (me && me.rules) rules = me.rules;
+    renderAccount();
+    listeners.slice().forEach(function (cb) { try { cb(state); } catch (_) {} });
+  }
+  function onChange(cb) { listeners.push(cb); }
+
+  // 서버 함수 호출. 실패하면 약속된 코드를 담아 던짐 (e.code)
+  function codeOf(error) {
+    var m = (error && error.message) || '';
+    for (var i = 0; i < ERROR_CODES.length; i++) if (m.indexOf(ERROR_CODES[i]) >= 0) return ERROR_CODES[i];
+    if (error && (error.code === '42501' || error.code === '28000' || error.code === 'PGRST301' || error.code === 'PGRST302')) return 'NOT_ALLOWED';   // 로그인이 풀렸거나 권한 없음
+    if (/fetch|network/i.test(m)) return 'NETWORK';
+    return 'UNKNOWN';
+  }
+  async function rpc(name, args) {
+    var res;
+    try { res = await sb.rpc(name, args || {}); } catch (err) { var ne = new Error('NETWORK'); ne.code = 'NETWORK'; throw ne; }
+    if (res.error) { var e = new Error(res.error.message || 'UNKNOWN'); e.code = codeOf(res.error); throw e; }
+    return res.data;
+  }
+
+  var rules = RULES_DEFAULT;
+  var rulesReady = rpc('event_rules').then(function (r) { if (r) rules = r; return rules; }, function () { return rules; });
+
+  async function refresh() {                                       // 내 정보를 서버에서 다시 받음 (쓴 횟수 등)
+    var session = null;
+    try { session = (await sb.auth.getSession()).data.session; } catch (_) {}
+    if (!session) { setState('anon', null); return state; }
+    try {
+      var me = await rpc('me');
+      if (me && me.status === 'ok') setState('ok', me); else setState('not_in_roster', null);
+    } catch (_) { setState('anon', null); }                        // 확인하지 못하면 로그인 전으로 취급 — 동작을 누르면 로그인 페이지가 다시 확인
+    return state;
+  }
+
+  /* ------------------------------------------------------------
+     3) 로그인으로 보내기 · 돌아와서 이어하기
+     ------------------------------------------------------------ */
+  function goLogin(intent) {
+    try { sessionStorage.setItem(INTENT_KEY, JSON.stringify(Object.assign({}, intent || {}, { page: pageName(), t: Date.now() }))); } catch (_) {}
+    location.href = 'login.html?next=' + pageName();
+  }
+  // 로그인돼 있으면 true. 아니면 하려던 동작(intent)을 기억하고 로그인 페이지로 이동한 뒤 false
+  async function requireLogin(intent) {
+    await ready;
+    if (state.status === 'ok') return true;
+    goLogin(intent); return false;
+  }
+  // 로그인 전에 하려던 동작을 한 번만 꺼냄. 이 페이지의 것이 아니거나, 오래됐거나, 로그인하지 않고 돌아왔으면 버림
+  function takeIntent() {
+    var it = null;
+    try { it = JSON.parse(sessionStorage.getItem(INTENT_KEY) || 'null'); sessionStorage.removeItem(INTENT_KEY); } catch (_) {}
+    if (!it || it.page !== pageName() || Date.now() - it.t > INTENT_TTL || state.status !== 'ok') return null;
+    return it;
+  }
+  // 회사 계정 로그인 창으로 이동. next: 로그인 뒤 돌아갈 페이지 / other: 다른 계정 고르기
+  async function login(next, other) {
+    var enabled = false;
+    try {                                                          // 로그인 설정이 꺼져 있으면 서버가 오류 글만 보여 주므로 먼저 확인
+      var r = await fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } });
+      enabled = !!(await r.json()).external.azure;
+    } catch (_) {}
+    if (!enabled) return { error: 'NOT_READY' };
+    if (other) { try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {} }
+    var res = await sb.auth.signInWithOAuth({
+      provider: 'azure',
+      options: {
+        scopes: 'email',
+        redirectTo: location.origin + location.pathname + '?next=' + safePage(next),
+        queryParams: other ? { prompt: 'select_account' } : undefined
+      }
+    });
+    return res.error ? { error: 'FAILED' } : {};
+  }
+  async function logout() {
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+    try { sessionStorage.removeItem(INTENT_KEY); } catch (_) {}
+    location.reload();
+  }
+
+  /* ------------------------------------------------------------
+     4) 사람 표시 — 사진이 있으면 사진, 없으면 이름 끝 두 글자
+     ------------------------------------------------------------ */
+  function initials(name) { return (name || '').trim().slice(-2); }
+  function setAvatar(el, person) {
+    el.textContent = initials(person && person.name);
+    el.classList.remove('has-img');
+    var url = person && (person.avatar_url || person.avatar);
+    if (!url) return;
+    var img = new Image();
+    img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.onload = function () { el.textContent = ''; el.appendChild(img); el.classList.add('has-img'); };   // 못 받으면 두 글자 그대로
+    img.src = url;
+  }
+
+  /* ------------------------------------------------------------
+     5) 헤더의 계정 자리
+     ------------------------------------------------------------ */
+  var box = null, menuOpen = false;
+  function closeMenu() { if (!menuOpen) return; menuOpen = false; renderAccount(); }
+  function renderAccount() {
+    if (!box) return;
+    box.textContent = '';
+    var hasToken = false; try { hasToken = !!localStorage.getItem(TOKEN_KEY); } catch (_) {}
+    if (state.status === 'loading' && (hasToken || returning)) {   // 확인 중 — 로그인 기록이 없으면 기다리지 않고 바로 "로그인" 버튼
+      var sk = document.createElement('span'); sk.className = 'acct-skel sk'; sk.setAttribute('aria-hidden', 'true'); box.appendChild(sk); return;
+    }
+    if (state.status !== 'ok') {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'acct-login'; b.textContent = '로그인';
+      b.addEventListener('click', function () { goLogin(null); });
+      box.appendChild(b); return;
+    }
+    var me = state.me;
+    var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'acct-chip';
+    chip.setAttribute('aria-haspopup', 'true'); chip.setAttribute('aria-expanded', String(menuOpen));
+    chip.setAttribute('aria-label', me.name + ' 님 계정 메뉴');
+    var av = document.createElement('span'); av.className = 'acct-av'; setAvatar(av, me);
+    var nm = document.createElement('span'); nm.className = 'acct-name'; nm.textContent = me.name;
+    chip.append(av, nm);
+    chip.addEventListener('click', function (e) { e.stopPropagation(); menuOpen = !menuOpen; renderAccount(); if (menuOpen) { var o = box.querySelector('.acct-out'); if (o) o.focus({ preventScroll: true }); } });
+    box.appendChild(chip);
+    if (menuOpen) {
+      var m = document.createElement('div'); m.className = 'acct-menu';
+      var n2 = document.createElement('b'); n2.textContent = me.name;
+      var d2 = document.createElement('span'); d2.textContent = me.dept || '';
+      var out = document.createElement('button'); out.type = 'button'; out.className = 'acct-out';
+      out.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2"/><path d="M9 12h12l-3-3m0 6 3-3"/></svg>';
+      out.appendChild(document.createTextNode('로그아웃'));
+      out.addEventListener('click', logout);
+      m.addEventListener('click', function (e) { e.stopPropagation(); });
+      m.append(n2, d2, out); box.appendChild(m);
+    }
+  }
+  function mountAccount() {
+    var top = document.querySelector('header.top'); if (!top || box) return;
+    box = document.createElement('div'); box.className = 'acct'; top.appendChild(box);
+    renderAccount();
+  }
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  /* ------------------------------------------------------------
+     6) 짧은 안내 (화면 아래에 잠깐 떴다 사라짐)
+     ------------------------------------------------------------ */
+  var toastEl = null, toastTimer = 0;
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'ev-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 3600);
+  }
+
+  /* ------------------------------------------------------------
+     7) 시작
+     ------------------------------------------------------------ */
+  window.cnrEvent = {
+    ready: ready, state: state, onChange: onChange, refresh: refresh,
+    rpc: rpc, rulesReady: rulesReady, get rules() { return rules; },
+    requireLogin: requireLogin, goLogin: goLogin, takeIntent: takeIntent, login: login, logout: logout,
+    setAvatar: setAvatar, initials: initials, toast: toast,
+    pageName: pageName, safePage: safePage, urlError: urlError, returning: returning
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccount); else mountAccount();
+  refresh().then(function () { readyDone(state); });
+  // 다른 탭에서 로그인·로그아웃하면 이 탭도 맞춤
+  sb.auth.onAuthStateChange(function (event) {
+    if (event === 'SIGNED_OUT' && state.status !== 'anon' && state.status !== 'loading') setState('anon', null);
+  });
+})();
