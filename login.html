@@ -4,6 +4,9 @@
  cnr-event / login.html — 로그인
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.1  배경에 별이 아래로 흐르며 깜빡임 — 빨강 버전 (고지 확정 12/08, 채팅 프로토타입에서 고른 값)
+     · 배경색은 그대로 #770000 단색. 별 색: 흰색 + 분홍 · 방향: 아래 · 빽빽함 80% · 흐름 50px/초 · 깜빡임 세기 100% · 깜빡임 속도 3.5배
+     · 그리는 코드는 assets/night-sky.js (사주 페이지와 같은 파일, 값만 다르게 넘김). 로그인 동작 · 문구는 그대로
  - 2026-12-08  글꼴 묶음 주소를 다른 페이지와 같게 (나눔명조 추가, 쓰지 않는 손글씨 글꼴 삭제) — 화면·동작은 그대로
  - 2026-12-08  v1.0  최초 작성
      · 로그인이 필요한 동작(글 쓰기·쿠키 뽑기 등)이나 헤더의 "로그인"을 누르면 이 페이지로 옴 (?next=돌아갈 페이지)
@@ -35,7 +38,9 @@
   body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 40px 24px; text-align: center; }
+  #sky { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }   /* ← [v1.1] 별 배경 층 (맨 아래) */
+  #stars { position: absolute; left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 32px); }   /* ← [v1.1] 화면보다 16px 씩 넓게 — 십자 별이 가장자리에서 툭 끊겨 나타나지 않게 */
+  main { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 40px 24px; text-align: center; }
   .panel { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; }
   h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 5vw, 48px); line-height: 1.3; }
   h2 { margin: 0; font-size: 20px; font-weight: 600; }
@@ -57,6 +62,7 @@
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"><canvas id="stars"></canvas></div>   <!-- ← [v1.1] 별 배경 -->
 <main>
   <!-- 1) 로그인 안내 -->
   <div class="panel" id="vLogin" hidden>
@@ -109,6 +115,11 @@ ev.ready.then(() => {
   show('vLogin');
   if (ev.urlError || ev.returning) fail('로그인을 마치지 못했어요. 다시 시도해 주세요.');   // 로그인 창에서 돌아왔는데 로그인되지 않은 경우
 });
+</script>
+<script src="assets/night-sky.js"></script>   <!-- ← [v1.1] 별 그리기 (공통 파일) -->
+<script>
+// ← [v1.1] 로그인 화면의 빨강 버전: 흰색 + 분홍 별이 아래로 흐름
+window.cnrNightSky.start(document.getElementById('stars'), { colors: ['#ffffff', '#ffe8ec', '#ffd6dc', '#ffb3c1', '#ff8fa6'], dir: [0, 1], density: 0.8, speed: 50, twinkle: 3.5 });
 </script>
 </body>
 </html>
