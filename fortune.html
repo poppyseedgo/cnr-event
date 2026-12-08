@@ -4,6 +4,15 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.8  실사 포춘 쿠키로 교체 — 접시 위 쿠키 한 개를 눌러 뽑음 (로그인·서버 뽑기·횟수·내 문구 상자 동작은 그대로)
+     · 화면: 떠다니는 그림 쿠키 여러 개 → 붉은 천 위 은색 접시의 실사 쿠키 한 개 (Figma 'C&R Event · 메뉴별 화면 디자인' node 47:1004 이미지)
+     · 연출(채팅 프로토타입 D안 확정분): 누르면 쿠키가 흔들리는 동안 서버에서 문구를 받아 오고 → 금 간 쿠키 사진으로 바뀌며 부스러기가 튀고 → 쪽지가 쿠키 위 가운데로 수평으로 떠오름
+       (이전: 고른 쿠키가 가운데로 날아와 반으로 갈라지고 쪽지가 아래에 펼쳐짐)
+     · 금 간 쿠키는 원본 사진을 AI 로 편집 생성한 뒤 쿠키만 오려 같은 자리에 맞춘 사진 — 접시·그림자·반사는 원본 그대로
+     · 접시 2종(타원·원형)을 오른쪽 아래 버튼으로 바꿔 봄 — 비교용. 하나로 정해지면 버튼(.plates)과 PLATES 의 안 쓰는 쪽만 지우면 됨. 고른 접시는 이 브라우저에 기억
+     · "한 번 더 뽑기"를 누르면 쪽지가 걷히고 새 쿠키가 놓임 (다시 쿠키를 눌러 뽑음)
+     · 사진·좌표는 PLATES 한 곳에만 정의 (assets/fortune/)
+     · 삭제: 떠다니는 쿠키(.field·.ck)·그림 쿠키(SVG)·반으로 갈라지는 큰 쿠키(.bigwrap·.big). 문구 상자에서 쪽지를 다시 펼쳐 보는 화면(.reveal)은 그대로
  - 2026-12-08  v0.7  로그인·DB 연결 (쿠키 화면·깨지는 연출·문구 상자 모습은 그대로)
      · 보기는 로그인 없이. 쿠키 뽑기·내 문구 상자는 로그인 필요 → 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작(뽑기·상자 열기)을 이어서 실행
      · 뽑기는 서버 함수(fortune_draw)로만 — 횟수·중복 없는 문구 고르기는 서버가 판정하고, 화면은 돌려받은 문구·남은 횟수만 보여 줌
@@ -85,7 +94,7 @@
   .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
   .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }
 
-  .stage { position: fixed; inset: 0; }
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f; }   /* ← [v0.8] 사진 바깥은 사진 가장자리 천 색으로 채움 (접시별로 JS 가 지정) */
 
   /* 안내 글과 남은 횟수 */
   .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
@@ -93,27 +102,48 @@
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 600; font-size: 14px; }
 
-  /* 쿠키 그림 (SVG) */
-  .ck { position: relative; display: block; width: 100px; aspect-ratio: 120 / 90; border: 0; padding: 0; background: none; }
-  .ck svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
+  .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
+  .pic { position: absolute; inset: 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }   /* 사진 가장자리를 흐려 바깥 배경과 이어지게 */
+  .pic img, .pic canvas, .pic .whole { position: absolute; display: block; user-select: none; -webkit-user-select: none; pointer-events: none; }
+  .pic .photo, .pic canvas { inset: 0; width: 100%; height: 100%; }
+  .pic .crackimg { opacity: 0; transition: opacity 0.1s linear; }            /* 금 간 쿠키 — 열리는 순간 온전한 쿠키 위에 겹쳐 나타남 */
+  .pic .whole { background: center / 100% 100% no-repeat; transition: opacity 0.1s linear; }   /* 흔들림용 쿠키(사진 속 쿠키와 같은 그림을 같은 자리에) */
+  .scene.open .crackimg { opacity: 1; }
+  .scene.open .whole { opacity: 0; }
+  .cookie { position: absolute; border: 0; padding: 0; background: none; border-radius: 40% 40% 30% 30%; }
+  .scene.busy .cookie, .scene.open .cookie { cursor: default; }
+  .flash { position: absolute; left: 50%; width: 70%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 200, 0.85), rgba(255, 220, 150, 0)); opacity: 0; pointer-events: none; }
 
-  /* 떠다니는 쿠키 */
-  .field { position: absolute; inset: 0; }
-  .field .ck { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 10px 10px rgba(60, 0, 4, 0.35)); }
-  .field .ck.taken { visibility: hidden; }
+  /* ← [v0.8] 쪽지 — 쿠키 위 가운데, 수평 */
+  .fslip {
+    position: absolute; left: 50%; width: min(86vw, 500px); padding: 20px 26px 16px; text-align: center; pointer-events: none;
+    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #8a1d12;
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 34px 50px rgba(0, 0, 0, 0.45);
+    opacity: 0; transform: translate(-50%, -30%) scale(0.15);
+  }
+  .fslip::before, .fslip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; }
+  .fslip::before { left: 0; background: linear-gradient(90deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
+  .fslip::after { right: 0; background: linear-gradient(270deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
+  .fslip p { margin: 0 0 8px; font-weight: 600; font-size: clamp(16px, 2.1vw, 20px); line-height: 1.55; word-break: keep-all; }
+  .fslip span { font-size: 12px; color: #b98a55; letter-spacing: 0.06em; }
+  .scene.open .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
+  @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @keyframes slipBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -54%); } }
 
-  /* 공통: 쿠키가 깨지며 쪽지가 나오는 화면 */
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+  .acts.out { opacity: 1; }
+  .scene > .acts { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v0.8] 뽑은 뒤의 버튼은 쿠키 바로 아래 */
+  .scene > .acts.out { pointer-events: auto; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+  /* 문구 상자에서 쪽지를 다시 펼쳐 보는 화면 (뽑을 때는 쓰지 않음 ← [v0.8]) */
   .reveal { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 20px; background: rgba(40, 0, 3, 0); transition: background 0.35s ease; }
   .reveal.is-in { background: rgba(40, 0, 3, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  .bigwrap { position: relative; width: min(300px, 64vw); aspect-ratio: 120 / 90; }
-  .big { position: absolute; inset: 0; width: 100%; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .big .half { position: absolute; inset: 0; transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
-  .big .half.l { clip-path: inset(-20% 50% -20% -20%); transform-origin: 30% 60%; }
-  .big .half.r { clip-path: inset(-20% -20% -20% 50%); transform-origin: 70% 60%; }
-  .big.shake { animation: ckShake 0.5s ease; }
-  @keyframes ckShake { 0%,100% { rotate: 0deg; } 20% { rotate: -8deg; } 40% { rotate: 8deg; } 60% { rotate: -6deg; } 80% { rotate: 5deg; } }
-  .big.cracked .half.l { transform: translate(-22%, 6%) rotate(-20deg); }   /* ← [v0.2] 34% → 22% */
-  .big.cracked .half.r { transform: translate(22%, 6%) rotate(20deg); }
   .slip {
     width: min(560px, 90vw); padding: 22px 28px 18px; background: #fffdf6; color: #2a1b12; border-radius: 4px; text-align: center;
     transform: scaleX(0.05); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s;
@@ -122,11 +152,6 @@
   .slip.out { transform: scaleX(1); opacity: 1; }
   .slip p { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(18px, 2.6vw, 24px); line-height: 1.6; }
   .slip span { font-size: 12px; color: #9a8a78; letter-spacing: 0.04em; }
-  .reveal.view .bigwrap { display: none; }                  /* ← [v0.3] 상자에서 다시 볼 때는 쿠키 없이 쪽지만 */
-  .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
-  .acts.out { opacity: 1; }
-  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
-  .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
   /* 뽑기를 다 썼을 때 안내 */
   .notice { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(40, 0, 3, 0.72); }
@@ -159,7 +184,10 @@
   .shelf .note span { margin-top: auto; font-size: 12px; color: #9a8a78; }
   .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
 
-  /* ← [v0.7] 프로토타입용 막대(.lab) 스타일 삭제 */
+  /* ← [v0.8] 접시 바꿔 보기 (비교용) — 오른쪽 아래 */
+  .plates { position: fixed; right: 20px; bottom: 20px; z-index: 30; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.42); }
+  .plates button { height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #e6d3d3; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .plates button[aria-pressed="true"] { background: #fff; color: #7a0d14; }
 
   @media (max-width: 760px) {
     .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
@@ -168,6 +196,8 @@
     .menu a { padding: 8px 12px; font-size: 13px; }
     .hud { top: 104px; }
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
+    .plates { right: 12px; bottom: 22px; }   /* ← [v0.8] */
+    .fslip { padding: 16px 20px 13px; }   /* ← [v0.8] */
     .shelf .sheet { max-height: 88vh; }
     .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
   }
@@ -186,25 +216,35 @@
   </nav>
 </header>
 
-<main class="stage">
+<main class="stage" id="stage">
   <div class="hud">
     <h1>포춘 쿠키</h1>
-    <p id="hudHint">마음이 가는 쿠키 하나를 골라 보세요</p>
+    <p id="hudHint">접시 위 쿠키를 눌러 보세요</p>   <!-- ← [v0.8] (이전: 마음이 가는 쿠키 하나를 골라 보세요) -->
     <span class="left" id="hudLeft"></span>
   </div>
 
-  <!-- 떠다니는 쿠키 -->
-  <div class="field" id="field" aria-label="떠다니는 포춘 쿠키"></div>
-
+  <!-- ← [v0.8] 접시 사진 장면 (이전: 떠다니는 쿠키 .field) -->
+  <div class="scene" id="scene">
+    <div class="pic">
+      <img class="photo" id="photo" alt="붉은 천 위 은색 접시에 놓인 포춘 쿠키" draggable="false">
+      <div class="whole" id="whole"></div>
+      <img class="crackimg" id="crackimg" alt="" draggable="false">
+      <canvas id="fx"></canvas>
+    </div>
+    <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
+    <div class="flash" id="flash"></div>
+    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p><span id="drawNo"></span></div>
+    <div class="acts" id="acts">
+      <button class="btn" id="againBtn" type="button"></button>
+    </div>
+  </div>
 </main>
 
-<!-- 공통: 쿠키가 깨지고 쪽지가 나오는 화면 -->
+<!-- 문구 상자에서 쪽지를 다시 펼쳐 보는 화면   ← [v0.8] 뽑을 때의 큰 쿠키(.bigwrap)와 "한 번 더" 버튼은 장면 안으로 옮김 -->
 <div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="slipText">
-  <div class="bigwrap"><div class="ck big" id="big"><div class="half l"></div><div class="half r"></div></div></div>
   <div class="slip" id="slip"><p id="slipText"></p><span id="slipNo"></span></div>
-  <div class="acts" id="acts">
-    <button class="btn" id="againBtn" type="button"></button>
-    <button class="btn ghost" id="backBtn" type="button" hidden>상자로 돌아가기</button>
+  <div class="acts" id="viewActs">
+    <button class="btn ghost" id="backBtn" type="button">상자로 돌아가기</button>
   </div>
 </div>
 
@@ -230,9 +270,15 @@
       <h2 id="shelfTitle">내 문구 상자<span id="shelfCount"></span></h2>
       <button class="x" id="shelfClose" type="button" aria-label="닫기">×</button>
     </header>
-    <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 골라 첫 문구를 만나 보세요.</p>
+    <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 눌러 첫 문구를 만나 보세요.</p>   <!-- ← [v0.8] 골라 → 눌러 -->
     <div class="grid" id="shelfGrid"></div>
   </div>
+</div>
+
+<!-- ← [v0.8] 접시 바꿔 보기 (비교용) -->
+<div class="plates" id="plates" role="group" aria-label="접시 모양">
+  <button type="button" data-plate="oval">타원 접시</button>
+  <button type="button" data-plate="round">원형 접시</button>
 </div>
 
 
@@ -263,22 +309,27 @@ function loadMine() {                                       // 내 문구를 서
 }
 
 /* ------------------------------------------------------------
-   3) 쿠키 그림
+   3) 접시 사진 — 사진·좌표의 정본. 좌표는 사진(1600×2010) 기준 [x, y, 폭, 높이]   ← [v0.8] (이전: 그림 쿠키 SVG)
+      ck: 쿠키 자리 · kr: 금 간 쿠키 사진 자리 · plate: 접시 [왼쪽, 위, 폭, 높이] (화면에 맞출 때 기준) · edge: 사진 가장자리 천 색(사진 바깥을 채움)
    ------------------------------------------------------------ */
-const COOKIE_SVG =
-  '<svg viewBox="0 0 120 90" aria-hidden="true">' +
-  '<path d="M8 52C8 22 36 6 60 6s52 16 52 46c0 14-12 24-26 20-12-4-20-14-26-26-6 12-14 22-26 26C20 76 8 66 8 52Z" fill="#E3A857"/>' +
-  '<path d="M60 46c-6 12-14 22-26 26 10 0 20-8 26-18 6 10 16 18 26 18-12-4-20-14-26-26Z" fill="#C98A3C"/>' +
-  '<path d="M22 40c4-16 20-26 34-27" fill="none" stroke="#F6D08E" stroke-width="4" stroke-linecap="round" opacity=".75"/>' +
-  '<path d="M60 44V10" fill="none" stroke="#B9782F" stroke-width="2" opacity=".45"/>' +
-  '</svg>';
+const PW = 1600, PH = 2010, A = 'assets/fortune/';
+const PLATES = {
+  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f',
+           ck: [525, 749, 538, 456], kr: [511, 735, 566, 484], plate: [225, 194, 1147, 1696] },
+  round: { photo: A + 'round.webp', cookie: A + 'round-cookie.webp', crack: A + 'round-crack.webp', edge: '#7b261d',
+           ck: [522, 748, 536, 457], kr: [508, 734, 564, 485], plate: [120, 299, 1349, 1409] }
+};
+const PLATE_KEY = 'cnr-event.fortune.plate';
+let plate = 'oval';
+try { const s = localStorage.getItem(PLATE_KEY); if (PLATES[s]) plate = s; } catch (e) {}   // 고른 접시 기억 (없거나 못 읽으면 타원)
 
 /* ------------------------------------------------------------
    4) 화면 표시
    ------------------------------------------------------------ */
 const $ = (id) => document.getElementById(id);
-const field = $('field');
-const reveal = $('reveal'), big = $('big'), slip = $('slip'), acts = $('acts');
+const stage = $('stage'), scene = $('scene'), whole = $('whole'), crackimg = $('crackimg'), cookie = $('cookie');
+const fx = $('fx'), ctx = fx.getContext('2d'), flash = $('flash'), fslip = $('fslip'), acts = $('acts');
+const reveal = $('reveal'), slip = $('slip'), viewActs = $('viewActs');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function renderHud() {
@@ -293,66 +344,66 @@ function renderHud() {
 }
 
 /* ------------------------------------------------------------
-   5) 떠다니는 쿠키
+   5) 장면 배치 — 접시가 안내 글 아래 ~ 화면 아래에 꽉 차게, 폭이 좁은 화면에서는 접시 폭이 화면을 넘지 않게   ← [v0.8] (이전: 떠다니는 쿠키)
    ------------------------------------------------------------ */
-let floats = [], topLimit = 150;                            // ← [v0.2] 쿠키가 올라갈 수 있는 위쪽 한계(안내 글 바로 아래)
-function spawnField() {
-  topLimit = document.querySelector('.hud').getBoundingClientRect().bottom + 40;
-  field.textContent = ''; floats = [];
-  const w = window.innerWidth, h = window.innerHeight;
-  const n = Math.max(14, Math.min(40, Math.round(w * h / 36000)));   // 화면 넓이에 비례한 개수
+function place(el, r) {                                      // 사진 좌표 → 장면 안 % 위치
+  el.style.left = (r[0] / PW * 100) + '%'; el.style.top = (r[1] / PH * 100) + '%';
+  el.style.width = (r[2] / PW * 100) + '%'; el.style.height = (r[3] / PH * 100) + '%';
+}
+function layout() {
+  const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 12, bottom = vh - 16;
+  const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
+  let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
+  const wMax = vw * 0.94 / pf;                                       // 접시 폭이 화면 폭의 94%를 넘지 않게
+  if (w > wMax) { w = wMax; h = w * PH / PW; }
+  const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
+  scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = Math.round(w * d); fx.height = Math.round(h * d);
+  ctx.setTransform(fx.width / PW, 0, 0, fx.height / PH, 0, 0);       // 캔버스 좌표 = 사진 좌표
+  drawCrumbs();
+}
+function setPlate(name, save) {
+  if (drawing) return;                                       // 뽑는 중에는 바꾸지 않음
+  if (paperOut) resetCookie(true);
+  plate = name; const p = PLATES[name];
+  stage.style.backgroundColor = p.edge;
+  $('photo').src = p.photo; crackimg.src = p.crack; whole.style.backgroundImage = 'url(' + p.cookie + ')';
+  place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
+  const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
+  fslip.style.top = cy; flash.style.top = cy;
+  acts.style.top = ((p.ck[1] + p.ck[3]) / PH * 100 + 3.5) + '%';
+  for (const b of document.querySelectorAll('#plates button')) b.setAttribute('aria-pressed', String(b.dataset.plate === name));
+  if (save) { try { localStorage.setItem(PLATE_KEY, name); } catch (e) {} }
+  layout();
+}
+$('plates').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.plate !== plate) setPlate(b.dataset.plate, true); });
+
+/* 부스러기 — 금이 가는 순간 쿠키 접힌 선에서 사방으로 튀고, 접시 위에서 마찰로 멈춤 */
+let crumbs = [], raf = 0, anims = [], timers = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+function spawnCrumbs(n, power) {
+  const c = PLATES[plate].ck, cols = ['#f3c06a', '#e8a747', '#f8d695', '#cf8a2e', '#dd9a3b'];
   for (let i = 0; i < n; i++) {
-    const el = document.createElement('button');
-    el.type = 'button'; el.className = 'ck'; el.innerHTML = COOKIE_SVG;
-    el.setAttribute('aria-label', '포춘 쿠키 고르기');
-    const size = 52 + Math.random() * 54;
-    el.style.width = size + 'px';
-    const f = {
-      el, size,
-      x: Math.random() * w, y: topLimit + Math.random() * Math.max(60, h - topLimit - 40),
-      vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 18,
-      rot: Math.random() * 360, vr: (Math.random() - 0.5) * 24, ph: Math.random() * 6.28, hover: false
-    };
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') f.hover = true; });
-    el.addEventListener('pointerleave', () => { f.hover = false; });
-    el.addEventListener('click', () => pickFloating(f));
-    field.appendChild(el); floats.push(f);
+    const y = rnd(0.03, 0.5), a = rnd(0, Math.PI * 2), sp = rnd(120, 900) * power, k = 3 + (Math.random() * 3 | 0), r = rnd(3, 11), pts = [];
+    for (let j = 0; j < k; j++) { const t = j / k * Math.PI * 2; pts.push([Math.cos(t) * r * rnd(0.6, 1), Math.sin(t) * r * rnd(0.6, 1)]); }
+    crumbs.push({ x: c[0] + (0.50 + 0.011 * Math.min(y / 0.5, 1)) * c[2] + rnd(-12, 12), y: c[1] + y * c[3],
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8, rot: rnd(0, 6), vr: rnd(-10, 10), pts, c: cols[i % cols.length] });
   }
 }
-async function pickFloating(f) {                            // ← [v0.7] 로그인 필요
-  if (drawing || !reveal.hidden) return;                    // 뽑는 중에는 다른 쿠키를 고를 수 없음
-  if (!(await ev.requireLogin({ action: 'draw' }))) return;  // 로그인 전이면 로그인 페이지로 — 돌아오면 이어서 뽑음
-  if (!canDraw()) return;
-  const r = f.el.getBoundingClientRect();
-  f.el.classList.add('taken');
-  openReveal(r, () => {                                    // 닫히면 새 쿠키로 다시 등장
-    f.x = Math.random() * window.innerWidth; f.y = topLimit + Math.random() * Math.max(60, window.innerHeight - topLimit - 40);
-    f.el.classList.remove('taken');
-  });
-}
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!calm.matches) {
-    const w = window.innerWidth, h = window.innerHeight, t = now / 1000;
-    for (const f of floats) {
-      if (!f.hover && reveal.hidden && $('shelf').hidden) {
-        f.x += f.vx * dt; f.y += (f.vy + Math.sin(t * 0.8 + f.ph) * 8) * dt; f.rot += f.vr * dt;
-        if (f.x < -f.size) f.x = w + f.size; if (f.x > w + f.size) f.x = -f.size;      // 화면 밖으로 나가면 반대편에서 등장
-        if (f.y < topLimit) { f.y = topLimit; f.vy = Math.abs(f.vy); }                 // ← [v0.2] 안내 글에 닿으면 아래로 튕김
-        if (f.y > h + f.size) f.y = topLimit;
-      }
-      const s = f.hover ? 1.18 : 1;
-      f.el.style.transform = 'translate3d(' + (f.x - f.size / 2).toFixed(1) + 'px,' + (f.y - f.size * 0.375).toFixed(1) + 'px,0) rotate(' + f.rot.toFixed(1) + 'deg) scale(' + s + ')';
-    }
-  } else {                                                  // 움직임 줄이기 설정: 제자리에 고정
-    for (const f of floats) f.el.style.transform = 'translate3d(' + (f.x - f.size / 2).toFixed(1) + 'px,' + (f.y - f.size * 0.375).toFixed(1) + 'px,0) rotate(' + f.rot.toFixed(1) + 'deg)';
+function stepCrumbs(dt) { const f = Math.exp(-3.4 * dt); for (const c of crumbs) { c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.vx *= f; c.vy *= f; c.vr *= f; } }
+function drawCrumbs() {
+  ctx.clearRect(0, 0, PW, PH);
+  for (const c of crumbs) for (const sh of [1, 0]) {         // 그림자 먼저, 그 위에 부스러기
+    ctx.save(); ctx.translate(c.x + sh * 3, c.y + sh * 4); ctx.rotate(c.rot); ctx.beginPath();
+    c.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = sh ? 'rgba(0,0,0,.35)' : c.c; ctx.fill(); ctx.restore();
   }
-  requestAnimationFrame(frame);
 }
 
 /* ------------------------------------------------------------
-   6) 뽑기 가능 여부, 쿠키가 깨지며 쪽지가 나오는 연출
+   6) 뽑기 가능 여부, 쿠키에 금이 가며 쪽지가 뜨는 연출
    ------------------------------------------------------------ */
 function canDraw() {                                         // ← [v0.7] 화면에서 먼저 걸러 줌 — 최종 판정은 서버
   if (!mineList) { if (mineFail) ev.toast('기록을 불러오지 못했어요. 새로고침해 주세요.'); return false; }   // 아직 내 기록을 받는 중
@@ -361,61 +412,63 @@ function canDraw() {                                         // ← [v0.7] 화�
   return true;
 }
 
-big.querySelector('.l').innerHTML = COOKIE_SVG;
-big.querySelector('.r').innerHTML = COOKIE_SVG;
-let timers = [], onClose = null;
+let paperOut = false;                                        // 쪽지가 떠 있는 동안 true
+async function pickCookie() {                                // ← [v0.8] 접시 위 쿠키를 누름 (이전: pickFloating — 떠다니는 쿠키 중 하나)
+  if (drawing || paperOut || !reveal.hidden || !$('shelf').hidden) return;
+  if (!(await ev.requireLogin({ action: 'draw' }))) return;  // 로그인 전이면 로그인 페이지로 — 돌아오면 이어서 뽑음
+  if (!canDraw()) return;
+  openCookie();
+}
+cookie.addEventListener('click', pickCookie);
 
-// ← [v0.7] 쿠키가 가운데로 날아와 흔들리는 동안 서버에서 문구를 받아 오고, 받은 뒤에 깨짐
-//   (이전: 이 브라우저에 섞어 둔 순서에서 다음 문구를 꺼내 바로 표시. 깨지는 시점 1.08초·버튼이 나오는 시점 +0.42초는 그대로 — 응답이 더 늦으면 그만큼 기다림)
-function openReveal(fromRect, closed) {
-  onClose = closed || null; drawing = true;
-  $('slipText').textContent = ''; $('slipNo').textContent = '';
-
-  big.className = 'ck big'; slip.classList.remove('out'); acts.classList.remove('out');
-  reveal.classList.remove('view'); $('againBtn').hidden = false; $('backBtn').hidden = true;
-  reveal.hidden = false;
-  // 고른 쿠키가 있던 자리에서 가운데로 날아옴
-  const to = big.getBoundingClientRect();
-  big.style.transition = 'none';
-  big.style.transform = 'translate(' + (fromRect.left + fromRect.width / 2 - to.left - to.width / 2).toFixed(1) + 'px,' +
-    (fromRect.top + fromRect.height / 2 - to.top - to.height / 2).toFixed(1) + 'px) scale(' + (fromRect.width / to.width).toFixed(3) + ')';
-  big.getBoundingClientRect();
-  big.style.transition = ''; big.style.transform = 'none';
-  reveal.classList.add('is-in');
-
-  const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림 없이 바로 결과
-  timers = [setTimeout(() => big.classList.add('shake'), 520 * q)];
-  const shown = new Promise((r) => setTimeout(r, 1080 * q));
+// ← [v0.8] 쿠키가 흔들리는 동안 서버에서 문구를 받아 오고, 받은 뒤에 금이 감 (최소 0.42초 흔들림 — 응답이 더 늦으면 받을 때까지 계속 흔들림)
+//   (이전 openReveal: 쿠키가 가운데로 날아와 1.08초 뒤 반으로 갈라짐)
+function openCookie() {
+  drawing = true; scene.classList.add('busy'); $('hudHint').style.visibility = 'hidden';
+  $('drawText').textContent = ''; $('drawNo').textContent = ''; acts.classList.remove('out');
+  const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림·흔들림 없이 바로 결과
+  let shake = null;
+  if (q) { shake = whole.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-2.4deg)' }, { transform: 'rotate(2.4deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1.2deg)' }, { transform: 'rotate(0)' }], { duration: 420, iterations: Infinity, easing: 'ease-in-out' }); anims.push(shake); }
+  const shown = new Promise((r) => setTimeout(r, 420 * q));
   Promise.all([ev.rpc('fortune_draw'), shown]).then(([d]) => {
-    drawing = false;
+    drawing = false; paperOut = true;
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
-    $('slipText').textContent = d.body;
-    $('slipNo').textContent = d.seq + '번째 문구 · 전체 ' + TOTAL + '개';
+    $('drawText').textContent = d.body;
+    $('drawNo').textContent = d.seq + '번째 문구 · 전체 ' + TOTAL + '개';
     $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
-    big.classList.remove('shake'); big.classList.add('cracked'); slip.classList.add('out');
-    timers.push(setTimeout(() => { acts.classList.add('out'); $('againBtn').focus({ preventScroll: true }); }, 420 * q));
+    if (shake) shake.cancel();
+    scene.classList.add('open');                             // 금 간 쿠키로 바뀌고 쪽지가 떠오름 (CSS)
+    if (q) {
+      anims.push(crackimg.animate([{ transform: 'scale(1.045)' }, { transform: 'scale(.99)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }));
+      anims.push(flash.animate([{ opacity: 0.6, transform: 'translate(-50%,-50%) scale(.35)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 380, easing: 'ease-out' }));
+      spawnCrumbs(76, 1.6);
+      let prev = performance.now(), t = 0;
+      (function loop(now) { const dt = Math.min((now - prev) / 1000, 0.033); prev = now; t += dt; stepCrumbs(dt); drawCrumbs(); if (t < 2.4) raf = requestAnimationFrame(loop); })(prev);
+    }
+    timers.push(setTimeout(() => { acts.classList.add('out'); $('againBtn').focus({ preventScroll: true }); }, 900 * q));
   }, (err) => {
-    drawing = false; closeReveal(true);                     // 뽑지 못함: 쿠키를 제자리로 돌려보내고 이유를 알림
+    resetCookie(true);                                       // 뽑지 못함: 쿠키를 그대로 두고 이유를 알림
     const c = err.code;
     if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'draw' }); return; }   // 로그인이 풀림
     if (c === 'FORTUNE_LIMIT') { mineP = null; loadMine(); showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.'); }
     else if (c === 'FORTUNE_EXHAUSTED') showNotice(TOTAL + '개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.');
-    else { mineP = null; loadMine(); showNotice('뽑지 못했어요', '연결이 잠시 끊겼어요. 남은 횟수를 확인한 뒤 다시 골라 주세요.'); }   // 서버에 기록됐을 수도 있으므로 기록을 다시 받음
+    else { mineP = null; loadMine(); showNotice('뽑지 못했어요', '연결이 잠시 끊겼어요. 남은 횟수를 확인한 뒤 다시 눌러 주세요.'); }   // 서버에 기록됐을 수도 있으므로 기록을 다시 받음
   });
 }
-function closeReveal(quiet) {                                // ← [v0.7] quiet: 뽑지 못하고 닫는 경우 — 상자에 들어갔다는 표시 없이
-  if (reveal.hidden) return;
-  timers.forEach(clearTimeout); timers = [];
-  reveal.classList.remove('is-in'); reveal.hidden = true;
-  if (document.activeElement) document.activeElement.blur();
-  const cb = onClose; onClose = null; if (cb) cb();
-  if (quiet !== true && !reveal.classList.contains('view')) {                 // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
-    const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');
-  }
+// ← [v0.8] 쪽지를 걷고 새 쿠키를 놓음. quiet: 뽑지 못했거나 접시를 바꾸는 경우 — 새 쿠키 등장·상자 들썩임 없이 (이전 closeReveal)
+function resetCookie(quiet) {
+  const had = paperOut;
+  cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; anims.forEach((a) => a.cancel()); anims = [];
+  crumbs = []; drawCrumbs();
+  drawing = false; paperOut = false;
+  scene.classList.remove('open', 'busy'); acts.classList.remove('out'); $('hudHint').style.visibility = '';
+  if (document.activeElement && acts.contains(document.activeElement)) document.activeElement.blur();
+  if (quiet === true || !had) return;
+  if (!calm.matches) anims.push(whole.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }));   // 새 쿠키가 내려앉음
+  const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');   // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
 }
-$('againBtn').addEventListener('click', () => closeReveal());   // ← [v0.7] 클릭 정보가 quiet 로 넘어가지 않게
-reveal.addEventListener('click', (e) => { if (e.target === reveal && acts.classList.contains('out')) closeReveal(); });
+$('againBtn').addEventListener('click', () => resetCookie());   // ← [v0.7] 클릭 정보가 quiet 로 넘어가지 않게
 
 function showNotice(title, body) {                           // ← [v0.7] "Wall 로 가기" 버튼 삭제 (추가 뽑기 규칙 폐기)
   $('noticeTitle').textContent = title; $('noticeBody').textContent = body;
@@ -423,15 +476,23 @@ function showNotice(title, body) {                           // ← [v0.7] "Wall
   $('noticeClose').focus({ preventScroll: true });
 }
 $('noticeClose').addEventListener('click', () => { $('notice').hidden = true; });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('notice').hidden = true; if (!reveal.hidden) { if (acts.classList.contains('out')) closeReveal(); } else closeShelf(); } });
+document.addEventListener('keydown', (e) => {                // ← [v0.8] Esc: 안내 → 다시 보는 쪽지 → 떠 있는 쪽지 → 상자 순으로 닫음
+  if (e.key !== 'Escape') return;
+  $('notice').hidden = true;
+  if (!reveal.hidden) closeView();
+  else if (paperOut) { if (acts.classList.contains('out')) resetCookie(); }
+  else closeShelf();
+});
 
 /* ------------------------------------------------------------
    7) 내 문구 상자 — 뽑은 문구는 뽑는 순간 자동으로 기록되고, 여기서 다시 펼쳐 봄   ← [v0.3]
    ------------------------------------------------------------ */
 const shelf = $('shelf');
 async function openShelf() {                                 // ← [v0.7] 로그인 필요, 내용은 서버 기록
+  if (drawing) return;                                       // ← [v0.8] 뽑는 중에는 열지 않음
   if (!(await ev.requireLogin({ action: 'shelf' }))) return;
   if (!mineList) { await loadMine(); if (!mineList) return; }
+  if (paperOut) resetCookie(true);                           // ← [v0.8] 떠 있던 쪽지는 걷고 상자를 엶
   const grid = $('shelfGrid'); grid.textContent = '';
   for (let i = mineList.length - 1; i >= 0; i--) {          // 최근에 뽑은 것부터
     const m = mineList[i];
@@ -453,17 +514,21 @@ function viewNote(m) {                                       // ← [v0.7] m: �
   closeShelf();
   $('slipText').textContent = m.body;
   $('slipNo').textContent = m.seq + '번째로 뽑은 문구 · 전체 ' + TOTAL + '개';
-  $('againBtn').hidden = true; $('backBtn').hidden = false;
-  reveal.classList.add('view'); reveal.hidden = false;
-  slip.classList.remove('out'); acts.classList.remove('out'); slip.getBoundingClientRect();
-  reveal.classList.add('is-in'); slip.classList.add('out'); acts.classList.add('out');
-  onClose = null;
+  reveal.hidden = false;
+  slip.classList.remove('out'); viewActs.classList.remove('out'); slip.getBoundingClientRect();
+  reveal.classList.add('is-in'); slip.classList.add('out'); viewActs.classList.add('out');
   $('backBtn').focus({ preventScroll: true });
 }
+function closeView() {                                       // ← [v0.8] 다시 보는 쪽지 닫기 (이전: closeReveal 이 뽑기 화면과 함께 처리)
+  if (reveal.hidden) return;
+  reveal.classList.remove('is-in'); reveal.hidden = true;
+  if (document.activeElement) document.activeElement.blur();
+}
+reveal.addEventListener('click', (e) => { if (e.target === reveal) closeView(); });
 $('jarBtn').addEventListener('click', () => openShelf());
 $('shelfClose').addEventListener('click', closeShelf);
 shelf.addEventListener('click', (e) => { if (e.target === shelf) closeShelf(); });
-$('backBtn').addEventListener('click', () => { closeReveal(); openShelf(); });
+$('backBtn').addEventListener('click', () => { closeView(); openShelf(); });
 
 /* ← [v0.7] 로그인 상태에 맞춰 규칙 숫자·내 기록을 준비하고, 로그인하러 가기 전에 하려던 동작을 이어서 실행 (이전: 프로토타입용 "+7회"·"초기화" 조작) */
 function sync() {
@@ -476,15 +541,15 @@ ev.ready.then(async () => {
   await ev.rulesReady; sync();
   const it = ev.takeIntent(); if (!it) return;
   await loadMine();
-  if (it.action === 'draw' && floats.length) pickFloating(floats[Math.floor(Math.random() * floats.length)]);   // 로그인 전에 고르려던 쿠키 대신 아무 쿠키나 하나
+  if (it.action === 'draw') pickCookie();                    // ← [v0.8] 로그인 전에 누르려던 쿠키를 이어서 엶 (이전: 떠다니는 쿠키 중 아무거나)
   else if (it.action === 'shelf') openShelf();
 });
 
 let resizeTimer = 0;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(spawnField, 200); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });   // ← [v0.8] (이전: 쿠키 다시 뿌리기)
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);   // ← [v0.8] 글꼴이 바뀌며 안내 글 높이가 달라지면 다시 맞춤
 
-spawnField(); renderHud();
-requestAnimationFrame(frame);
+setPlate(plate, false); renderHud();
 </script>
 </body>
 </html>
