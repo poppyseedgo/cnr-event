@@ -4,6 +4,10 @@
  cnr-event / saju.html — 2027 정미년 사주운세
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.3  일주 풀이 추가 — 내 일주가 무엇을 뜻하는지 (고지 요청 12/08)
+     · 일주 아래에 별칭(예: 경진 = 흰 용), 일간 · 일지 글자의 뜻, 두 기운을 묶은 한 줄, 일주가 무엇인지 안내를 표시
+     · 문구는 조합식: 일간 10종(상징 · 기질) + 일지 12종(동물 · 기질). 별칭의 색은 일간의 오행색(목 푸른 · 화 붉은 · 토 황금 · 금 흰 · 수 검은)
+     · (고침) v1.2 에서 재물 문구가 비어 보이던 것 — 관계를 빼며 붙인 주석이 같은 줄의 재물 대입까지 가렸음. 대입을 줄을 나눠 되살림
  - 2026-12-08  v1.2  결과 항목에서 '관계' 삭제 — 일 · 건강 · 재물만 남김 (고지 지시 12/08)
      · 관계 문구(일지 12종의 첫 문장)는 데이터에 남겨 둠 — 화면에 쓰지 않음. 유형 수(720)와 계산은 그대로
  - 2026-12-08  v1.1  생년월일 입력을 연 · 월 · 일 세 칸으로 (고지 요청 12/08 — 이전: 브라우저 기본 날짜 칸 하나)
@@ -94,6 +98,16 @@
   .pillar .han { display: flex; justify-content: center; gap: 14px; margin: 0; font-family: var(--serif); font-weight: 800; font-size: clamp(60px, 13vw, 84px); line-height: 1; color: #7a0d14; }
   .pillar .han i { font-style: normal; display: inline-block; }
   .pillar .kor { margin: 14px 0 0; font-family: var(--serif); font-size: 15px; color: var(--paper-sub); }
+  /* ← [v1.3] 일주 풀이 */
+  .mean { margin: 22px 4px 0; text-align: left; }
+  .mean .nick { margin: 0 0 14px; font-family: var(--serif); font-weight: 700; font-size: 17px; color: #7a0d14; text-align: center; }
+  .mean dl { margin: 0; padding: 4px 16px; border-radius: 4px; background: rgba(122, 13, 20, .06); }
+  .mean dl div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 11px 0; }
+  .mean dl div + div { border-top: 1px solid var(--line); }
+  .mean dt { font-family: var(--serif); font-weight: 700; font-size: 15px; color: #7a0d14; white-space: nowrap; }
+  .mean dd { margin: 0; font-size: 14px; line-height: 1.65; color: #2a2320; word-break: keep-all; }
+  .mean .msum { margin: 14px 0 0; font-size: 14px; line-height: 1.75; color: #2a2320; word-break: keep-all; }
+  .mean .mnote { margin: 8px 0 0; font-size: 12px; line-height: 1.7; color: var(--paper-sub); word-break: keep-all; }
   .total { margin: 26px 4px 22px; font-family: var(--serif); font-size: clamp(17px, 2.4vw, 20px); line-height: 1.75; text-align: center; word-break: keep-all; }
   .rows { margin: 0; padding: 0; list-style: none; }
   .rows li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 16px 4px; border-top: 1px solid var(--line); }
@@ -111,8 +125,8 @@
   /* 펼쳐지는 연출 */
   .reveal .paper { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
   .reveal .han i { animation: ink .6s ease both; } .reveal .han i + i { animation-delay: .22s; }
-  .reveal .kor, .reveal .total, .reveal .rows li, .reveal .luck, .reveal .foot { animation: up .45s ease both; }
-  .reveal .kor { animation-delay: .5s; } .reveal .total { animation-delay: .65s; }
+  .reveal .kor, .reveal .mean, .reveal .total, .reveal .rows li, .reveal .luck, .reveal .foot { animation: up .45s ease both; }
+  .reveal .kor { animation-delay: .5s; } .reveal .mean { animation-delay: .58s; } .reveal .total { animation-delay: .65s; }
   .reveal .rows li:nth-child(1) { animation-delay: .85s; } .reveal .rows li:nth-child(2) { animation-delay: 1s; } .reveal .rows li:nth-child(3) { animation-delay: 1.15s; } .reveal .luck { animation-delay: 1.3s; } .reveal .foot { animation-delay: 1.45s; }   /* ← [v1.2] 항목 3개에 맞춤 */
   @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.98); } }
   @keyframes ink { from { opacity: 0; transform: scale(1.25); filter: blur(8px); } }
@@ -129,6 +143,7 @@
     main { padding: 128px 16px 60px; }
     .paper { padding: 30px 22px 24px; }
     .rows li { grid-template-columns: 48px 1fr; }
+    .mean dl div { grid-template-columns: 52px 1fr; }
     .luck dd { font-size: 15px; gap: 6px; } .luck .chip { width: 18px; height: 18px; }
   }
 </style>
@@ -191,6 +206,15 @@
         <p class="cap">나의 일주</p>
         <p class="han" id="han" aria-hidden="true"></p>
         <p class="kor" id="kor"></p>
+        <div class="mean">   <!-- ← [v1.3] 일주 풀이 -->
+          <p class="nick" id="nick"></p>
+          <dl>
+            <div><dt id="mS"></dt><dd id="mSd"></dd></div>
+            <div><dt id="mB"></dt><dd id="mBd"></dd></div>
+          </dl>
+          <p class="msum" id="mSum"></p>
+          <p class="mnote">일주는 태어난 날의 간지로, 사주에서 ‘나 자신’을 뜻하는 자리예요. 날의 동물은 태어난 해의 띠와 다를 수 있어요.</p>
+        </div>
       </div>
       <p class="total" id="total"></p>
       <ul class="rows">
@@ -268,6 +292,13 @@ const MONEY = [
 '지출을 정리하면 여유가 생겨요. 비운 자리에 새로운 복이 들어옵니다.',
 '넉넉한 기운이 따르는 해예요. 좋은 인연이 좋은 기회를 데려옵니다.'];
 
+// ← [v1.3] 일주 풀이 — 일간 10종 [상징, 기질] · 일지 12종 [동물] [기질]. 별칭의 색은 일간의 오행색
+const S_MEAN = [['큰 나무', '곧게 뻗어 오르는 추진력'], ['꽃과 덩굴', '부드럽게 적응하며 끝내 자라나는 유연함'], ['태양', '주변을 환하게 비추는 열정'], ['촛불과 별빛', '한곳을 따뜻하게 밝히는 섬세함'], ['큰 산', '묵직하게 중심을 잡는 믿음직함'],
+  ['기름진 들판', '사람과 일을 길러 내는 포용력'], ['원석과 바위', '쉽게 흔들리지 않는 단단한 결단력'], ['보석', '빛나는 감각과 꼼꼼한 완성도'], ['바다와 큰 강', '넓게 품고 멀리 내다보는 지혜'], ['비와 이슬', '조용히 스며들어 살려 내는 총명함']];
+const S_COLOR = ['푸른', '푸른', '붉은', '붉은', '황금', '황금', '흰', '흰', '검은', '검은'];
+const B_ANIMAL = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+const B_MEAN = ['재빠른 판단과 재치', '묵묵히 해내는 끈기', '앞장서는 용기와 개척심', '다정함과 섬세한 감각', '큰 포부와 변화를 이끄는 힘', '깊은 통찰과 집중력', '넘치는 활력과 추진력', '온화함과 배려심', '뛰어난 재주와 순발력', '꼼꼼함과 성실함', '변치 않는 신의와 책임감', '너그러움과 넉넉한 복'];
+
 /* ------------------------------------------------------------
    3) 화면
    ------------------------------------------------------------ */
@@ -283,7 +314,13 @@ function fillResult() {
   $('han').innerHTML = '<i>' + SH[s] + '</i><i>' + BH[b] + '</i>';
   $('kor').textContent = SK[s] + BK[b] + '일주 · ' + ZN[z];
   $('total').textContent = STEM[s][0];
-  $('rWork').textContent = STEM[s][1]; $('rHealth').textContent = BR[b][1];   // ← [v1.2] 관계(BR[b][0])는 화면에서 뺌 $('rMoney').textContent = MONEY[z];
+  $('rWork').textContent = STEM[s][1]; $('rHealth').textContent = BR[b][1];   // ← [v1.2] 관계(BR[b][0])는 화면에서 뺌
+  $('rMoney').textContent = MONEY[z];                      // ← [v1.3] 줄을 나눔 (v1.2 에서 위 주석에 가려 빠졌던 대입)
+  // ← [v1.3] 일주 풀이
+  $('nick').textContent = '‘' + S_COLOR[s] + ' ' + B_ANIMAL[b] + '’의 날에 태어났어요';
+  $('mS').textContent = SH[s] + ' ' + SK[s]; $('mSd').textContent = S_MEAN[s][0] + ' — ' + S_MEAN[s][1];
+  $('mB').textContent = BH[b] + ' ' + BK[b]; $('mBd').textContent = B_ANIMAL[b] + ' — ' + B_MEAN[b];
+  $('mSum').textContent = SK[s] + BK[b] + '일주는 ' + S_MEAN[s][1] + ', 그리고 ' + B_MEAN[b] + '. 이 두 기운을 함께 타고났어요.';
   const L = LUCK[Math.floor(s / 2)];                       // 일간 2개씩 같은 오행
   $('lColorChip').style.background = L[1]; $('lColor').textContent = L[0]; $('lNum').textContent = L[2]; $('lItem').textContent = ITEM[b];
 }
