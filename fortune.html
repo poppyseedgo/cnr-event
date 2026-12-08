@@ -17,7 +17,7 @@
      · 내 문구 상자 버튼: 나눔명조 400, 개수 14px (이전: Pretendard 600, 개수 12px). 상자 안 문구 카드도 나눔명조
      · 글꼴 묶음에 나눔명조 추가 (전 페이지 같은 주소)
      · 문구 상자: 카드 아래 "n번째로 뽑은 문구" 줄 삭제, 목록 위에 "문구를 지우면 지운 만큼 다시 뽑을 수 있어요" 안내 추가
-     · 뽑기를 다 쓴 화면 추가: 쿠키 없는 빈 접시(assets/fortune/oval-empty.webp — Figma 47:1002 의 빈 접시에서 안쪽 면만 가져와 원본 접시 사진에 위치·색을 맞춰 합성. 접시 테두리·천은 원본 그대로라 바뀔 때 어긋나지 않음)에 부스러기만 남고, 접시 위에 작은 종이가 놓이고 그 위에 "n번을 모두 뽑았어요 / 문구를 지우면 다시 뽑을 수 있어요" 안내가 적힘(제목 아래 안내 줄은 그동안 숨김 — 자리는 그대로라 접시 크기가 변하지 않음) + "내 문구 상자 열기" 버튼
+     · 뽑기를 다 쓴 화면 추가: 쿠키 없는 빈 접시(assets/fortune/oval-empty.webp — Figma 47:1002 의 빈 접시에서 안쪽 면만 가져와 원본 접시 사진에 위치·색을 맞춰 합성. 접시 테두리·천은 원본 그대로라 바뀔 때 어긋나지 않음)에 부스러기만 남고, 접시 위에 작은 종이가 놓이고 그 위에 "n번을 모두 뽑았어요 / 문구를 지우면 다시 뽑을 수 있어요" 안내가 적힘(제목 아래 안내 줄은 그동안 숨김 — 자리는 그대로라 접시 크기가 변하지 않음) + 종이 안에 "내 문구 상자 열기" 버튼
        판정은 doneNow() 한 곳 — 로그인했고 기록을 받았고 남은 뽑기가 0. 쪽지가 떠 있거나 상자에서 다시 펼쳐 보는 동안에는 쿠키가 보여야 하므로 적용하지 않음
      · [프로토타입 전용] 주소 끝에 ?proto=done / ?proto=shelf 를 붙이면 로그인 없이 가짜 문구 7개로 화면을 볼 수 있음 — 확정되면 이 부분(맨 아래 9번)은 삭제
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
@@ -162,9 +162,10 @@
     background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #111; box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 24px 36px rgba(0, 0, 0, 0.4); }   /* ← [v1.6] 빈 접시 위에 놓인 작은 종이 — 쪽지(.fslip)와 같은 종이·글자색, 크기만 작게 */
   .donemsg b { display: block; margin-bottom: 6px; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.5; }
   .donemsg span { display: block; font-family: var(--serif); font-size: 13px; line-height: 1.6; color: #5b4a3c; }
-  .scene.done .donemsg { opacity: 1; }
+  .donemsg { visibility: hidden; }
+  .donemsg .btn { height: 36px; margin-top: 12px; padding: 0 16px; background: #770000; color: #fff; font-size: 13px; }   /* ← [v1.6] 종이 안의 "내 문구 상자 열기" */
+  .scene.done .donemsg { opacity: 1; visibility: visible; pointer-events: auto; }
   .stage.fin .hud p { visibility: hidden; }   /* ← [v1.6] 다 뽑았을 때는 접시 위 안내가 대신함 (자리는 남겨 접시가 움직이지 않게) */
-  .stage > .acts.fin { opacity: 1; pointer-events: auto; }   /* ← [v1.6] 다 뽑았을 때의 버튼 묶음 — 늘 보임 */
   .scene.open .crackimg { opacity: 1; }
   .scene.open .whole { opacity: 0; }
   .cookie { position: absolute; border: 0; padding: 0; background: none; border-radius: 40% 40% 30% 30%; }
@@ -280,7 +281,7 @@
     </div>
     <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
     <div class="flash" id="flash"></div>
-    <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
+    <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
     <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
   </div>
   <div class="acts" id="acts">   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->
@@ -289,9 +290,6 @@
     <button class="btn" id="againBtn" type="button"></button>
     <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
     <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
-  </div>
-  <div class="acts fin" id="doneActs" hidden>   <!-- ← [v1.6] 뽑기를 다 썼을 때 -->
-    <button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button>
   </div>
 </main>
 
@@ -390,7 +388,7 @@ function doneNow() { return loggedIn() && !!mineList && !mineFail && drawsLeft()
 let doneShown = false;
 function syncDone() {
   const d = doneNow(); if (d === doneShown) return; doneShown = d;
-  scene.classList.toggle('done', d); $('doneActs').hidden = !d;
+  scene.classList.toggle('done', d);
   stage.classList.toggle('fin', d);                          // 제목 아래 안내 줄은 숨기고 접시 위 안내를 보임
   $('doneTitle').textContent = MAX_DRAWS + '번을 모두 뽑았어요';
   if (d) crumbs = restCrumbs(); else if (!paperOut) crumbs = [];
