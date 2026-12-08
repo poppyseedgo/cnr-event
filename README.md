@@ -19,5 +19,5 @@
   - 로그인 없이: `wall_list`, `event_rules` / 로그인 뒤: `me`, `directory`, `wall_post`, `fortune_draw`, `fortune_mine`, `admin_hide_note`(숨김 권한자만)
   - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005`
 - **로그인:** Supabase Auth 의 Azure 제공자 (Entra 앱 "CNR ON Directory Sync"). 로그인한 계정을 직원 명단과 대조해 명단에 있는 사람만 동작할 수 있다.
-- **알림 메일:** Edge Function `send-wall-mail` (Microsoft Graph, cnr-on 과 같은 방식). 매분 대기 메일을 확인해 보낸다. `event_private.mail_enabled` 가 `true` 일 때만 발송.
+- **알림 메일:** Edge Function `send-wall-mail` (Resend, 보내는 주소 `space@cnrres.com` — SPACE 와 같은 방식). 매분 대기 메일을 확인해 보낸다. 시크릿 `RESEND_API_KEY` 가 필요하고, `event_private.mail_enabled` 가 `true` 일 때만 발송.
 - 접속 주소·공개 키는 `assets/event-core.js` 한 곳에만 있다.
