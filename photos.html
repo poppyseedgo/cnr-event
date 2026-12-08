@@ -11,6 +11,7 @@
      · 크게 보기: 사진 전체가 잘리지 않고 보임 (덮는 층 없음), 바탕은 중립 검정
      · 흐르는 사진: 사진이 적은 구분에서도 줄이 끊기지 않게 화면 폭만큼 되풀이
      · 사진을 불러오는 동안 카드 자리에 반짝이는 띠(스켈레톤)
+     · 아치 휠 큰 제목: 글자를 줄이고 위쪽 가운데 한 줄로 (고지 지시 — 이전: 위·아래 두 줄, 최대 132px)
  - 2026-12-08  v0.7  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가. 화면·동작 코드는 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
@@ -110,8 +111,8 @@
   /* ← [v0.2] 아치 휠: 카드가 큰 원의 윗부분을 따라 늘어섬 */
   .wheel { position: relative; isolation: isolate;   /* ← [v0.4] 카드 겹침 순서가 휠 밖(크게 보기·헤더)과 섞이지 않게 */ width: 100vw; margin: 0 0 0 calc(50% - 50vw); height: clamp(480px, 82vh, 900px); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
   .wheel.dragging { cursor: grabbing; }
-  .wheel .big { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 8.4vw, 132px); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; pointer-events: none; }
-  .wheel .big.t1 { top: 4%; } .wheel .big.t2 { bottom: 5%; }
+  .wheel .big { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 46px); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; pointer-events: none; }   /* ← [v0.8] 큰 제목 글자 줄임 (이전: clamp(40px, 8.4vw, 132px)) */
+  .wheel .big.t1 { top: 3%; }   /* ← [v0.8] 제목은 휠 위쪽 가운데 한 줄 (이전: 위·아래 두 줄로 나뉘어 카드 뒤에 깔림) */
   .wcard { position: absolute; top: 0; left: 0; border: 0; padding: 0; border-radius: 32px; overflow: hidden; color: #1c1c1a; text-align: center; background: #eceae5; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);   /* ← [v0.8] 흰 배경에 맞춰 그림자 옅게, 글자 가운데 */ transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), box-shadow 0.3s; will-change: transform; }
   .wcard .cap { bottom: 22px; } .wcard .cap b { font-size: 17px; }   /* ← [v0.8] 휠 카드는 조금 크게 (글자 틀은 위 공통 .cap) */
   .wcard:focus-visible { translate: 0 -18px; }
@@ -281,7 +282,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 let stopWheel = null;
 function drawWheel() {
   const el = document.createElement('div'); el.className = 'wheel';
-  ['2026년, 우리가', '함께한 순간'].forEach((t, i) => { const b = document.createElement('p'); b.className = 'big t' + (i + 1); b.setAttribute('aria-hidden', 'true'); b.textContent = t; el.appendChild(b); });
+  ['2026년, 우리가 함께한 순간'].forEach((t, i) => {   /* ← [v0.8] 한 줄로 합쳐 위쪽 가운데에 */ const b = document.createElement('p'); b.className = 'big t' + (i + 1); b.setAttribute('aria-hidden', 'true'); b.textContent = t; el.appendChild(b); });
   let list = []; shown().forEach(g => g.photos.forEach(p => list.push(p)));
   list = list.filter((_, i) => i % 3 === 0).concat(list.filter((_, i) => i % 3 === 1), list.filter((_, i) => i % 3 === 2));   // 같은 팀 사진이 몰리지 않게 섞음
   const cards = [];
