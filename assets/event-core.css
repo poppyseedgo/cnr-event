@@ -3,6 +3,11 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.8  헤더 위 흐르는 띠 배너(.ev-gift) 추가 — Figma 'C&R Event · 메뉴별 화면 디자인' 78:203 (고지 지시 12/08 — 처음 32:224, 같은 날 디자인 변경본 78:203 으로) · event-core.js v1.6 과 한 쌍
+     · 띠: 화면 맨 위 고정, 높이 49px(Figma 틀 높이 — 위아래 5 + 큰 글자 줄), 바탕 #b20000, 글자 흰색 · 줄높이 기본, 문구 사이 40px
+     · 글꼴: 한글 문구 Pretendard 400 · 17px / "SECRET GIFT" Instrument Serif 400 · 30px (둘 다 이미 받는 글꼴 — 글꼴 묶음 주소는 그대로)
+     · 흐름: 오른쪽으로 30px/초(채팅 미리보기에서 고른 값), 마우스를 올리면 멈춤. 움직임 줄이기 설정이면 멈춘 채 보임
+     · 띠 높이는 --gift-h 한 곳 — 헤더(.top)와 각 페이지의 위쪽 여백이 이 값만큼 내려감
  - 2026-12-08  v1.7  사주운세 잠금 안내 창 배경을 밤하늘로 — 뒤 페이지를 완전히 덮음 (고지 지시 12/08 A안 · 이전: rgba(40, 0, 3, 0.72) 반투명 막)
      · 바탕 #05040d + 아래쪽 청록 · 보라 번짐 (사주 페이지와 같은 값), 그 위에 별 캔버스(.ev-gate-sky), 그 위에 안내 카드
      · 안내 카드도 밤하늘 톤으로 (고지 지시 12/08): 카드 #fffdf6 → #12102a + 옅은 흰 테두리, 글자 흰색 · 보조 글자 #d9d3ee, 자물쇠 #7a0d14 → #c9a8ff
@@ -41,7 +46,18 @@
 */
 
 /* ← [v1.1] 헤더 — 전 페이지 공통 (이전: 각 페이지의 <style> 에 복사돼 있던 규칙) */
-.top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 73px; padding: 16px 28px; font-size: 14px; pointer-events: none; }   /* ← [v1.4] 이름(왼쪽) · 주 메뉴(정중앙, 따로 띄움) · 보조 메뉴 + 계정(오른쪽) */
+/* ← [v1.8] 헤더 위 흐르는 띠 배너 (Figma 78:203). 높이는 --gift-h 한 곳 */
+:root { --gift-h: 49px; }
+.ev-gift { position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--gift-h); overflow: hidden; background: #b20000; color: #fff; line-height: normal; white-space: nowrap; }
+.ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; animation: ev-gift-flow var(--gift-dur, 0s) linear var(--gift-delay, 0s) infinite; }   /* 한 묶음 폭(--gift-unit)만큼 오른쪽으로 가면 제자리 — 이음매 없음 */
+.ev-gift-track span { flex: none; padding-right: 40px; font-weight: 400; }
+.ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 17px; }
+.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 30px; }
+@keyframes ev-gift-flow { from { transform: translate3d(calc(-1 * var(--gift-unit, 0px)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@media (hover: hover) { .ev-gift:hover .ev-gift-track { animation-play-state: paused; } }
+html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 때 띠는 화면과 따로 찍어 제자리에 둠 (헤더와 같은 방식) */
+
+.top { position: fixed; inset: var(--gift-h) 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 73px; padding: 16px 28px; font-size: 14px; pointer-events: none; }   /* ← [v1.4] 이름(왼쪽) · 주 메뉴(정중앙, 따로 띄움) · 보조 메뉴 + 계정(오른쪽) */   /* ← [v1.8] 띠 배너 높이만큼 아래로 (이전: 맨 위 0) */
 .top::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }   /* ← [v1.5] 헤더 뒤 전체 흐림 — 아래로 갈수록 풀림 */
 .top b { margin-right: auto; font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-weight: 400; font-size: 16px; white-space: nowrap; color: #fff; }   /* ← [v1.4] Instrument Serif 400 · 16px (v1.3: Pretendard 700) */   /* ← [v1.1] 헤더의 빈 곳은 뒤 화면이 눌리게 */
@@ -146,6 +162,7 @@
   .acct-menu { top: calc(100% + 6px); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ev-gift-track { animation: none; }   /* ← [v1.8] */
   .sk::after { animation: none; }
   .ev-toast { transition: none; }
 }

@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.8  헤더 위 흐르는 띠 배너 — 제목 묶음(.hud)을 띠 높이(--gift-h)만큼 아래로. 접시 자리는 제목 아래 기준이라 자동으로 맞춰짐
  - 2026-12-08  v1.7  사진과 바깥 배경의 밝기 차이로 생기던 얼룩(접시 왼쪽 어두운 띠·오른쪽 밝은 띠)을 없앰. 화면 구성·동작·좌표는 그대로
      · 원인: 사진 속 천에는 조명(왼쪽 어둡고 오른쪽 밝음)이 들어 있는데 바깥 천 무늬는 밝기가 평평해서, 가장자리를 흐려 붙여도 만나는 자리에 띠가 남음
      · 사진 2장(oval·oval-empty)의 천 부분만, 가장자리로 갈수록 바깥 무늬의 평균 밝기로 모이게 보정 (같은 보정값을 두 장에 똑같이 적용). 접시·쿠키는 원본 그대로
@@ -145,7 +146,7 @@
     background: radial-gradient(ellipse 62% 75% at 50% 50%, rgba(26, 4, 2, 0) 0%, rgba(26, 4, 2, 0.02) 25%, rgba(26, 4, 2, 0.085) 50%, rgba(26, 4, 2, 0.19) 75%, rgba(26, 4, 2, 0.34) 100%); }   /* ← [v1.7] 화면 전체에 한 번만 입히는 조명 — 가운데 밝고 모서리 살짝 어둡게. 사진·바깥 무늬 위, 안내 글·버튼 아래 */
 
   /* 안내 글과 남은 횟수 */
-  .hud { position: absolute; left: 0; right: 0; top: 65px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
+  .hud { position: absolute; left: 0; right: 0; top: calc(65px + var(--gift-h)); z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
   .hud h1 { margin: 0 0 10px; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: capitalize; }   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
@@ -242,7 +243,7 @@
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
-    .hud { top: 98px; }   /* ← [v1.6] */
+    .hud { top: calc(98px + var(--gift-h)); }   /* ← [v1.6] */   /* ← [띠 배너] 띠 높이만큼 아래로 */
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
     .fslip { padding: 16px 20px; }   /* ← [v1.6] */
     .stage > .acts { gap: 8px; }   /* ← [v1.6] */
