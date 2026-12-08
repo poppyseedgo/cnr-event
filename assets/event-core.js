@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.4  약속된 오류 코드에 사주운세 3종 추가 — SAJU_LOCKED(격려 글 없음) · SAJU_ALREADY(이미 정함) · INVALID_BIRTH(생년월일 범위 밖). saju.html v1.0 · 마이그레이션 event_saju_0011 과 한 쌍. 다른 동작은 그대로
  - 2026-12-08  v1.3  헤더 내비 개편 (event-core.css v1.1 과 한 쌍)
      · 사주운세 메뉴 잠금: 격려 한마디를 한 번이라도 남긴 사람만 열림 — 판정은 서버가 알려 준 내 정보(me.wall_written) 한 곳 (sajuUnlocked). saju.html 도 같은 함수를 씀
        잠겨 있을 때 메뉴를 누르면 이동하지 않고 안내 창을 띄움 ("격려 한마디 남기러 가기" / 로그인 전에는 "이미 남겼어요 · 로그인하고 열기")
@@ -39,7 +40,7 @@
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
   var SAJU_HINT_KEY = 'cnr-event:saju-open';                       // ← [v1.3] 지난 확인에서 사주운세가 열려 있었는지 (자물쇠를 먼저 그리는 용도로만 씀)
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
-  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM'];   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
+  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM', 'SAJU_LOCKED', 'SAJU_ALREADY', 'INVALID_BIRTH'];   // ← [v1.4] 사주운세 3종 추가   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
   var RULES_DEFAULT = { wall_max_per_author: null, wall_max_per_recipient: null, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // ← [v1.1] Wall 글 수 제한 7·3 → null(제한 없음)   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
 
   // 로그인 창에서 돌아올 때 붙는 오류 (라이브러리가 주소를 정리하기 전에 먼저 읽어 둠)
