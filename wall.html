@@ -4,6 +4,13 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.21  들어오거나 새로고침할 때 메모가 잠깐 제자리에 보였다 사라진 뒤 진입 연출이 시작되던 것(깜빡임) 수정 (고지 지시 12/08)
+     · 원인: 서버에서 받은 글은 받는 즉시 제자리에 보이게 붙였는데, 진입 연출(메모를 위로 숨겼다 떨어뜨림)은 그 뒤 "다음 묶음 확인 + 로그인·규칙 확인"까지 끝나야 시작함
+             → 그 사이(통신 한두 번, 실측 약 0.5초) 메모가 완성된 모양으로 보였다가 한꺼번에 사라지고 다시 떨어짐. 같은 동안 메모가 붙은 빈자리는 먼저 꺼져 구멍처럼 보였음
+             (v0.15 서버 연결 때부터 있던 순서 문제 — v0.18 에서 메모 색이 진해지며 눈에 띄게 됨. 실측: v0.17 과 현재 판 모두 같은 구간에서 재현)
+     · 수정: 글을 받는 동안에는 메모를 보이지 않게 두고(.world.loading), 빈자리도 그대로 켜 둠 → 진입 연출을 시작(또는 건너뛰기로 결정)하는 바로 그 순간에 표시를 뗌
+             연출 없이 보여 주는 경우(받는 중에 조작을 시작함 · 움직임 줄이기 · 로그인 뒤 메모로 바로 이동)에도 그 순간에 한 번에 나타남
+     · 진입 연출의 순서·시간·모양, 모양 바꾸기, 작성 뒤 연출은 그대로
  - 2026-12-08  v0.20  팀 전체 글의 "팀"을 실제 조직도 기준으로 (고지 지시 12/08, 채팅 미리보기 B안 확인 뒤 반영 — 서버: event_org_units_0008)
      · 팀 목록: 조직도의 모든 단계(Division·실·팀·파트)가 조직도 순서로 나옴. 줄마다 이름 아래에 상위 조직 경로("운영총괄본부 › 프로젝트본부 › CO Division")를 보여 줌
        상위 단위를 고르면 그 아래 단위 사람까지 모두 받음(인원·메일 수는 서버 값). 본부·전사는 서버가 목록에서 빼고 저장도 거절
@@ -226,6 +233,10 @@
        브라우저의 최소 글자 크기 설정에도 걸리지 않음 (크롬에서 단계에 따라 말줄임 위치가 한 글자씩 달라지는 것을 실측) */
   .note .in { position: absolute; left: 0; top: 0; width: 150px; height: 150px; padding: 14px 13px 10px; display: flex; flex-direction: column; gap: 4px; zoom: var(--lod-inv, 1); transform: scale(var(--lod-s, 1)); transform-origin: 0 0; }
   .note .from, .note .msg { opacity: 0; transition: opacity 0.3s; }
+  /* ← [v0.21] 글을 받는 동안(.loading): 붙여 둔 메모는 보이지 않게, 메모가 붙은 빈자리는 아직 켜 둠 — 진입 연출이 시작되는 순간 start 가 표시를 뗌
+     (이전: 받는 즉시 제자리에 보였다가, 조금 뒤 연출이 시작되며 한꺼번에 사라지고 다시 떨어짐 = 깜빡임) */
+  .world.loading .note { opacity: 0; }
+  .world.loading .slot[hidden] { display: block !important; }
   .world.near .note .from, .world.near .note .msg { opacity: 1; }   /* 전체 보기에서 조금이라도 확대하면 글자가 나타남  ← [v0.19] 기준 변경 (.near 를 붙이는 곳: apply) */
   .note .from { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note .msg { font-size: 17px; font-weight: 500; line-height: 1.32; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }   /* ← [v0.19] 필기체 25px · 2줄 → Pretendard(본문 글꼴 그대로) 17px · 최대 4줄 */
@@ -385,7 +396,7 @@
 </header>
 
 <div class="view" id="view" aria-label="격려 메시지 트리. 끌어서 이동하고 스크롤로 확대·축소합니다.">
-  <div class="world" id="world"></div>
+  <div class="world loading" id="world"></div>
 </div>
 
 <div class="hud">
@@ -1149,7 +1160,7 @@ function ripple(from) {
 const GLINT = { every: 140, share: 0.02, max: 60, ms: 1100 };
 let glintOn = 0;
 setInterval(() => {
-  if (document.hidden || calm.matches || introOn || posting || !notes.length || world.classList.contains('morph')) return;
+  if (document.hidden || calm.matches || introOn || posting || !notes.length || world.classList.contains('morph') || world.classList.contains('loading')) return;   // ← [v0.21] 글을 받는 동안(메모가 숨겨진 동안)에도 쉼
   for (let i = Math.max(1, Math.ceil(notes.length * GLINT.share)); i > 0 && glintOn < GLINT.max; i--) {
     const el = notes[Math.floor(Math.random() * notes.length)].el;
     if (el.classList.contains('glint') || el.classList.contains('twinkle') || el.classList.contains('fresh')) continue;
@@ -1224,6 +1235,7 @@ renderWriteUi();                                            // 받기 전: 기�
   const it = ev.takeIntent();                               // 로그인하러 가기 전에 하려던 동작
   if (it && (it.action === 'tome' || it.action === 'mine')) touched = true;   // 메모로 바로 이동할 것이므로 진입 연출은 건너뜀
   introWhenReady();
+  world.classList.remove('loading');                        // ← [v0.21] 이제부터 메모를 보임 — 바로 위에서 진입 연출이 메모를 숨겨 두었거나(떨어뜨릴 준비) 연출 없이 보여 주기로 정한 뒤이므로, 중간 모습이 비치지 않음
   if (!it) return;
   if (it.action === 'write') openWrite({ to: it.to, team: it.team, text: it.text });   // ← [v0.17] 팀에게 쓰던 글이면 team
   else if (it.action === 'tome') showToMe();
