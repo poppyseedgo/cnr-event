@@ -4,6 +4,11 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.9  사진 카드(4·5·11월) 아래쪽을 검정 그라데이션 → 연핑크 그라데이션으로 변경. 동작 코드는 그대로
+     · 핑크는 아래쪽에만: 카드는 위 38%, 확대 화면은 위 45%까지 핑크 없음(투명) → 아래로 갈수록 진해짐. 사진 위쪽은 덮지 않음
+     · 핑크 위에 놓이는 제목·요약 글자는 어두운 색(#1c1c1a)으로. 월 표기(흰 글자)와 위쪽의 옅은 어두운 막은 유지
+     · 좁은 화면(휴대폰)의 확대 카드는 제목 26px → 20px, 좌우·아래 여백 축소 — 제목이 핑크 영역 안에 들어오게
+     · 로고 카드(6·7월)·임시 카드(12월)는 변경 없음
  - 2026-12-08  v2.8  카카오톡 채널 홍보 카드 삭제 → 그 자리에 연핑크 임시 카드(12월, 샘플 문구). 나머지 카드·동작은 그대로
      · 임시 카드 색을 고를 수 있게 temp 값 추가 (0 = 연핑크, 1 = 화이트. 없으면 이전처럼 순서대로 번갈아)
  - 2026-12-08  v2.7  월 카드에 실제 소식 반영 — 브랜드실 이미지(261123) 6장. 링·영상·확대 동작은 그대로
@@ -251,9 +256,9 @@
   }
   .zoom .mo[hidden], .zoom p[hidden] { display: none; }      /* ← [v2.7] 월·요약이 없으면 자리째 숨김 */
   .card.is-open { visibility: hidden; }                     /* 확대 중인 카드는 링에서 잠시 숨김 */
-  .card::after {                                            /* 제목이 읽히도록 아래쪽을 어둡게 */
-    content: ""; position: absolute; inset: 40% 0 0 0;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.62) 100%);
+  .card::after {                                            /* 제목이 읽히도록 아래쪽을 덮음 — ← [v2.9] 검정 → 연핑크, 위 38% 는 투명 */
+    content: ""; position: absolute; inset: 38% 0 0 0;      /* ← [v2.9] 40% → 38% */
+    background: linear-gradient(180deg, rgba(240, 169, 186, 0) 0%, rgba(246, 196, 208, 0.86) 52%, rgba(240, 169, 186, 0.97) 100%);   /* ← [v2.9] */
   }
   .card .mo { position: absolute; left: 22px; top: 20px; z-index: 1; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.9; }
   .card .tt {
@@ -261,6 +266,7 @@
     font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.32; text-align: center;   /* ← [v2.7] 실제 제목 길이에 맞춰 16 → 15 */
     word-break: keep-all; overflow: hidden;                   /* ← [v2.7] 낱말 중간에서 끊지 않음 */
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;   /* ← [v2.7] 3줄까지만, 넘치면 … */
+    color: #1c1c1a;                                           /* ← [v2.9] 연핑크 위에서 읽히게 어두운 글자 */
   }
 
   /* 확대 보기: 선택한 카드가 화면 가운데로 커짐 — ← [v0.5] 크기 키움, 카드와 같은 모양 */
@@ -280,11 +286,11 @@
     transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .zoom::after {
-    content: ""; position: absolute; inset: 30% 0 0 0;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.78) 70%);
+    content: ""; position: absolute; inset: 45% 0 0 0;      /* ← [v2.9] 30% → 45% (위 45% 는 사진 그대로) */
+    background: linear-gradient(180deg, rgba(240, 169, 186, 0) 0%, rgba(246, 196, 208, 0.86) 55%, rgba(240, 169, 186, 0.97) 100%);   /* ← [v2.9] 검정 → 연핑크 */
   }
   .zoom .mo { position: absolute; left: 40px; top: 36px; z-index: 1; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
-  .zoom .txt { position: absolute; left: 36px; right: 36px; bottom: 44px; z-index: 1; text-align: center; max-height: 60%; overflow: auto; }
+  .zoom .txt { position: absolute; left: 36px; right: 36px; bottom: 44px; z-index: 1; text-align: center; max-height: 60%; overflow: auto; color: #1c1c1a; }   /* ← [v2.9] 어두운 글자 */
   .zoom h2 { word-break: keep-all; margin: 0 0 16px; font-family: var(--serif); font-size: clamp(26px, 4.2vh, 40px); font-weight: 500; line-height: 1.25; }   /* ← [v2.7] word-break: keep-all 추가 */
   .zoom h2:last-child, .zoom h2:has(+ p[hidden]) { margin-bottom: 0; }   /* ← [v2.7] 요약이 없으면 제목 아래 여백 없음 */
   .zoom p { margin: 0; font-size: clamp(15px, 2vh, 18px); line-height: 1.7; opacity: 0.92; white-space: pre-line; }
@@ -296,6 +302,9 @@
 
   /* 좁은 화면: 헤더 두 줄. 영상·링 크기와 위치는 스크립트가 계산 */
   @media (max-width: 760px) {
+    /* ← [v2.9] 좁은 화면의 확대 카드: 제목이 핑크 영역 안에 들어오게 글자·여백을 줄임 (이전 26px 는 4줄이 되어 사진 위로 올라감) */
+    .zoom h2 { font-size: 20px; }
+    .zoom .txt { left: 20px; right: 20px; bottom: 26px; }
     .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
     .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .menu::-webkit-scrollbar { display: none; }
