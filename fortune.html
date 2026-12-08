@@ -445,11 +445,17 @@ function spawnCrumbs(n, power) {
 function stepCrumbs(dt) { const f = Math.exp(-3.4 * dt); for (const c of crumbs) { c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.vx *= f; c.vy *= f; c.vr *= f; } }
 function restCrumbs() {                                      // ← [v1.6] 빈 접시에 남은 부스러기 — 늘 같은 자리 (정해진 씨앗의 난수)
   let s = 20261208; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const c = PLATES[plate].ck, cols = ['#f3c06a', '#e8a747', '#f8d695', '#cf8a2e', '#dd9a3b'], out = [];
-  for (let i = 0; i < 54; i++) {
-    const a = r() * Math.PI * 2, d = Math.pow(r(), 1.4), k = 3 + (r() * 3 | 0), rad = 2.5 + r() * (i < 9 ? 12 : 6), pts = [];   // 가운데에 몰리고, 큰 조각은 몇 개만
+  const P = PLATES[plate], c = P.ck, cols = ['#f3c06a', '#e8a747', '#f8d695', '#cf8a2e', '#dd9a3b'], out = [];
+  const cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2;          // 쿠키가 있던 자리 한가운데 = 종이 한가운데
+  const fx0 = P.plate[0] + P.plate[2] / 2, fy0 = P.plate[1] + P.plate[3] / 2, frx = P.plate[2] * 0.29, fry = P.plate[3] * 0.275;   // 접시 안쪽 평평한 면(타원)
+  for (let i = 0; i < 66; i++) {
+    const up = i % 2 ? -1 : 1;                               // 종이 위쪽·아래쪽에 번갈아
+    const y = cy + up * c[3] * (0.40 + Math.pow(r(), 1.5) * 0.66);   // 종이 가장자리 바로 밖에서 시작해 멀어질수록 드물게
+    const half = frx * Math.sqrt(Math.max(0, 1 - Math.pow((y - fy0) / fry, 2))) * 0.86;   // 그 높이에서 평평한 면의 반폭 — 접시 턱에 올라가지 않게
+    const x = fx0 + (r() * 2 - 1) * Math.min(half, c[2] * 0.62);
+    const k = 3 + (r() * 3 | 0), rad = 2.5 + r() * (i < 12 ? 11 : 6), pts = [];   // 큰 조각은 몇 개만
     for (let j = 0; j < k; j++) { const t = j / k * Math.PI * 2; pts.push([Math.cos(t) * rad * (0.6 + r() * 0.4), Math.sin(t) * rad * (0.6 + r() * 0.4)]); }
-    out.push({ x: c[0] + c[2] / 2 + Math.cos(a) * d * c[2] * 0.6, y: c[1] + c[3] * 0.55 + Math.sin(a) * d * c[3] * 0.85, vx: 0, vy: 0, rot: r() * 6, vr: 0, pts, c: cols[i % cols.length] });
+    if (half > 20) out.push({ x, y, vx: 0, vy: 0, rot: r() * 6, vr: 0, pts, c: cols[i % cols.length] });
   }
   return out;
 }
