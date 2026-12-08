@@ -4,6 +4,12 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.9  사진 바깥 배경을 천 결이 있는 무늬로 (이전: 단색이라 사진과의 경계가 눈에 띔)
+     · 사진 속 붉은 천의 결만 가져와 반복 무늬가 보이지 않게 새로 짠 무늬(assets/fortune/*-cloth.webp)를 화면 전체에 깔고, 사진과 같은 배율로 맞춤
+     · 사진 가장자리가 흐려지는 폭을 넓힘 (좌우 12% → 16%, 위아래 8% → 9%)
+     · 제목 "포춘 쿠키" → "Fortune Cookie", 영문 스크립트 서체(Petit Formal Script — 이미 전 페이지 글꼴 묶음에 들어 있음). 메뉴 이름은 그대로
+     · 쪽지의 행운 문구를 명조체(Noto Serif KR 500)로 (이전: Pretendard 600)
+     · 쿠키 표면의 실 같은 잔무늬(AI 생성 티)를 걷어 내고 구운 과자처럼 매끈한 결로 보정 — 사진 6장 교체 (접시·그림자·쿠키 모양은 그대로)
  - 2026-12-08  v0.8  실사 포춘 쿠키로 교체 — 접시 위 쿠키 한 개를 눌러 뽑음 (로그인·서버 뽑기·횟수·내 문구 상자 동작은 그대로)
      · 화면: 떠다니는 그림 쿠키 여러 개 → 붉은 천 위 은색 접시의 실사 쿠키 한 개 (Figma 'C&R Event · 메뉴별 화면 디자인' node 47:1004 이미지)
      · 연출(채팅 프로토타입 D안 확정분): 누르면 쿠키가 흔들리는 동안 서버에서 문구를 받아 오고 → 금 간 쿠키 사진으로 바뀌며 부스러기가 튀고 → 쪽지가 쿠키 위 가운데로 수평으로 떠오름
@@ -94,20 +100,20 @@
   .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
   .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }
 
-  .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f; }   /* ← [v0.8] 사진 바깥은 사진 가장자리 천 색으로 채움 (접시별로 JS 가 지정) */
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
 
   /* 안내 글과 남은 횟수 */
   .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
-  .hud h1 { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 4.4vw, 44px); }
+  .hud h1 { margin: 0 0 10px; font-family: "Petit Formal Script", var(--serif); font-weight: 400; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; }   /* ← [v0.9] 제목을 영문 스크립트 서체로 (이전: Noto Serif KR 500, 28~44px) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 600; font-size: 14px; }
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
   .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
   .pic { position: absolute; inset: 0;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-            mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-    -webkit-mask-composite: source-in; mask-composite: intersect; }   /* 사진 가장자리를 흐려 바깥 배경과 이어지게 */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }   /* 사진 가장자리를 흐려 바깥 배경과 이어지게 ← [v0.9] 흐려지는 폭을 넓힘 (좌우 12% → 16%, 위아래 8% → 9%) */
   .pic img, .pic canvas, .pic .whole { position: absolute; display: block; user-select: none; -webkit-user-select: none; pointer-events: none; }
   .pic .photo, .pic canvas { inset: 0; width: 100%; height: 100%; }
   .pic .crackimg { opacity: 0; transition: opacity 0.1s linear; }            /* 금 간 쿠키 — 열리는 순간 온전한 쿠키 위에 겹쳐 나타남 */
@@ -128,7 +134,7 @@
   .fslip::before, .fslip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; }
   .fslip::before { left: 0; background: linear-gradient(90deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
   .fslip::after { right: 0; background: linear-gradient(270deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip p { margin: 0 0 8px; font-weight: 600; font-size: clamp(16px, 2.1vw, 20px); line-height: 1.55; word-break: keep-all; }
+  .fslip p { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(16px, 2.1vw, 21px); line-height: 1.6; word-break: keep-all; }   /* ← [v0.9] 행운 문구를 명조체로 (이전: Pretendard 600) */
   .fslip span { font-size: 12px; color: #b98a55; letter-spacing: 0.06em; }
   .scene.open .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
   @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
@@ -218,7 +224,7 @@
 
 <main class="stage" id="stage">
   <div class="hud">
-    <h1>포춘 쿠키</h1>
+    <h1 lang="en">Fortune Cookie</h1>   <!-- ← [v0.9] (이전: 포춘 쿠키) -->
     <p id="hudHint">접시 위 쿠키를 눌러 보세요</p>   <!-- ← [v0.8] (이전: 마음이 가는 쿠키 하나를 골라 보세요) -->
     <span class="left" id="hudLeft"></span>
   </div>
@@ -310,13 +316,13 @@ function loadMine() {                                       // 내 문구를 서
 
 /* ------------------------------------------------------------
    3) 접시 사진 — 사진·좌표의 정본. 좌표는 사진(1600×2010) 기준 [x, y, 폭, 높이]   ← [v0.8] (이전: 그림 쿠키 SVG)
-      ck: 쿠키 자리 · kr: 금 간 쿠키 사진 자리 · plate: 접시 [왼쪽, 위, 폭, 높이] (화면에 맞출 때 기준) · edge: 사진 가장자리 천 색(사진 바깥을 채움)
+      ck: 쿠키 자리 · kr: 금 간 쿠키 사진 자리 · plate: 접시 [왼쪽, 위, 폭, 높이] (화면에 맞출 때 기준) · edge: 사진 가장자리 천 색 · cloth: 사진 속 천의 결을 이어 붙인 무늬(사진 바깥을 채움), clothW: 그 무늬의 폭(사진 좌표)   ← [v0.9]
    ------------------------------------------------------------ */
 const PW = 1600, PH = 2010, A = 'assets/fortune/';
 const PLATES = {
-  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f',
+  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
            ck: [525, 749, 538, 456], kr: [511, 735, 566, 484], plate: [225, 194, 1147, 1696] },
-  round: { photo: A + 'round.webp', cookie: A + 'round-cookie.webp', crack: A + 'round-crack.webp', edge: '#7b261d',
+  round: { photo: A + 'round.webp', cookie: A + 'round-cookie.webp', crack: A + 'round-crack.webp', edge: '#7b261d', cloth: A + 'round-cloth.webp', clothW: 1024,
            ck: [522, 748, 536, 457], kr: [508, 734, 564, 485], plate: [120, 299, 1349, 1409] }
 };
 const PLATE_KEY = 'cnr-event.fortune.plate';
@@ -359,6 +365,7 @@ function layout() {
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
+  stage.style.backgroundSize = (p.clothW * w / PW).toFixed(1) + 'px auto';   // ← [v0.9] 바깥 천 무늬를 사진과 같은 배율로
   const d = Math.min(window.devicePixelRatio || 1, 2);
   fx.width = Math.round(w * d); fx.height = Math.round(h * d);
   ctx.setTransform(fx.width / PW, 0, 0, fx.height / PH, 0, 0);       // 캔버스 좌표 = 사진 좌표
@@ -368,7 +375,7 @@ function setPlate(name, save) {
   if (drawing) return;                                       // 뽑는 중에는 바꾸지 않음
   if (paperOut) resetCookie(true);
   plate = name; const p = PLATES[name];
-  stage.style.backgroundColor = p.edge;
+  stage.style.backgroundColor = p.edge; stage.style.backgroundImage = 'url(' + p.cloth + ')';   // ← [v0.9] 천 무늬
   $('photo').src = p.photo; crackimg.src = p.crack; whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
