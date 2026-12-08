@@ -4,6 +4,8 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.23  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김(현재 메뉴 글자색은 --menu-on 으로 배경색을 따라감). 글꼴 묶음에 나눔명조 추가
+     · 글을 남긴 직후 사주운세 메뉴의 자물쇠가 바로 풀리게 함 (ev.syncMenu)
  - 2026-12-08  v0.22  진입 연출에서 멈추는 확대 배율을 키움 0.46 → 0.70 (고지 지시 12/08)
      · 원인: 배율은 v0.7 부터 0.46 그대로였는데, v0.19 에서 메모 글씨가 필기체 25px → Pretendard 17px 로 바뀌어 화면에 보이는 글씨가 약 11.5px → 약 7.8px 로 작아짐
      · 수정: INTRO.k 0.46 → 0.70 — 화면 글씨 약 12px(초기와 같은 수준), 메모 한 장 약 105px
@@ -165,13 +167,15 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap] 도착 전환만 받음 (나가는 방향 없음) -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.15] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.15] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.15] 로그인 상태·서버 함수 호출 -->
 <style>
+  /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
+  .menu { --menu-on: var(--bg); }   /* ← [v0.23] 현재 메뉴 글자색이 배경색을 따라감 (헤더 스타일 본체는 assets/event-core.css) */
   /* ← [v0.18] 배경색 세 개를 "색"으로 등록 — 모양을 바꿀 때 배경이 0.35초에 걸쳐 바뀜 (등록을 모르는 브라우저는 바로 바뀜) */
   @property --bg { syntax: "<color>"; inherits: true; initial-value: #001915; }
   @property --bg-center { syntax: "<color>"; inherits: true; initial-value: #003242; }
@@ -195,14 +199,6 @@
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .paper :focus-visible, .card :focus-visible { outline-color: #0a5c5c; }   /* ← [v0.11] 남색 #1c3a8a → 청록 */
 
-  /* 헤더 — 다른 페이지와 같은 구성 */
-  .top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 28px; font-size: 14px; pointer-events: none; }
-  .top > * { pointer-events: auto; }
-  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
-  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-  .menu a[aria-current="page"] { color: var(--bg); background: #fff; }   /* ← [v0.10] 글자색이 배경색을 따라감 */
 
   /* 트리: 화면 전체가 끌고 확대할 수 있는 공간, 트리는 한 장의 층 */
   .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
@@ -369,11 +365,7 @@
   .gift b { display: block; font-size: 16px; margin-bottom: 2px; }
 
   @media (max-width: 760px) {
-    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
-    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .menu::-webkit-scrollbar { display: none; }
-    .menu a { padding: 8px 12px; font-size: 13px; }
-    .hud { left: 16px; top: 100px; }
+    .hud { left: 16px; top: 70px; }   /* ← [v0.23] 헤더가 한 줄이 되어 위로 (이전: 100px) */
     .dock { bottom: 12px; padding: 0 12px; flex-wrap: wrap; }
     .chips, .zoom { min-width: 0; }
     .mid { order: 3; width: 100%; }
@@ -390,14 +382,18 @@
 </head>
 <body>
 
-<header class="top">
-  <b>C&amp;R EVENT</b>
-  <nav class="menu" aria-label="메뉴">
-    <a href="index.html">CEO 송년사</a>
-    <a href="fortune.html">포춘 쿠키</a>
-    <a href="wall.html" aria-current="page">격려 한마디 &amp; Wall</a>
-    <a href="photos.html">팀·동호회 사진</a>
-  </nav>
+<header class="top">   <!-- ← [헤더 개편] "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 2). 모양은 assets/event-core.css -->
+  <div class="menus">
+    <nav class="menu" aria-label="메뉴">
+      <a href="index.html">CEO 송년사</a>
+      <a href="fortune.html">포춘 쿠키</a>
+      <a href="wall.html" aria-current="page">격려 한마디 &amp; Wall</a>
+    </nav>
+    <nav class="menu" aria-label="메뉴 더 보기">
+      <a href="saju.html" data-saju data-locked><i class="lock" aria-hidden="true"></i>2027 정미년 사주운세</a>
+      <a href="photos.html">팀·동호회 사진</a>
+    </nav>
+  </div>
 </header>
 
 <div class="view" id="view" aria-label="격려 메시지 트리. 끌어서 이동하고 스크롤로 확대·축소합니다.">
@@ -1068,11 +1064,11 @@ $('writeForm').addEventListener('submit', async (e) => {
   try {
     if (toTeam) {                                             // ← [v0.17] 팀 전체 글: 메모 1장 + 팀원(본인 제외) 모두에게 메일 — 서버가 판정·저장
       const r = await ev.rpc('wall_post_team', { p_team: toTeam.team, p_body: text });
-      myWritten = r.wall_written; toTeam.written = true; if (ev.state.me) ev.state.me.wall_written = r.wall_written;
+      myWritten = r.wall_written; toTeam.written = true; if (ev.state.me) ev.state.me.wall_written = r.wall_written; ev.syncMenu();   // ← [v0.23] 사주운세 메뉴 자물쇠 풀기
       post({ id: r.id, seq: r.seq, body: text, from: meId(), to: null, toTeam: r.team, toLabel: r.team_label, toMembers: r.members, mailed: r.mailed });
     } else {
     const r = await ev.rpc('wall_post', { p_recipient: toId, p_body: text });
-    myWritten = r.wall_written; to.received = r.recipient_received; if (ev.state.me) ev.state.me.wall_written = r.wall_written;
+    myWritten = r.wall_written; to.received = r.recipient_received; if (ev.state.me) ev.state.me.wall_written = r.wall_written; ev.syncMenu();   // ← [v0.23] 사주운세 메뉴 자물쇠 풀기
     post({ id: r.id, seq: r.seq, body: text, from: meId(), to: toId });
     }
   } catch (err) {

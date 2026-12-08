@@ -3,29 +3,60 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.1  헤더 내비 개편 (Figma 'C&R Event · 메뉴별 화면 디자인' 55:763 기준) — event-core.js v1.3 과 한 쌍
+     · 헤더 스타일을 이 파일 한 곳으로 모음 (이전: 페이지 5곳에 같은 규칙이 복사돼 있었음). 페이지별로 다른 값은 --menu-on(현재 메뉴 글자색)만 각 페이지가 지정
+     · "C&R EVENT" 글자 삭제, 메뉴 알약 2개: 왼쪽(CEO 송년사·포춘 쿠키·격려 한마디 & Wall) / 오른쪽(사주운세·팀·동호회 사진)
+     · 메뉴 글자: 안 눌린 메뉴 #d4d4d4 · 굵기 400, 현재 메뉴 굵기 500 (이전: #c9c9c5 · 500)
+     · 사주운세 메뉴의 자물쇠(assets/icons/lock.svg — Figma 아이콘 그대로, 글자색을 따라감). 잠겨 있을 때만 보임
+     · 사주운세 잠금 안내 창(.ev-gate) 추가
+     · 계정 자리: 이름 알약 → 사진만 있는 동그라미 (가운데 제목과 겹치지 않게. 이름·부서·로그아웃은 눌렀을 때 뜨는 메뉴에 그대로)
+     · 휴대폰: 메뉴 5개를 한 줄에 두고 옆으로 밀어 봄, 계정 자리는 그 줄 오른쪽 끝 (이전: 이름 줄 + 메뉴 줄 두 줄)
  - 2026-12-08  v1.0  최초 작성 (event-core.js v1.0 과 한 쌍)
      · 헤더: 메뉴 오른쪽에 계정 자리(.acct)가 붙음 — 메뉴는 오른쪽으로 밀어 둠. 휴대폰에서는 첫 줄 오른쪽 끝에 작게
      · 스켈레톤(.sk): 불러오는 동안 자리만 잡아 두는 반짝이는 띠. 움직임 줄이기 설정이면 반짝임 없이 자리만
 ============================================================
 */
 
-/* 헤더 — 메뉴와 계정 자리를 오른쪽에 나란히 */
-.top .menu { margin-left: auto; }
+/* ← [v1.1] 헤더 — 전 페이지 공통 (이전: 각 페이지의 <style> 에 복사돼 있던 규칙) */
+.top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 16px 28px; font-size: 14px; pointer-events: none; }   /* ← [v1.1] 헤더의 빈 곳은 뒤 화면이 눌리게 */
+.top > * { pointer-events: auto; }
+.menus { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }   /* ← [v1.1] 알약 2개를 양 끝으로 */
+.menus > * { pointer-events: auto; }
+.menu { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.menu a { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #d4d4d4; text-decoration: none; font-weight: 400; }   /* ← [v1.1] #c9c9c5·500 → #d4d4d4·400 */
+.menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.menu a[aria-current="page"] { color: var(--menu-on, #7a0d14); background: #fff; font-weight: 500; }   /* ← [v1.1] 글자색은 페이지가 --menu-on 으로 바꿀 수 있음 */
+.menu .lock { display: none; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(icons/lock.svg) center / 11px 13px no-repeat; mask: url(icons/lock.svg) center / 11px 13px no-repeat; }   /* ← [v1.1] Figma 자물쇠(11×13)를 16px 칸 가운데에, 색은 글자색 */
+.menu a[data-locked] .lock { display: block; }   /* ← [v1.1] 잠겨 있을 때만 */
 .acct { position: relative; flex: none; display: flex; align-items: center; min-height: 40px; font-size: 14px; }
 .acct button { font-family: inherit; cursor: pointer; }
 .acct-login { height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.28); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .acct-login:hover { background: rgba(0, 0, 0, 0.45); }
-.acct-chip { display: flex; align-items: center; gap: 8px; height: 40px; max-width: 190px; padding: 4px 14px 4px 4px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.28); color: #fff6ee; font-size: 14px; font-weight: 500; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.acct-chip { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 4px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.28); color: #fff6ee; font-size: 14px; font-weight: 500; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .acct-chip:hover { background: rgba(0, 0, 0, 0.45); }
 .acct-av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f7c1c1; color: #501313; font-size: 12px; font-weight: 600; }
 .acct-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.acct-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-name { display: none; }   /* ← [v1.1] 이름은 알약에서 빼고 눌렀을 때 뜨는 메뉴에만 (버튼 이름은 aria-label 이 읽어 줌) */
 .acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: 190px; padding: 12px 14px 6px; border-radius: 12px; background: #fff; color: #1c1c1a; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); text-align: left; }
 .acct-menu b { display: block; font-size: 14px; font-weight: 600; }
 .acct-menu span { display: block; min-height: 18px; margin-bottom: 8px; font-size: 13px; color: #5f5e5a; }
 .acct-out { display: flex; align-items: center; gap: 6px; width: 100%; height: 40px; padding: 0; border: 0; border-top: 1px solid #e4e2d9; background: none; color: #1c1c1a; font-size: 14px; }
 .acct-out:hover { color: #770000; }
-.acct-skel { width: 84px; height: 36px; border-radius: 999px; }
+.acct-skel { width: 40px; height: 40px; border-radius: 999px; }   /* ← [v1.1] 동그라미 자리와 같은 크기 */
+
+/* ← [v1.1] 사주운세 잠금 안내 창 */
+.ev-gate { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(40, 0, 3, 0.72); }
+.ev-gate[hidden] { display: none; }
+.ev-gate-card { width: min(420px, 100%); padding: 28px 26px 22px; border-radius: 20px; background: #fffdf6; color: #2a1b12; text-align: center; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; }
+.ev-gate-card .lock { display: block; width: 28px; height: 28px; margin: 0 auto 10px; background: #7a0d14; -webkit-mask: url(icons/lock.svg) center / 22px 26px no-repeat; mask: url(icons/lock.svg) center / 22px 26px no-repeat; }
+.ev-gate-card h2 { margin: 0 0 8px; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; font-weight: 400; font-size: 21px; line-height: 1.45; word-break: keep-all; }
+.ev-gate-card p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #5b4a3c; word-break: keep-all; }
+.ev-gate-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ev-gate-acts > * { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.ev-gate-x { background: #efe7da; color: #5b4a3c; }
+.ev-gate-go { background: #770000; color: #fff; }
+.ev-gate-login { display: block; margin: 12px auto 0; padding: 8px 6px; border: 0; background: none; color: #8a7a68; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ev-gate :focus-visible { outline: 3px solid #770000; outline-offset: 3px; }
 
 /* 사람 사진 — 페이지의 동그란 이름표(.av) 안에 사진이 들어갈 때 */
 .av.has-img { overflow: hidden; padding: 0; }
@@ -41,14 +72,23 @@
 .ev-toast { position: fixed; left: 50%; bottom: 96px; z-index: 90; max-width: min(88vw, 420px); padding: 12px 18px; border-radius: 14px; background: rgba(20, 20, 18, 0.92); color: #fff; font-size: 14px; line-height: 1.5; text-align: center; opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
 .ev-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+@media (max-width: 900px) {
+  .menu a { padding: 8px 10px; }   /* ← [v1.1] 좁은 창에서 알약 2개와 계정 자리가 한 줄에 들어가게 */
+}
 @media (max-width: 760px) {
-  /* 휴대폰: 헤더가 두 줄(이름 / 메뉴)이므로 계정 자리는 첫 줄 오른쪽 끝에 작게 */
-  .top .menu { margin-left: -16px; }
-  .acct { position: absolute; right: 16px; top: 5px; min-height: 30px; }
-  .acct-login { height: 30px; padding: 0 12px; font-size: 12px; }
-  .acct-chip { height: 30px; max-width: 150px; gap: 6px; padding: 3px 10px 3px 3px; font-size: 12px; }
-  .acct-av { width: 24px; height: 24px; font-size: 10px; }
-  .acct-skel { width: 64px; height: 30px; }
+  /* ← [v1.1] 휴대폰: 메뉴 5개를 한 줄에(옆으로 밀기), 계정 자리는 그 줄 오른쪽 끝 (이전: 이름 줄 + 메뉴 줄, 계정 자리는 첫 줄에 따로 띄움) */
+  .top { gap: 4px; padding: 10px 12px 0 0; }
+  .menus { justify-content: flex-start; gap: 0; padding: 0 16px 0 8px; overflow-x: auto; scrollbar-width: none; pointer-events: auto;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }   /* 오른쪽 끝이 흐려져 더 있다는 것을 알림 */
+  .menus::-webkit-scrollbar { display: none; }
+  .menu { gap: 0; padding: 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .menu a { padding: 8px 12px; font-size: 13px; }
+  .menu .lock { width: 14px; height: 14px; -webkit-mask-size: 10px 12px; mask-size: 10px 12px; }
+  .acct { min-height: 34px; }
+  .acct-login { height: 32px; padding: 0 12px; font-size: 12px; }
+  .acct-chip { width: 34px; height: 34px; padding: 3px; }
+  .acct-av { width: 28px; height: 28px; font-size: 10px; }
+  .acct-skel { width: 34px; height: 34px; }
   .acct-menu { top: calc(100% + 6px); }
 }
 @media (prefers-reduced-motion: reduce) {

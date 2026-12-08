@@ -4,6 +4,15 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.6  화면 배치·글꼴을 Figma 'C&R Event · 메뉴별 화면 디자인' 55:763(포춘 쿠키 v1.4 · 기본) 기준으로 맞춤. 뽑기·저장·공유·문구 상자 동작은 그대로
+     · 헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김
+     · 제목·안내·남은 횟수: 넓은 화면(1280px 이상)에서는 헤더와 같은 줄(위에서 17px). 그보다 좁으면 메뉴와 겹치므로 전처럼 헤더 아래. 남은 횟수 글자 굵기 600 → 400
+     · 쪽지: 나눔명조 400 · 16px · #111 · 여백 22/26px (이전: Noto Serif KR 500 · 16~21px · 붉은 갈색), 양 끝 음영 삭제, 위치는 쿠키 아래쪽 절반에 걸치게 (이전: 쿠키 정중앙)
+     · 쪽지 아래 "n번째 문구" 줄 삭제 — 문구만 표시
+     · 저장하기·공유하기·한 번 더 뽑기: 쿠키 바로 아래 → 화면 맨 아래 가운데(아래에서 27px), 14px · 굵기 400. 휴대폰·좁은 창에서는 문구 상자 버튼 위
+     · 접시: 안내 글 아래 ~ 화면 끝 → 안내 글 아래 ~ 하단 버튼 위 (버튼 자리를 재서 맞춤)
+     · 내 문구 상자 버튼: 나눔명조 400, 개수 14px (이전: Pretendard 600, 개수 12px). 상자 안 문구 카드도 나눔명조
+     · 글꼴 묶음에 나눔명조 추가 (전 페이지 같은 주소)
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
      · 이미지 속 쿠키: 금 간 쿠키 → 온전한 쿠키 (방금 뽑았을 때도, 상자에서 다시 펼쳤을 때도 같은 이미지)
      · 쪽지 위치: 쿠키 아래쪽에 살짝 걸치게 (이전 v1.4: 쿠키 아래로 완전히 내림)
@@ -93,18 +102,19 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.7] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.7] 로그인 상태·서버 함수 호출 -->
 <style>
+  /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root {
     --bg: #770000;            /* index.html 과 같은 배경색 */
     --ink: #fff;
     --ink-sub: #f3c9cc;
-    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+    --serif: "Nanum Myeongjo", "Noto Serif KR", serif;   /* ← [v1.6] 나눔명조를 먼저 (이전: Noto Serif KR 먼저) */
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -116,17 +126,6 @@
   [hidden] { display: none !important; }                    /* ← [v0.2] hidden 속성이 다른 display 지정에 덮이지 않게 */
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-  /* 헤더 — index.html 과 동일 (공통 틀은 마지막 단계에서 한 파일로 합칠 예정) */
-  .top {
-    position: fixed; inset: 0 0 auto 0; z-index: 20;
-    display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    padding: 16px 28px; font-size: 14px;
-  }
-  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
-  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-  .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }
 
   .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
 
@@ -134,7 +133,8 @@
   .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
   .hud h1 { margin: 0 0 10px; font-family: "Petit Formal Script", var(--serif); font-weight: 400; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; }   /* ← [v0.9] 제목을 영문 스크립트 서체로 (이전: Noto Serif KR 500, 28~44px) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
-  .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 600; font-size: 14px; }
+  .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
+  @media (min-width: 1280px) { .hud { top: 17px; } }   /* ← [v1.6] 넓은 화면: 제목이 헤더와 같은 줄 (양쪽 메뉴 알약 사이) */
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
   .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
@@ -154,27 +154,24 @@
 
   /* ← [v0.8] 쪽지 — 쿠키 위 가운데, 수평 */
   .fslip {
-    position: absolute; left: 50%; width: min(86vw, 500px); padding: 20px 26px 16px; text-align: center; pointer-events: none;
-    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #8a1d12;
+    position: absolute; left: 50%; width: min(86vw, 500px); padding: 22px 26px; text-align: center; pointer-events: none;   /* ← [v1.6] 여백 20/26/16 → 22/26 */
+    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #111;   /* ← [v1.6] 글자색 #8a1d12 → #111 */
     box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 34px 50px rgba(0, 0, 0, 0.45);
     opacity: 0; transform: translate(-50%, -30%) scale(0.15);
   }
-  .fslip::before, .fslip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; }
-  .fslip::before { left: 0; background: linear-gradient(90deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip::after { right: 0; background: linear-gradient(270deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip p { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(16px, 2.1vw, 21px); line-height: 1.6; word-break: keep-all; }   /* ← [v0.9] 행운 문구를 명조체로 (이전: Pretendard 600) */
-  .fslip span { font-size: 12px; color: #b98a55; letter-spacing: 0.06em; }
+  /* ← [v1.6] 쪽지 양 끝 음영(::before · ::after)과 "n번째 문구" 줄(span) 삭제 */
+  .fslip p { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.6; word-break: keep-all; }   /* ← [v1.6] 나눔명조 400 · 16px 고정 (이전: Noto Serif KR 500 · 16~21px) */
   .scene.open .fslip, .scene.view .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
   @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
   @keyframes slipBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -54%); } }
 
   .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
   .acts.out { opacity: 1; }
-  .scene > .acts { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v0.8] 뽑은 뒤의 버튼은 쿠키 바로 아래 */
-  .scene > .acts.out { pointer-events: auto; }
-  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+  .stage > .acts { position: absolute; left: 50%; bottom: 27px; z-index: 6; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v1.6] 뽑은 뒤의 버튼은 화면 맨 아래 가운데 (이전: 쿠키 바로 아래 — .scene 안) */
+  .stage > .acts.out { pointer-events: auto; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 14px; font-weight: 400; text-decoration: none; display: inline-flex; align-items: center; }   /* ← [v1.6] 15px·600 → 14px·400 */
   .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
-  .scene .btn.ghost { background: rgba(24, 8, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }   /* ← [v1.3] 사진 위에서도 읽히게 */
+  .stage .btn.ghost { background: rgba(24, 8, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }   /* ← [v1.3] 사진 위에서도 읽히게 */
   .btn:disabled { opacity: 0.55; cursor: default; }   /* ← [v1.3] */
 
   /* ← [v1.3] 문구 상자에서 다시 펼쳐 보는 어두운 화면(.reveal·.slip) 삭제 — 쿠키 위 쪽지(.fslip)를 같이 씀 */
@@ -189,12 +186,12 @@
   .notice .btn.ghost { background: #efe7da; color: #5b4a3c; }
 
   /* ← [v0.3] 내 문구 상자: 왼쪽 아래 상자 버튼 + 열었을 때의 쪽지 목록 */
-  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-size: 14px; font-weight: 600; text-align: left; }
+  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-family: var(--serif); font-size: 14px; font-weight: 400; text-align: left; }   /* ← [v1.6] 나눔명조 400 (이전: Pretendard 600) */
   .jar .ico { position: relative; width: 44px; height: 38px; flex: none; }
   .jar .ico i { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #1c6b43; border-radius: 4px 4px 7px 7px; }
   .jar .ico i::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #e2b65a; }
   .jar .ico b { position: absolute; left: 7px; right: 7px; top: 2px; height: 16px; background: #fffdf6; border-radius: 2px; transform: rotate(-6deg); }
-  .jar small { display: block; font-size: 12px; font-weight: 500; color: #f3c9cc; }
+  .jar small { display: block; font-size: 14px; font-weight: 400; color: #f3c9cc; }   /* ← [v1.6] 12px·500 → 14px·400 */
   .jar.bump { animation: jarBump 0.5s ease; }
   @keyframes jarBump { 0%,100% { transform: none; } 30% { transform: translateY(-8px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
   .shelf { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 0, 3, 0.72); }
@@ -216,29 +213,32 @@
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
-    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
-    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .menu::-webkit-scrollbar { display: none; }
-    .menu a { padding: 8px 12px; font-size: 13px; }
-    .hud { top: 104px; }
+    .hud { top: 60px; }   /* ← [v1.6] 헤더가 한 줄이 되어 위로 (이전: 104px) */
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
-    .fslip { padding: 16px 20px 13px; }   /* ← [v0.8] */
+    .fslip { padding: 16px 20px; }   /* ← [v1.6] */
+    .stage > .acts { gap: 8px; }   /* ← [v1.6] */
+    .stage > .acts .btn { height: 40px; padding: 0 14px; font-size: 13px; }   /* ← [v1.6] 세 버튼이 한 줄에 들어가게 */
     .shelf .sheet { max-height: 88vh; }
     .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
   }
+  @media (max-width: 860px) { .stage > .acts { bottom: 84px; } }   /* ← [v1.6] 좁은 창·휴대폰: 왼쪽 아래 문구 상자 버튼과 겹치지 않게 그 위로 */
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <b>C&amp;R EVENT</b>
-  <nav class="menu" aria-label="메뉴">
-    <a href="index.html">CEO 송년사</a>
-    <a href="fortune.html" aria-current="page">포춘 쿠키</a>
-    <a href="wall.html">격려 한마디 &amp; Wall</a>
-    <a href="photos.html">팀·동호회 사진</a>
-  </nav>
+<header class="top">   <!-- ← [헤더 개편] "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 2). 모양은 assets/event-core.css -->
+  <div class="menus">
+    <nav class="menu" aria-label="메뉴">
+      <a href="index.html">CEO 송년사</a>
+      <a href="fortune.html" aria-current="page">포춘 쿠키</a>
+      <a href="wall.html">격려 한마디 &amp; Wall</a>
+    </nav>
+    <nav class="menu" aria-label="메뉴 더 보기">
+      <a href="saju.html" data-saju data-locked><i class="lock" aria-hidden="true"></i>2027 정미년 사주운세</a>
+      <a href="photos.html">팀·동호회 사진</a>
+    </nav>
+  </div>
 </header>
 
 <main class="stage" id="stage">
@@ -258,14 +258,14 @@
     </div>
     <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
     <div class="flash" id="flash"></div>
-    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p><span id="drawNo"></span></div>
-    <div class="acts" id="acts">
-      <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
-      <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
-      <button class="btn" id="againBtn" type="button"></button>
-      <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
-      <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
-    </div>
+    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
+  </div>
+  <div class="acts" id="acts">   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->
+    <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
+    <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
+    <button class="btn" id="againBtn" type="button"></button>
+    <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
+    <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
   </div>
 </main>
 
@@ -367,7 +367,7 @@ function place(el, r) {                                      // 사진 좌표 �
 }
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 12, bottom = vh - 16;
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 8, bottom = acts.getBoundingClientRect().top - 19;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16)
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
   const wMax = vw * 0.94 / pf;                                       // 접시 폭이 화면 폭의 94%를 넘지 않게
@@ -386,8 +386,9 @@ function setPlate() {                                        // ← [v1.0] 사�
   $('photo').src = p.photo; crackimg.src = p.crack; whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
-  fslip.style.top = cy; flash.style.top = cy;
-  acts.style.top = ((p.ck[1] + p.ck[3]) / PH * 100 + 3.5) + '%';
+  flash.style.top = cy;
+  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.76) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 76% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
+  // ← [v1.6] 버튼 위치 지정 삭제 — 화면 맨 아래 고정 (CSS)
   layout();
 }
 
@@ -438,7 +439,7 @@ cookie.addEventListener('click', pickCookie);
 //   (이전 openReveal: 쿠키가 가운데로 날아와 1.08초 뒤 반으로 갈라짐)
 function openCookie() {
   drawing = true; scene.classList.add('busy'); $('hudHint').style.visibility = 'hidden';
-  $('drawText').textContent = ''; $('drawNo').textContent = ''; acts.classList.remove('out');
+  $('drawText').textContent = ''; acts.classList.remove('out');   // ← [v1.6] "n번째 문구" 줄 삭제
   const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림·흔들림 없이 바로 결과
   let shake = null;
   if (q) { shake = whole.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-2.4deg)' }, { transform: 'rotate(2.4deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1.2deg)' }, { transform: 'rotate(0)' }], { duration: 420, iterations: Infinity, easing: 'ease-in-out' }); anims.push(shake); }
@@ -448,7 +449,6 @@ function openCookie() {
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
     $('drawText').textContent = d.body;
-    $('drawNo').textContent = d.seq + '번째 문구';   // ← [v1.4] 전체 개수 표시 삭제
     $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
     setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
     if (shake) shake.cancel();
@@ -614,7 +614,6 @@ function viewNote(m) {                                       // m: 내 문구 �
   if (paperOut || viewing) resetCookie(true);
   viewing = m; shown = { seq: m.seq, body: m.body };
   $('drawText').textContent = m.body;
-  $('drawNo').textContent = m.seq + '번째로 뽑은 문구';   // ← [v1.4] 전체 개수 표시 삭제
   setActs(true); $('hudHint').style.visibility = 'hidden';
   scene.classList.add('view');                               // 쿠키는 그대로, 쪽지만 떠오름 (CSS)
   prepareCard();
