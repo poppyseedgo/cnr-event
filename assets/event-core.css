@@ -3,6 +3,9 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.6  밝은 배경용 헤더 (body.tone-light) 추가 — 팀·동호회 사진 페이지가 흰 배경이 되면서 (고지 지시 12/08)
+     · 흰 글자·흰 알약이 흰 배경에서 안 보이므로 글자는 어둡게, 알약 바탕은 옅은 회색, 현재 메뉴는 검정 알약에 흰 글자
+     · 어두운 배경 페이지(송년사·포춘 쿠키·Wall·사주)는 그대로 — body 에 tone-light 가 있을 때만 적용
  - 2026-12-08  v1.5  헤더 뒤 화면 전체를 흐리게 (고지 요청 12/08 — 시험 주소에서 확인 뒤 배포)
      · 헤더 폭 전체에 흐림 막(.top::before)을 깔고, 아래쪽 45%는 서서히 풀려 경계선이 생기지 않게 함. 색은 입히지 않고 흐림만
      · 막은 눌리지 않음(헤더의 빈 곳은 전처럼 뒤 화면이 눌림)
@@ -95,6 +98,22 @@
 /* 짧은 안내 */
 .ev-toast { position: fixed; left: 50%; bottom: 96px; z-index: 90; max-width: min(88vw, 420px); padding: 12px 18px; border-radius: 14px; background: rgba(20, 20, 18, 0.92); color: #fff; font-size: 14px; line-height: 1.5; text-align: center; opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
 .ev-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ← [v1.6] 밝은 배경용 헤더 — body.tone-light 인 페이지만 (색만 바꿈, 자리·크기는 위 규칙 그대로) */
+.tone-light .top b { color: #1c1c1a; }
+.tone-light .menu { background: rgba(28, 28, 26, 0.06); }
+.tone-light .menu a { color: #1c1c1a; }
+.tone-light .menu a:hover { color: #1c1c1a; background: rgba(28, 28, 26, 0.08); }
+.tone-light .menu a[aria-current="page"] { color: #fff; background: #1c1c1a; }
+.tone-light .menus .menu + .menu { background: none; }
+.tone-light .menus .menu + .menu a:not([aria-current="page"]) { color: #6b6a66; }
+.tone-light .menus .menu + .menu a:not([aria-current="page"]):hover { color: #1c1c1a; }
+.tone-light .acct-login { border-color: rgba(28, 28, 26, 0.3); background: rgba(255, 255, 255, 0.7); color: #1c1c1a; }
+.tone-light .acct-login:hover { background: rgba(28, 28, 26, 0.08); }
+.tone-light .acct-chip { background: rgba(28, 28, 26, 0.08); }
+.tone-light .acct-chip:hover { background: rgba(28, 28, 26, 0.16); }
+.tone-light .sk { background: rgba(0, 0, 0, 0.08); }
+@media (max-width: 760px) { .tone-light .menu { background: none; } }   /* ← [v1.6] 휴대폰 메뉴 줄은 알약 바탕 없음 (아래 휴대폰 규칙과 같게) */
 
 @media (max-width: 1160px) {
   .menus .menu:first-child { position: static; transform: none; }   /* ← [v1.4] 좁은 창: 가운데 고정을 풀고 보조 메뉴 왼쪽에 나란히 */

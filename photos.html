@@ -4,6 +4,16 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.8  실제 사진 연결 + 흰 배경 (고지 지시 12/08)
+     · 샘플 색 면 → 전달받은 "팀동호회" 사진 72장 (assets/photos/). 폴더 하나 = 묶음 하나 (팀 8 · 동호회 4 · 행사 2), 구분에 "행사" 추가
+     · 카드: 맨 아래만 흐림 처리하고 그 위에 구분·이름 글자(흰색). 색 그라데이션은 넣었다가 같은 날 뺌 — 흐림만 남김 (고지 지시)
+     · 흐림은 3겹(2·6·14px)을 겹쳐 아래로 갈수록 서서히 짙어지게 — 경계선이 보이지 않게 (고지 지시)
+     · 페이지 배경 빨강 → 흰색. 글자·보기 버튼은 어두운 색으로, 헤더는 밝은 배경용(body.tone-light — assets/event-core.css v1.6)
+     · 크게 보기: 사진 전체가 잘리지 않고 보임 (덮는 층 없음), 바탕은 중립 검정
+     · 흐르는 사진: 사진이 적은 구분에서도 줄이 끊기지 않게 화면 폭만큼 되풀이
+     · 사진을 불러오는 동안 카드 자리에 반짝이는 띠(스켈레톤)
+     · 휴대폰 아치 휠: 레퍼런스 비율로 — 한 화면에 카드 5장쯤(폭의 26%), 세로 1.62배, 부채꼴을 더 둥글게 (고지 지시)
+     · 아치 휠 큰 제목: 글자를 줄이고 위쪽 가운데 한 줄로 (고지 지시 — 이전: 위·아래 두 줄, 최대 132px)
  - 2026-12-08  v0.7  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가. 화면·동작 코드는 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
@@ -50,8 +60,8 @@
 <style>
   /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root {
-    --bg: #770000;            /* 첫 페이지와 같은 빨강 (색은 나중에 조정) */
-    --ink: #fff; --ink-sub: #f6cfd1; --text: #2a2418;
+    --bg: #fff;               /* ← [v0.8] 빨강 #770000 → 흰색 */
+    --ink: #1c1c1a; --ink-sub: #6b6a66; --text: #2a2418;   /* ← [v0.8] 흰 배경용 어두운 글자 (이전: #fff / #f6cfd1) */
     --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
   }
   * { box-sizing: border-box; }
@@ -59,23 +69,35 @@
   body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg); }
   button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  :focus-visible { outline: 3px solid #1c1c1a; outline-offset: 3px; }   /* ← [v0.8] 흰 배경에서 보이게 */
 
 
   .wrap { padding: 96px 28px 80px; max-width: 1360px; margin: 0 auto; }
   .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
   h1 { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 34px); line-height: 1.3; }
   .head p { margin: 0; font-size: 15px; color: var(--ink-sub); }
-  .seg { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); }
+  .seg { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: #f1f0ec; }   /* ← [v0.8] 흰 배경용 */
   .seg > span { font-size: 12px; color: var(--ink-sub); padding: 0 8px 0 10px; white-space: nowrap; }
-  .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .seg button[aria-pressed="true"] { background: #fff; color: #770000; }
+  .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #1c1c1a; font-size: 13px; font-weight: 600; white-space: nowrap; }   /* ← [v0.8] */
+  .seg button[aria-pressed="true"] { background: #1c1c1a; color: #fff; }   /* ← [v0.8] */
   .filter { margin-bottom: 20px; }
 
-  /* 사진 (샘플은 색 면으로 대신함. 실제 연결 때는 이 자리에 img 가 들어감) */
-  .ph { display: block; width: 100%; border: 0; padding: 0; border-radius: 32px;   /* ← [v0.4] 사진 카드 둥글기 32px */ position: relative; overflow: hidden; color: rgba(0, 0, 0, 0.55); text-align: left; }
-  .ph .cap { position: absolute; left: 22px; bottom: 16px; font-size: 13px; font-weight: 600; }
-  .ph .tag { position: absolute; left: 18px; top: 16px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
+  /* ← [v0.8] 사진 카드 공통 (흐르는 사진 .ph · 아치 휠 .wcard) — 사진 → 맨 아래 흐림 → 글자 */
+  .ph { display: block; width: 100%; border: 0; padding: 0; border-radius: 32px;   /* ← [v0.4] 사진 카드 둥글기 32px */ position: relative; overflow: hidden; color: #1c1c1a; text-align: center; background: #eceae5; }
+  .pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.35s; -webkit-user-drag: none; }
+  .pic.is-in { opacity: 1; }
+  .shim { position: absolute; inset: 0; overflow: hidden; }   /* 불러오는 동안 반짝이는 띠 */
+  .shim::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent); animation: sk-shimmer 1.3s ease-in-out infinite; }
+  /* ← [v0.8] 색 그라데이션(구분별 색·.veil)은 뺌 — 아래쪽은 흐림만 (고지 지시 12/08) */
+  /* ← [v0.8] 아래쪽 흐림 — 3겹을 겹쳐 위에서 아래로 서서히 짙어지게 (경계선이 보이지 않게). 색은 입히지 않음 */
+  .frost { position: absolute; inset: auto 0 0 0; pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 0.6) 55%, #000 85%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 0.6) 55%, #000 85%); }
+  .frost.f1 { height: 40%; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }     /* 넓고 옅게 */
+  .frost.f2 { height: 31%; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .frost.f3 { height: 23%; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }   /* 글자 뒤는 가장 짙게 */
+  .cap { position: absolute; left: 14px; right: 14px; bottom: 18px; display: grid; gap: 3px; justify-items: center; pointer-events: none; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }   /* ← [v0.8] 색 바탕이 없으므로 흰 글자 + 옅은 그림자 (어두운·밝은 사진 모두에서 읽히게) */
+  .cap i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.85; }
+  .cap b { font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.3; word-break: keep-all; }
 
   /* 흐르는 사진 */
   .flow { margin: 0 calc(50% - 50vw);   /* ← [v0.5] 본문 상자 폭과 상관없이 항상 화면 폭 100% (이전: 0 -28px → 1360px 에 갇힘) */ overflow: hidden; display: grid; gap: 16px; padding: 8px 0 20px; }
@@ -89,44 +111,43 @@
   /* ← [v0.2] 아치 휠: 카드가 큰 원의 윗부분을 따라 늘어섬 */
   .wheel { position: relative; isolation: isolate;   /* ← [v0.4] 카드 겹침 순서가 휠 밖(크게 보기·헤더)과 섞이지 않게 */ width: 100vw; margin: 0 0 0 calc(50% - 50vw); height: clamp(480px, 82vh, 900px); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
   .wheel.dragging { cursor: grabbing; }
-  .wheel .big { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 8.4vw, 132px); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; pointer-events: none; }
-  .wheel .big.t1 { top: 4%; } .wheel .big.t2 { bottom: 5%; }
-  .wcard { position: absolute; top: 0; left: 0; border: 0; padding: 0; border-radius: 32px; overflow: hidden; color: rgba(0, 0, 0, 0.55); text-align: left; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), box-shadow 0.3s; will-change: transform; }
-  .wcard .cap { position: absolute; left: 22px; right: 16px; bottom: 18px; font-size: 13px; font-weight: 600; }
+  .wheel .big { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 46px); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; pointer-events: none; }   /* ← [v0.8] 큰 제목 글자 줄임 (이전: clamp(40px, 8.4vw, 132px)) */
+  .wheel .big.t1 { top: 3%; }   /* ← [v0.8] 제목은 휠 위쪽 가운데 한 줄 (이전: 위·아래 두 줄로 나뉘어 카드 뒤에 깔림) */
+  .wcard { position: absolute; top: 0; left: 0; border: 0; padding: 0; border-radius: 32px; overflow: hidden; color: #1c1c1a; text-align: center; background: #eceae5; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);   /* ← [v0.8] 흰 배경에 맞춰 그림자 옅게, 글자 가운데 */ transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1), box-shadow 0.3s; will-change: transform; }
+  .wcard .cap { bottom: 22px; } .wcard .cap b { font-size: 17px; }   /* ← [v0.8] 휠 카드는 조금 크게 (글자 틀은 위 공통 .cap) */
   .wcard:focus-visible { translate: 0 -18px; }
-  @media (hover: hover) { .wcard:hover { translate: 0 -18px; box-shadow: 0 22px 40px rgba(0, 0, 0, 0.4); } }
+  @media (hover: hover) { .wcard:hover { translate: 0 -18px; box-shadow: 0 22px 40px rgba(0, 0, 0, 0.24); } }   /* ← [v0.8] */
   body.is-wheel .head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 큰 제목이 같은 글이라 작은 제목은 화면에서만 숨김 */
 
   /* 크게 보기 */
-  .lb { position: fixed; inset: 0; z-index: 40; background: rgba(20, 2, 4, 0.9); display: grid; grid-template-rows: auto 1fr auto; padding: 18px; }
+  .lb { position: fixed; inset: 0; z-index: 40; color: #fff; background: rgba(12, 12, 12, 0.93);   /* ← [v0.8] 붉은 기 없는 검정, 글자 흰색 고정 */ display: grid; grid-template-rows: auto 1fr auto; padding: 18px; }
   .lb .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
-  .lb .bar b { font-size: 17px; } .lb .bar span { color: var(--ink-sub); margin-left: 8px; }
+  .lb .bar b { font-size: 17px; } .lb .bar span { color: #b9b8b3; margin-left: 8px; }   /* ← [v0.8] */
   .lb .stage { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 14px 0; }
   /* 사진은 가로·세로 어느 쪽이든 남은 자리 안에 다 들어오게: 자리 크기(cqw/cqh)를 기준으로 폭을 정함 */
   .lb .frame { flex: 1; min-width: 0; height: 100%; display: grid; place-items: center; container-type: size; }
-  .lb .big { width: min(100cqw, 100cqh * var(--ar), 1100px); aspect-ratio: var(--ar); border-radius: 32px; position: relative; overflow: hidden; color: rgba(0, 0, 0, 0.5); }
-  .lb .big .cap { position: absolute; left: 18px; bottom: 16px; font-weight: 600; }
+  .lb .big { width: min(100cqw, 100cqh * var(--ar), 1100px); aspect-ratio: var(--ar); border-radius: 32px; position: relative; overflow: hidden; background: #1c1c1a; }   /* ← [v0.8] 사진만 (글자·덮는 층 없음) */
   .ic { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 20px; }
   .ic:disabled { opacity: 0.25; cursor: default; }
   .lb .thumbs { display: flex; gap: 8px; justify-content: center; overflow-x: auto; padding: 4px; }
-  .lb .thumbs button { width: 58px; height: 44px; flex: none; border: 0; border-radius: 6px; opacity: 0.45; }
+  .lb .thumbs button { width: 58px; height: 44px; flex: none; border: 0; border-radius: 6px; opacity: 0.45; background: #333 center / cover no-repeat; }   /* ← [v0.8] 작은 사진 */
   .lb .thumbs button[aria-current="true"] { opacity: 1; outline: 2px solid #fff; outline-offset: 2px; }
 
   @media (max-width: 760px) {
     .top { padding-bottom: 8px; background: linear-gradient(var(--bg) 70%, transparent); }   /* ← [v0.7] 헤더 뒤로 사진이 비치지 않게 (헤더 스타일 본체는 assets/event-core.css) */
     .wrap { padding: 112px 16px 60px; }
     .flow { margin: 0 -16px; }
-    .wheel { height: clamp(420px, 66vh, 600px); } .wcard .cap { font-size: 11px; left: 18px; bottom: 14px; }
+    .wheel { height: clamp(420px, 66vh, 600px); } .wcard { border-radius: 18px; } .wcard .cap { left: 6px; right: 6px; bottom: 14px; gap: 2px; } .wcard .cap i { font-size: 10px; } .wcard .cap b { font-size: 12px; }   /* ← [v0.8] 휴대폰 카드가 좁아져 글자도 작게 */
     .seg { max-width: 100%; overflow-x: auto; }
     .lb { padding: 12px; } .lb .stage { gap: 6px; } .ic { width: 38px; height: 38px; font-size: 17px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
-    .lane { animation: none; } .flow { overflow-x: auto; }
+    .lane { animation: none; } .flow { overflow-x: auto; } .shim::after { animation: none; }   /* ← [v0.8] */
   }
 </style>
 </head>
-<body>
+<body class="tone-light">   <!-- ← [v0.8] 흰 배경용 헤더 (assets/event-core.css v1.6) -->
 
 <header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
@@ -159,6 +180,7 @@
     <button type="button" data-kind="all">전체</button>
     <button type="button" data-kind="team">팀</button>
     <button type="button" data-kind="club">동호회</button>
+    <button type="button" data-kind="event">행사</button>   <!-- ← [v0.8] 팀·동호회 폴더 밖의 묶음(공채34기 산행·탕탕데이) -->
   </div>
   <div id="stage"></div>
 </main>
@@ -175,23 +197,49 @@
 
 <script>
 /* ------------------------------------------------------------
-   1) 샘플 자료 — 실제 연결 때는 이 목록만 실제 팀·동호회와 사진 주소로 바꿈
+   1) 사진 자료 — ← [v0.8] 샘플 → 실제 사진. 폴더 하나가 묶음 하나, sizes 는 사진마다 [가로, 세로]
+      파일: assets/photos/{key}-{번호 두 자리}.webp (크게 보기용, 긴 변 1920) · …-thumb.webp (카드용, 긴 변 900)
    ------------------------------------------------------------ */
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const KIND_LABEL = { team: '팀', club: '동호회' };           // 구분 이름은 여기 한 곳에서만 정의
-const RATIOS = [4 / 3, 4 / 3, 3 / 2, 1, 3 / 4];              // 가로·정사각·세로 사진이 섞여 있다고 가정
-const GROUPS = [];
-for (let i = 1; i <= 10; i++) GROUPS.push({ kind: 'team', name: '샘플 ' + i + '팀' });
-['등산', '풋살', '독서', '사진', '볼링'].forEach((n) => GROUPS.push({ kind: 'club', name: n + ' 동호회(샘플)' }));
+const KIND_LABEL = { team: '팀', club: '동호회', event: '행사' };   // 구분 이름은 여기 한 곳에서만 정의   // ← [v0.8] 행사 추가
+const PHOTO_DIR = 'assets/photos/';
+const GROUPS = [
+  { kind: 'team', name: 'CDI', key: 'team-cdi', sizes: [[1024, 674], [1024, 948], [4000, 3000]] },
+  { kind: 'team', name: 'CO', key: 'team-co', sizes: [[5712, 4284], [4280, 4407], [5712, 4284], [4032, 3024], [5712, 4284], [5712, 4284]] },
+  { kind: 'team', name: 'CTM2', key: 'team-ctm2', sizes: [[4284, 5712], [5712, 4284]] },
+  { kind: 'team', name: 'CTM5', key: 'team-ctm5', sizes: [[1728, 2304]] },
+  { kind: 'team', name: 'Medical', key: 'team-medical', sizes: [[4000, 3000], [4000, 3000], [1247, 1663]] },
+  { kind: 'team', name: 'PV', key: 'team-pv', sizes: [[3060, 4080], [2000, 1500], [2560, 1920]] },
+  { kind: 'team', name: 'RA', key: 'team-ra', sizes: [[1663, 1247]] },
+  { kind: 'team', name: 'RWO', key: 'team-rwo', sizes: [[4080, 3060], [4080, 3060], [4128, 3096], [4128, 3096], [4128, 3096], [2016, 908], [2016, 908], [2016, 908], [2016, 908], [4000, 3000], [4000, 3000], [2016, 908], [4032, 1816], [2576, 1932]] },
+  { kind: 'club', name: 'RunCRO', key: 'club-runcro', sizes: [[1316, 950], [1236, 920], [738, 1003], [794, 1004], [680, 510], [1379, 1034], [1249, 937], [648, 485]] },
+  { kind: 'club', name: '씨스팡', key: 'club-cspang', sizes: [[4080, 3060], [1834, 1376], [2000, 1500], [2000, 1500], [1663, 1247], [1663, 1247], [1663, 1247], [1663, 1247]] },
+  { kind: 'club', name: '아로마테라피', key: 'club-aroma', sizes: [[3023, 4031], [3060, 3023], [3023, 4031]] },
+  { kind: 'club', name: '오르락내리락', key: 'club-oreurak', sizes: [[5712, 4284], [4284, 5712], [3024, 4032], [5712, 4284], [4284, 5712]] },
+  { kind: 'event', name: '공채34기 산행', key: 'event-rookie34', sizes: [[4000, 3000], [4000, 3000], [3000, 4000], [3000, 4000], [3000, 4000], [4000, 3000], [4000, 3000], [4000, 3000], [4000, 3000], [4000, 3000], [4000, 3000]] },
+  { kind: 'event', name: '탕탕데이', key: 'event-tangtang', sizes: [[5712, 4284], [5712, 4284], [5712, 4284], [5712, 4284]] }
+];
 const PHOTOS = [];
-GROUPS.forEach((g, gi) => {
-  g.photos = [];
-  const count = 3 + Math.floor(rnd() * 4);                   // 묶음마다 3~6장
-  for (let i = 0; i < count; i++) {
-    const hue = g.kind === 'team' ? 20 + rnd() * 40 : 330 + rnd() * 50, p = { g, i, ratio: RATIOS[Math.floor(rnd() * RATIOS.length)], bg: 'linear-gradient(' + Math.floor(rnd() * 360) + 'deg, hsl(' + hue.toFixed(0) + ' 80% 88%), hsl(' + (hue + 25).toFixed(0) + ' 70% 74%))' };
-    g.photos.push(p); PHOTOS.push(p);
-  }
+GROUPS.forEach((g) => {
+  g.photos = g.sizes.map((wh, i) => {
+    const file = PHOTO_DIR + g.key + '-' + String(i + 1).padStart(2, '0');
+    const p = { g, i, ratio: wh[0] / wh[1], thumb: file + '-thumb.webp', full: file + '.webp' };
+    PHOTOS.push(p); return p;
+  });
 });
+/* ← [v0.8] 카드 안쪽: 사진 → 맨 아래 흐림 → 구분·이름 (흐르는 사진·아치 휠 공통) */
+function fillCard(b, p) {
+  b.dataset.kindOf = p.g.kind;
+  const shim = document.createElement('span'); shim.className = 'shim';
+  const img = document.createElement('img'); img.className = 'pic'; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
+  const done = () => { img.classList.add('is-in'); shim.remove(); };
+  img.addEventListener('load', done); img.addEventListener('error', () => shim.remove());
+  img.src = p.thumb; if (img.complete && img.naturalWidth) done();
+  const frost = ['f1', 'f2', 'f3'].map((c) => { const f = document.createElement('span'); f.className = 'frost ' + c; return f; });   // ← [v0.8] 흐림 3겹 (서서히 퍼지게)
+  const cap = document.createElement('span'); cap.className = 'cap';
+  const k = document.createElement('i'); k.textContent = KIND_LABEL[p.g.kind];
+  const n = document.createElement('b'); n.textContent = p.g.name;
+  cap.append(k, n); b.append(shim, img, ...frost, cap);   // ← [v0.8] 색 층(veil) 없음 — 흐림만
+}
 
 /* ------------------------------------------------------------
    2) 화면 그리기
@@ -204,11 +252,10 @@ const shown = () => GROUPS.filter(g => kind === 'all' || g.kind === kind);
 
 function photoBtn(p) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'ph';
-  b.style.aspectRatio = p.ratio; b.style.background = p.bg;
+  b.style.aspectRatio = p.ratio;
   b.setAttribute('aria-label', p.g.name + ' 사진 ' + (p.i + 1) + ' 크게 보기');
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = KIND_LABEL[p.g.kind];
-  const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = p.g.name + ' · ' + (p.i + 1);
-  b.append(tag, cap); b.addEventListener('click', () => openLb(p.g, p.i));
+  fillCard(b, p);   // ← [v0.8] 색 면 → 실제 사진 카드
+  b.addEventListener('click', () => openLb(p.g, p.i));
   return b;
 }
 function drawFlow() {
@@ -218,8 +265,10 @@ function drawFlow() {
   for (let l = 0; l < LANES; l++) {
     const mine = list.filter((_, i) => i % LANES === l); if (!mine.length) continue;
     const lane = document.createElement('div'); lane.className = 'lane' + (l % 2 ? ' rev' : '');
-    lane.style.setProperty('--t', (mine.length * 7 + l * 9) + 's');    // 사진이 많을수록 한 바퀴가 길어져 속도는 같게
-    for (let k = 0; k < 2; k++) mine.forEach((p) => {                   // 끊김 없이 이어지도록 같은 줄을 두 번 놓음
+    const laneW = mine.reduce((a, p) => a + p.ratio * 150 + 16, 0);   // ← [v0.8] 한 벌의 최소 폭(줄 높이 최소 150px 기준)
+    const reps = Math.max(1, Math.ceil(window.innerWidth * 1.05 / laneW));   // ← [v0.8] 사진이 적어도 한 벌이 화면 폭을 넘게 되풀이 (줄이 끊겨 보이지 않게)
+    lane.style.setProperty('--t', (mine.length * reps * 7 + l * 9) + 's');   // ← [v0.8] 되풀이한 만큼 한 바퀴 시간도 늘려 속도는 같게
+    for (let k = 0; k < 2 * reps; k++) mine.forEach((p) => {            // 끊김 없이 이어지도록 같은 줄을 두 번 놓음 (← [v0.8] 한 벌 = 되풀이 reps 번)
       const b = photoBtn(p); if (k) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
       lane.appendChild(b);
     });
@@ -232,23 +281,24 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 let stopWheel = null;
 function drawWheel() {
   const el = document.createElement('div'); el.className = 'wheel';
-  ['2026년, 우리가', '함께한 순간'].forEach((t, i) => { const b = document.createElement('p'); b.className = 'big t' + (i + 1); b.setAttribute('aria-hidden', 'true'); b.textContent = t; el.appendChild(b); });
+  ['2026년, 우리가 함께한 순간'].forEach((t, i) => {   /* ← [v0.8] 한 줄로 합쳐 위쪽 가운데에 */ const b = document.createElement('p'); b.className = 'big t' + (i + 1); b.setAttribute('aria-hidden', 'true'); b.textContent = t; el.appendChild(b); });
   let list = []; shown().forEach(g => g.photos.forEach(p => list.push(p)));
   list = list.filter((_, i) => i % 3 === 0).concat(list.filter((_, i) => i % 3 === 1), list.filter((_, i) => i % 3 === 2));   // 같은 팀 사진이 몰리지 않게 섞음
   const cards = [];
   let W = 0, R = 0, cw = 0, gap = 0, L = 0, off = 0, v = 0, hold = false, raf = 0, last = 0, moved = false, px = null, pt = 0;
   function measure() {
     W = el.clientWidth; const H = el.clientHeight;
-    cw = Math.max(150, Math.min(300, W * 0.21)); const ch = cw * 1.36;   // ← [v0.3] 카드 약 1.3배 (이전: 118~230, 폭의 16%)
-    gap = cw * 0.9;                                          // 카드끼리 살짝 겹침
-    R = Math.max(W * 1.15, 620);                             // 화면 폭보다 조금 큰 반지름 → 양끝 카드가 25도쯤 기울어짐
+    const phone = W <= 760;                                  // ← [v0.8] 휴대폰은 전달받은 레퍼런스 비율: 한 화면에 카드 5장쯤, 더 길쭉한 카드, 더 둥근 부채꼴
+    cw = phone ? W * 0.26 : Math.max(150, Math.min(300, W * 0.21)); const ch = cw * (phone ? 1.62 : 1.36);   // ← [v0.3] 카드 약 1.3배 (이전: 118~230, 폭의 16%)   // ← [v0.8] 휴대폰: 폭의 26% · 세로 1.62배 (이전: 최소 150px = 폭의 38%, 1.36배)
+    R = phone ? W * 1.07 : Math.max(W * 1.15, 620);          // 화면 폭보다 조금 큰 반지름 → 양끝 카드가 25도쯤 기울어짐   // ← [v0.8] 휴대폰: 옆 카드가 18도쯤 기울게 (이전: 620px 고정 → 거의 평평)
+    gap = phone ? cw * 1.04 * R / (R - ch / 2) : cw * 0.9;   // 카드끼리 살짝 겹침   // ← [v0.8] 휴대폰: 카드 가운데 높이에서 서로 맞닿을 만큼만 띄움 (간격은 원둘레 기준이라 반지름 비율로 보정)
     const need = Math.ceil((W * 1.6) / gap) + 4;             // 사진이 적으면 띠가 끊기지 않게 되풀이해서 채움
     const total = Math.max(1, Math.ceil(need / list.length)) * list.length;
     while (cards.length < total) {
       const p = list[cards.length % list.length], b = document.createElement('button'); b.type = 'button'; b.className = 'wcard';
-      b.style.background = p.bg; b.setAttribute('aria-label', p.g.name + ' 사진 ' + (p.i + 1) + ' 크게 보기');
+      b.setAttribute('aria-label', p.g.name + ' 사진 ' + (p.i + 1) + ' 크게 보기');   // ← [v0.8] 색 면 제거
       if (cards.length >= list.length) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
-      const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = p.g.name; b.appendChild(cap);
+      fillCard(b, p);   // ← [v0.8] 실제 사진 카드
       const idx = cards.length;
       b.addEventListener('click', () => { if (!moved) openLb(p.g, p.i); });
       b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { off = L / 2 - idx * gap; v = 0; place(); } });   // 키보드로 고르면 그 카드를 가운데로
@@ -315,12 +365,14 @@ function closeLb() { $('lb').hidden = true; document.body.style.overflow = ''; i
 function drawLb() {
   const p = cur.photos[idx], big = $('lbBig');
   $('lbName').textContent = cur.name; $('lbCount').textContent = (idx + 1) + ' / ' + cur.photos.length;
-  big.style.setProperty('--ar', p.ratio); big.style.background = p.bg; big.textContent = '';
-  const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = '샘플 사진 ' + (idx + 1); big.appendChild(cap);
+  big.style.setProperty('--ar', p.ratio); big.textContent = '';
+  const img = document.createElement('img'); img.className = 'pic'; img.alt = cur.name + ' 사진 ' + (idx + 1); img.decoding = 'async'; img.draggable = false;   // ← [v0.8] 큰 사진
+  img.style.backgroundImage = 'url("' + p.thumb + '")'; img.style.backgroundSize = 'cover'; img.classList.add('is-in');   // ← [v0.8] 큰 사진이 오기 전에는 이미 받아 둔 작은 사진이 보임
+  img.src = p.full; big.appendChild(img);
   $('lbPrev').disabled = idx === 0; $('lbNext').disabled = idx === cur.photos.length - 1;
   const th = $('lbThumbs'); th.textContent = '';
   cur.photos.forEach((q, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.style.background = q.bg;
+    const b = document.createElement('button'); b.type = 'button'; b.style.backgroundImage = 'url("' + q.thumb + '")';   // ← [v0.8]
     b.setAttribute('aria-label', (i + 1) + '번째 사진'); b.setAttribute('aria-current', i === idx);
     b.addEventListener('click', () => { idx = i; drawLb(); }); th.appendChild(b);
   });
