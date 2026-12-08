@@ -4,6 +4,8 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.8  카카오톡 채널 홍보 카드 삭제 → 그 자리에 연핑크 임시 카드(12월, 샘플 문구). 나머지 카드·동작은 그대로
+     · 임시 카드 색을 고를 수 있게 temp 값 추가 (0 = 연핑크, 1 = 화이트. 없으면 이전처럼 순서대로 번갈아)
  - 2026-12-08  v2.7  월 카드에 실제 소식 반영 — 브랜드실 이미지(261123) 6장. 링·영상·확대 동작은 그대로
      · NEWS 를 샘플 12장 → 실제 6장(4·5·6·7·11월 + 카카오톡 채널 홍보)으로 교체. 카드는 소식 개수만큼만 돈다
      · 이미지는 assets/news/ 에 카드 비율(205:237)로 잘라 둠. 카드는 작은 파일(-thumb), 확대는 큰 파일을 씀
@@ -364,6 +366,7 @@
 //   title : 제목 전체 (확대 화면). 카드에는 머리말 "씨엔알리서치, " 를 뺀 나머지가 3줄까지 보임
 //   body  : 요약 문장 (비우면 확대 화면에서 자리째 숨김)
 //   image : 확대용 큰 사진 / thumb : 카드용 작은 사진 (둘 다 비우면 임시 색)
+//   temp  : 사진이 없을 때 임시 색 (0 연핑크 / 1 화이트)  ← [v2.8]
 //   kind  : 'photo' 사진 위에 제목 / 'logo' 흰 바탕 로고 / 'poster' 포스터만(글자 없음)
 const NEWS = [
   { month: 4,  title: '씨엔알리서치, 타이메이와 AI 기반 임상 혁신 가속', body: '', kind: 'photo',
@@ -376,8 +379,8 @@ const NEWS = [
     image: 'assets/news/news-07.webp', thumb: 'assets/news/news-07-thumb.webp' },
   { month: 11, title: '씨엔알리서치, 창립 29주년 맞아 중랑천변에 ‘밀원숲’ 조성…ESG 경영 실천', body: '', kind: 'photo',
     image: 'assets/news/news-11.webp', thumb: 'assets/news/news-11-thumb.webp' },
-  { month: null, title: '씨엔알리서치 카카오톡 비즈니스 채널 홍보', body: '', kind: 'poster',
-    image: 'assets/news/news-kakao.webp', thumb: 'assets/news/news-kakao-thumb.webp' }
+  // ← [v2.8] 카카오톡 채널 홍보 카드 삭제 → 연핑크 임시 카드 (실제 소식이 정해지면 교체)
+  { month: 12, title: '12월 소식 제목', body: '이 달의 소식을 두세 줄로 요약한 문장이 들어갑니다.', image: '', thumb: '', temp: 0 }
 ];
 const TITLE_HEAD = /^씨엔알리서치,\s*/;                      // ← [v2.7] 카드에서만 빼는 공통 머리말
 const tidy = (t) => t.replace(/·/g, '\u2060·\u2060');       // ← [v2.7] "한·중·일" 같은 가운뎃점 묶음이 줄 끝에서 갈라지지 않게
@@ -412,7 +415,7 @@ const cards = [];
 let hovered = null, opened = null;
 
 function bgOf(item, i, big) {                               // ← [v0.5] 사진이 있으면 사진, 없으면 임시 색  ← [v2.7] big: 확대용
-  if (!item.image) return TEMP_BG[i % TEMP_BG.length];      // ← [v0.9] 그라데이션
+  if (!item.image) return TEMP_BG[(item.temp ?? i) % TEMP_BG.length];   // ← [v0.9] 그라데이션  ← [v2.8] temp 로 색 지정
   const small = 'url("' + (item.thumb || item.image) + '")';
   return big ? 'url("' + item.image + '"), ' + small : small;   // ← [v2.7] 확대: 큰 사진이 오기 전까지 카드 사진이 먼저 보임
 }
