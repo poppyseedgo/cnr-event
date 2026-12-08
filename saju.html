@@ -4,6 +4,12 @@
  cnr-event / saju.html — 2027 정미년 사주운세
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.2  결과 항목에서 '관계' 삭제 — 일 · 건강 · 재물만 남김 (고지 지시 12/08)
+     · 관계 문구(일지 12종의 첫 문장)는 데이터에 남겨 둠 — 화면에 쓰지 않음. 유형 수(720)와 계산은 그대로
+ - 2026-12-08  v1.1  생년월일 입력을 연 · 월 · 일 세 칸으로 (고지 요청 12/08 — 이전: 브라우저 기본 날짜 칸 하나)
+     · 칸마다 숫자를 직접 쳐도 되고, 오른쪽 ▾ 를 눌러 목록에서 골라도 됨 (휴대폰은 기기 기본 선택 창이 뜸)
+     · 직접 칠 때 다 채우면 다음 칸으로 넘어감 (연도 4자리 → 월, 월 → 일). 일 목록은 고른 연 · 월의 날 수에 맞춤
+     · 검사: 빈 칸 / 달력에 없는 날짜(예: 2월 30일) / 1940~2010년 밖 — 안내 문구를 나눔. 서버에 보내는 값과 서버 검사는 그대로
  - 2026-12-08  v1.0  풀이 화면 구현 (이전: "준비 중" 자리) — 채팅 프로토타입 p0.3 기준
      · 720유형 = 일주 60 × 띠 12. 문구는 조합식: 일간 10종(총운·일·행운의 색·숫자) + 일지 12종(관계·건강·행운의 물건) + 띠 12종(재물)
      · 생년월일은 본인이 한 번만 직접 입력 (고지 지시 12/08 — 인사 데이터는 추후 적재). 서버 함수 saju_set 이 일주·띠 번호만 계산해 저장하고 생년월일은 저장하지 않음
@@ -66,6 +72,17 @@
   .field .v { flex: 1; font-family: var(--serif); letter-spacing: .02em; }
   .field .k { font-size: 12px; color: var(--ink-sub); }
   .field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: #fff; color-scheme: dark; outline: none; }
+  /* ← [v1.1] 연 · 월 · 일 세 칸 — 직접 치거나(input) ▾ 로 고르거나(select 를 ▾ 위에 투명하게 겹침) */
+  .ymd { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; }
+  .ymd .field { gap: 4px; padding: 0 4px 0 14px; }
+  .ymd .field:focus-within { border-color: #fff; }
+  .ymd input { width: 100%; font-family: var(--serif); font-size: 17px; letter-spacing: .02em; }
+  .ymd input::placeholder { color: rgba(255,255,255,.35); }
+  .ymd .u { flex: none; font-size: 13px; color: var(--ink-sub); }
+  .ymd .pick { position: relative; flex: none; width: 34px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-sub); }
+  .ymd .pick:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .ymd .pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; color: #111; }
+  .ymd .field.off { opacity: .6; }
   .hint { margin: 8px 2px 0; font-size: 12px; line-height: 1.6; color: var(--ink-sub); }
   .err { margin: 8px 2px 0; font-size: 13px; color: #ffd9a8; }
 
@@ -96,7 +113,7 @@
   .reveal .han i { animation: ink .6s ease both; } .reveal .han i + i { animation-delay: .22s; }
   .reveal .kor, .reveal .total, .reveal .rows li, .reveal .luck, .reveal .foot { animation: up .45s ease both; }
   .reveal .kor { animation-delay: .5s; } .reveal .total { animation-delay: .65s; }
-  .reveal .rows li:nth-child(1) { animation-delay: .85s; } .reveal .rows li:nth-child(2) { animation-delay: 1s; } .reveal .rows li:nth-child(3) { animation-delay: 1.15s; } .reveal .rows li:nth-child(4) { animation-delay: 1.3s; } .reveal .luck { animation-delay: 1.45s; } .reveal .foot { animation-delay: 1.6s; }
+  .reveal .rows li:nth-child(1) { animation-delay: .85s; } .reveal .rows li:nth-child(2) { animation-delay: 1s; } .reveal .rows li:nth-child(3) { animation-delay: 1.15s; } .reveal .luck { animation-delay: 1.3s; } .reveal .foot { animation-delay: 1.45s; }   /* ← [v1.2] 항목 3개에 맞춤 */
   @keyframes rise { from { opacity: 0; transform: translateY(22px) scale(.98); } }
   @keyframes ink { from { opacity: 0; transform: scale(1.25); filter: blur(8px); } }
   @keyframes up { from { opacity: 0; transform: translateY(8px); } }
@@ -149,8 +166,12 @@
     <h1>2027 정미년 사주운세</h1>
     <p class="lead">격려 한마디를 남겨 주셔서 열렸어요.<br>태어난 날의 기운으로 새해 덕담을 풀어 드립니다.</p>
     <form class="birth" id="birthForm" novalidate>
-      <label for="birthIn">생년월일 (양력)</label>
-      <div class="field"><input id="birthIn" type="date" min="1940-01-01" max="2010-12-31" required></div>
+      <label for="bY" id="birthLab">생년월일 (양력)</label>
+      <div class="ymd" role="group" aria-labelledby="birthLab">   <!-- ← [v1.1] 연 · 월 · 일 세 칸 (이전: 날짜 칸 하나) -->
+        <div class="field"><input id="bY" type="text" inputmode="numeric" maxlength="4" placeholder="1990" autocomplete="bday-year" aria-label="태어난 연도"><span class="u">년</span><span class="pick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="sY" aria-label="연도 고르기" tabindex="-1"></select></span></div>
+        <div class="field"><input id="bM" type="text" inputmode="numeric" maxlength="2" placeholder="5" autocomplete="bday-month" aria-label="태어난 월"><span class="u">월</span><span class="pick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="sM" aria-label="월 고르기" tabindex="-1"></select></span></div>
+        <div class="field"><input id="bD" type="text" inputmode="numeric" maxlength="2" placeholder="15" autocomplete="bday-day" aria-label="태어난 일"><span class="u">일</span><span class="pick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="sD" aria-label="일 고르기" tabindex="-1"></select></span></div>
+      </div>
       <p class="hint">한 번 정하면 바꿀 수 없어요. 입력한 날짜는 저장하지 않고, 풀이에 쓰는 일주와 띠만 남겨요.<br>음력 생일만 아신다면 양력으로 바꿔 입력해 주세요.</p>
       <p class="err" id="birthErr" role="alert" hidden></p>
       <div class="confirm" id="confirm" hidden><b id="confirmDate"></b> (양력)<br>이 날짜로 열까요? 한 번 정하면 바꿀 수 없어요.</div>
@@ -174,7 +195,6 @@
       <p class="total" id="total"></p>
       <ul class="rows">
         <li><b>일</b><span id="rWork"></span></li>
-        <li><b>관계</b><span id="rRel"></span></li>
         <li><b>건강</b><span id="rHealth"></span></li>
         <li><b>재물</b><span id="rMoney"></span></li>
       </ul>
@@ -263,7 +283,7 @@ function fillResult() {
   $('han').innerHTML = '<i>' + SH[s] + '</i><i>' + BH[b] + '</i>';
   $('kor').textContent = SK[s] + BK[b] + '일주 · ' + ZN[z];
   $('total').textContent = STEM[s][0];
-  $('rWork').textContent = STEM[s][1]; $('rRel').textContent = BR[b][0]; $('rHealth').textContent = BR[b][1]; $('rMoney').textContent = MONEY[z];
+  $('rWork').textContent = STEM[s][1]; $('rHealth').textContent = BR[b][1];   // ← [v1.2] 관계(BR[b][0])는 화면에서 뺌 $('rMoney').textContent = MONEY[z];
   const L = LUCK[Math.floor(s / 2)];                       // 일간 2개씩 같은 오행
   $('lColorChip').style.background = L[1]; $('lColor').textContent = L[0]; $('lNum').textContent = L[2]; $('lItem').textContent = ITEM[b];
 }
@@ -285,16 +305,59 @@ function render() {
   if (fresh) { fresh = false; void r.offsetWidth; r.classList.add('reveal'); window.scrollTo(0, 0); }   // 방금 연 경우에만 펼쳐지는 연출
 }
 // 생년월일 입력 — 고르기 → 한 번 더 확인 → 서버에 보냄
-function askStep(on) { $('confirm').hidden = !on; $('backBtn').hidden = !on; $('birthIn').disabled = on; $('goBtn').textContent = on ? '운세 열기' : '이 날짜로 운세 열기'; }
+// ← [v1.1] 연 · 월 · 일 세 칸
+const Y_MIN = 1940, Y_MAX = 2010;                          // 서버(saju_set)와 같은 범위
+const PARTS = [['bY', 'sY'], ['bM', 'sM'], ['bD', 'sD']];
+function fillSelect(sel, from, to, step, unit) {           // 목록 채우기 — 고른 값은 유지
+  const keep = sel.value; sel.textContent = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '고르기'; sel.appendChild(o0);
+  for (let n = from; step > 0 ? n <= to : n >= to; n += step) { const o = document.createElement('option'); o.value = String(n); o.textContent = n + unit; sel.appendChild(o); }
+  sel.value = keep; if (sel.value !== keep) sel.value = '';
+}
+function daysIn(y, m) { return m >= 1 && m <= 12 ? new Date(y >= Y_MIN && y <= Y_MAX ? y : 2000, m, 0).getDate() : 31; }   // 연도를 모르면 윤년(29일까지) 기준
+function syncDays() { fillSelect($('sD'), 1, daysIn(+$('bY').value, +$('bM').value), 1, '일'); const d = String(+$('bD').value || ''); $('sD').value = d; if ($('sD').value !== d) $('sD').value = ''; }
+fillSelect($('sY'), Y_MAX, Y_MIN, -1, '년'); fillSelect($('sM'), 1, 12, 1, '월'); syncDays();
+// 세 칸의 값을 검사해 { v: 'YYYY-MM-DD' } 또는 { err: 안내 문구, at: 고칠 칸 } 을 돌려줌
+function readBirth() {
+  const y = $('bY').value, m = $('bM').value, d = $('bD').value;
+  if (!y) return { err: '태어난 연도를 입력해 주세요.', at: 'bY' };
+  if (!m) return { err: '태어난 월을 입력해 주세요.', at: 'bM' };
+  if (!d) return { err: '태어난 일을 입력해 주세요.', at: 'bD' };
+  const Y = +y, M = +m, D = +d;
+  if (y.length !== 4 || Y < Y_MIN || Y > Y_MAX) return { err: Y_MIN + '년부터 ' + Y_MAX + '년 사이로 입력해 주세요.', at: 'bY' };
+  if (M < 1 || M > 12) return { err: '월은 1부터 12 사이로 입력해 주세요.', at: 'bM' };
+  if (D < 1 || D > daysIn(Y, M)) return { err: Y + '년 ' + M + '월에는 없는 날짜예요.', at: 'bD' };
+  return { v: y + '-' + String(M).padStart(2, '0') + '-' + String(D).padStart(2, '0'), y: Y, m: M, d: D };
+}
+PARTS.forEach(([inId, selId], i) => {
+  const inp = $(inId), sel = $(selId), next = PARTS[i + 1] && $(PARTS[i + 1][0]);
+  inp.addEventListener('input', () => {                    // 직접 치기 — 숫자만, 다 채우면 다음 칸으로
+    const v = inp.value.replace(/\D/g, '').slice(0, inp.maxLength); if (v !== inp.value) inp.value = v;
+    const n = String(+v || ''); sel.value = n; if (sel.value !== n) sel.value = '';
+    if (i < 2) syncDays();
+    showErr('');
+    if (next && document.activeElement === inp && (i === 0 ? v.length === 4 : v.length === 2 || +v >= 2)) { next.focus(); next.select(); }
+  });
+  inp.addEventListener('focus', () => inp.select());
+  sel.addEventListener('change', () => {                   // 목록에서 고르기 — 고른 값을 칸에 적고 빈 다음 칸으로
+    inp.value = sel.value; if (i < 2) syncDays(); showErr('');
+    if (next && !next.value) next.focus(); else inp.focus();
+  });
+});
+function askStep(on) {
+  $('confirm').hidden = !on; $('backBtn').hidden = !on; $('goBtn').textContent = on ? '운세 열기' : '이 날짜로 운세 열기';
+  PARTS.forEach(([a, b]) => { $(a).disabled = on; $(b).disabled = on; $(a).parentNode.classList.toggle('off', on); });   // ← [v1.1] 확인 단계에서는 세 칸을 잠금
+}
 function showErr(msg) { $('birthErr').textContent = msg; $('birthErr').hidden = !msg; }
-$('backBtn').addEventListener('click', () => { askStep(false); $('birthIn').focus(); });
+$('backBtn').addEventListener('click', () => { askStep(false); $('bY').focus(); });
 $('birthForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (sending) return;
-  const v = $('birthIn').value;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '1940-01-01' || v > '2010-12-31') { showErr('생년월일을 정확히 골라 주세요.'); $('birthIn').focus(); return; }
+  const b = readBirth();                                   // ← [v1.1] 세 칸을 읽어 검사
+  if (b.err) { showErr(b.err); $(b.at).focus(); return; }
+  const v = b.v;
   showErr('');
-  if ($('confirm').hidden) { const p = v.split('-').map(Number); $('confirmDate').textContent = p[0] + '년 ' + p[1] + '월 ' + p[2] + '일'; askStep(true); $('goBtn').focus(); return; }
+  if ($('confirm').hidden) { $('confirmDate').textContent = b.y + '년 ' + b.m + '월 ' + b.d + '일'; askStep(true); $('goBtn').focus(); return; }
   sending = true; $('goBtn').disabled = true; $('backBtn').disabled = true;
   try {
     const r = await ev.rpc('saju_set', { p_birth: v });
@@ -302,7 +365,7 @@ $('birthForm').addEventListener('submit', async (e) => {
   } catch (err) {
     if (err.code === 'SAJU_ALREADY') { loaded = false; fresh = true; load(); }                 // 다른 창에서 이미 정함 → 저장된 값을 다시 받음
     else if (err.code === 'SAJU_LOCKED' || err.code === 'NOT_ALLOWED') { await ev.refresh(); render(); }
-    else { askStep(false); showErr(err.code === 'INVALID_BIRTH' ? '생년월일을 정확히 골라 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+    else { askStep(false); showErr(err.code === 'INVALID_BIRTH' ? '생년월일을 다시 확인해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
   } finally { sending = false; $('goBtn').disabled = false; $('backBtn').disabled = false; }
 });
 $('retryBtn').addEventListener('click', load);
