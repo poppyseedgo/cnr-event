@@ -4,6 +4,16 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.16  ① 글을 쓴 뒤 연출이 통째로 나오지 않고 화면이 멈추던 것 수정 (v0.15 에서 생긴 결함)  ② 글 수 제한을 풀 수 있게 함
+     · ② 고지 지시(12/08): Wall 글에는 제한을 두지 않음 → 서버 규칙(event_rules)의 "한 사람이 쓸 수 있는 글 수"·"한 사람이 받을 수 있는 글 수"를 비움(null = 제한 없음)
+          화면은 규칙 값이 비어 있으면 횟수 안내를 빼고 보여 줌: 작성 창의 "7번까지 · 남은 n번", 버튼의 "(n/7)", 받는 사람 목록의 "/3 · 마감", 완료 안내의 "앞으로 n번"
+          규칙에 숫자를 다시 넣으면 화면도 예전처럼 횟수를 보여 주고 막음 (화면 수정 없이 서버 값만 바꾸면 됨). 200자 제한은 그대로
+     · 증상: "트리에 붙이기"를 누르면 글은 서버에 저장되는데, 메모가 붙는 연출·빛 조각·빛 물결·완료 안내가 나오지 않고 그 뒤로 글 쓰기 버튼도 반응하지 않음 (새로고침하면 글은 보임)
+     · 원인: 화면이 아는 사람 목록(byId)에 "로그인한 본인"이 빠져 있었음 — 본인은 받는 사람 목록에서 제외하면서 사람 등록까지 건너뛰었고,
+             본인이 쓰거나 받은 글이 아직 하나도 없으면 다른 경로로도 등록되지 않음 → 새 메모에 작성자 이름을 적는 순간 오류로 연출이 중단되고 "작성 중" 상태가 풀리지 않음
+             (점검 때는 받은 글이 있는 계정으로만 확인해 놓쳤음)
+     · 수정 ① 로그인이 확인되면 본인을 사람 목록에 등록 (syncMe) ② 명단을 받을 때는 전원을 등록한 뒤 받는 사람 목록에서만 본인을 뺌 (loadPeople)
+            ③ 모르는 사람이 섞여 있어도 메모·카드가 멈추지 않게 이름 조회를 한 곳(who)으로 모음 ④ 연출 도중 오류가 나도 "작성 중"이 풀리고 완료 안내가 나오게 함 (글은 이미 저장된 상태이므로)
  - 2026-12-08  v0.15  로그인·DB 연결 — 샘플 직원·샘플 글을 걷어 내고 실제 직원 명단·실제 글로 (트리 모양·연출·조작·작성 창 모습은 그대로)
      · 읽기는 로그인 없이: 메모(글·작성자·받는 사람)를 서버에서 받아 트리에 붙임 (wall_list, 1,000건씩 끊어 끝까지)
      · 로그인이 필요한 동작: 글 쓰기, 내가 받은 격려·내가 쓴 글 보기 → 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작을 이어서 실행
@@ -412,8 +422,8 @@ const coarse = window.matchMedia('(pointer: coarse)');      // 손가락으로 �
 /* ------------------------------------------------------------
    1) 규칙 (SSOT)
    ------------------------------------------------------------ */
-let MAX_RECEIVE = 3;        // 한 사람이 받을 수 있는 최대 횟수   ← [v0.15] const → let: 서버 규칙(event_rules)을 받으면 그 값으로 바뀜. 아래 세 숫자는 받기 전 안내 문구용이고 판정은 서버가 함
-let MAX_WRITE = 7;          // ← [v0.3] 한 사람이 쓸 수 있는 최대 횟수 (이전: 1회)   ← [v0.15] let
+let MAX_RECEIVE = null;     // 한 사람이 받을 수 있는 최대 횟수 — null = 제한 없음   ← [v0.16] 3 → null (고지 12/08: 제한 없음)   ← [v0.15] const → let: 서버 규칙(event_rules)을 받으면 그 값으로 바뀜. 아래 세 숫자는 받기 전 안내 문구용이고 판정은 서버가 함
+let MAX_WRITE = null;       // ← [v0.3] 한 사람이 쓸 수 있는 최대 횟수 — null = 제한 없음   ← [v0.16] 7 → null   ← [v0.15] let
 let MAX_LEN = 200;          // 메시지 글자 수 상한   ← [v0.15] let
 const NOTE = 150;           // 메모 한 변(px, 확대 전) — 트리 위에서는 모두 같은 크기
 const SX = 164, SY = 142;   // 메모 사이 가로·세로 간격(px, 확대 전)
@@ -430,6 +440,7 @@ function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 42949
 
 const byId = {};                                            // ← [v0.15] id → { id, name, team(부서), avatar_url, received? }
 function person(id, name, dept, avatar) { const p = byId[id] || (byId[id] = { id }); p.name = name; p.team = dept || ''; p.avatar_url = avatar || null; return p; }
+const who = (id) => byId[id] || { id, name: '', team: '', avatar_url: null };   // ← [v0.16] 이름 조회는 여기로 — 아직 모르는 사람이어도 화면이 멈추지 않게 빈 이름으로
 let PEOPLE = null;                                          // ← [v0.15] 받는 사람 목록 (서버 명단, 본인 제외). 작성 창을 열 때 받음 — null 이면 아직 받기 전
 
 /* ------------------------------------------------------------
@@ -527,7 +538,7 @@ const drifts = Array.from({ length: DRIFT_N }, (_, i) => {
 /* ------------------------------------------------------------
    4) 메모
    ------------------------------------------------------------ */
-function canReceive(id) { const p = byId[id]; return !!p && (p.received || 0) < MAX_RECEIVE; }   // ← [v0.15] 받은 횟수는 서버 명단의 값 (최종 판정은 서버)
+function canReceive(id) { const p = byId[id]; return !!p && (MAX_RECEIVE == null || (p.received || 0) < MAX_RECEIVE); }   // ← [v0.16] 제한이 없으면 누구나 받을 수 있음   // ← [v0.15] 받은 횟수는 서버 명단의 값 (최종 판정은 서버)
 function noteColor(id) { return ((id * 2654435761) >>> 0) % 3; }   // ← [v0.15] 메모 색은 글 번호로 정함 — 누가 언제 열어도 같은 색 (이전: 붙인 순서대로 난수)
 let noteTotal = 0;                                          // ← [v0.15] 서버에 있는 글 수 (자리가 없어 트리에 못 붙인 글 포함)
 const notes = [];
@@ -543,8 +554,8 @@ function addNote(row, fresh) {
   const el = document.createElement('button'); el.type = 'button';
   el.className = 'note n' + n.color + (fresh ? ' fresh' : '');   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
   place(el, s.x, s.y, s.rot);                                // ← [v0.9]
-  el.setAttribute('aria-label', byId[n.from].name + ' 님이 ' + byId[n.to].name + ' 님에게 남긴 메모 열기');
-  const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = byId[n.from].name;
+  el.setAttribute('aria-label', who(n.from).name + ' 님이 ' + who(n.to).name + ' 님에게 남긴 메모 열기');   // ← [v0.16] byId[…] → who(…)
+  const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = who(n.from).name;
   const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = n.text;
   const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
   el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 || !dragMoved) openNote(n); });   // ← [v0.14] 키보드(Enter)로 연 경우(detail 0)는 끌기 여부와 무관
@@ -745,7 +756,7 @@ function noteRect(n) { const w = NOTE * cam.k; return { left: cam.x + n.x * cam.
 function openNote(n) {
   if (opened) return;
   clearTimeout(closeTimer);
-  const to = byId[n.to], from = byId[n.from];
+  const to = who(n.to), from = who(n.from);   // ← [v0.16]
   card.style.background = COLORS[n.color];
   $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; ev.setAvatar($('cToAv'), to);   // ← [v0.15] 사진이 있으면 사진, 없으면 이름 두 글자
   $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; ev.setAvatar($('cFromAv'), from);   // ← [v0.15]
@@ -792,7 +803,7 @@ async function loadPeople() {
       all.push(...rows);
     }
     const me = meId();
-    PEOPLE = all.filter(p => p.id !== me).map(p => { const o = person(p.id, p.name, p.dept, p.avatar_url); o.received = p.received; return o; });
+    PEOPLE = all.map(p => { const o = person(p.id, p.name, p.dept, p.avatar_url); o.received = p.received; return o; }).filter(p => p.id !== me);   // ← [v0.16] 전원을 사람 목록에 등록한 뒤, 받는 사람 목록에서만 본인을 뺌 (이전: 본인은 등록도 건너뜀)
   } catch (err) {
     if (err.code === 'NOT_ALLOWED') { peopleBusy = false; ev.goLogin({ action: 'write' }); return; }   // 로그인이 풀린 경우
     peopleFail = true;
@@ -825,8 +836,9 @@ function renderPeople() {
     const tm = document.createElement('small'); tm.textContent = p.team; nm.appendChild(tm);
     const ct = document.createElement('span'); ct.className = 'ct';
     const r = p.received || 0;                              // ← [v0.15] 서버 명단의 받은 횟수
-    ct.textContent = '받은 격려 ' + r + '/' + MAX_RECEIVE + (r >= MAX_RECEIVE ? ' · 마감' : '');
-    b.disabled = r >= MAX_RECEIVE;                          // 3회를 다 받은 사람은 고를 수 없음
+    const full = MAX_RECEIVE != null && r >= MAX_RECEIVE;     // ← [v0.16] 제한이 있을 때만 마감
+    ct.textContent = MAX_RECEIVE == null ? '받은 격려 ' + r : '받은 격려 ' + r + '/' + MAX_RECEIVE + (full ? ' · 마감' : '');
+    b.disabled = full;                                      // 상한을 다 받은 사람은 고를 수 없음
     b.append(av, nm, ct);
     b.addEventListener('click', () => pick(p.id));
     box.appendChild(b);
@@ -849,8 +861,8 @@ function showErr(id, text) { const el = $(id); if (text) el.textContent = text; 
 async function openWrite(draft) {
   if (posting) return;
   if (!(await ev.requireLogin({ action: 'write' }))) return;   // ← [v0.15] 로그인 전이면 로그인 페이지로 — 돌아오면 이 창이 다시 열림
-  if (myWritten >= MAX_WRITE) { showMine(); return; }        // ← [v0.3] 7번을 다 썼으면 내 글로 이동   ← [v0.15] 횟수는 서버 값
-  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다. 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myWritten) + '번)';
+  if (MAX_WRITE != null && myWritten >= MAX_WRITE) { showMine(); return; }   // ← [v0.3] 상한을 다 썼으면 내 글로 이동   ← [v0.15] 횟수는 서버 값   ← [v0.16] 제한이 있을 때만
+  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다.' + (MAX_WRITE == null ? '' : ' 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myWritten) + '번)');   // ← [v0.16] 제한이 없으면 횟수 안내 없이
   $('search').value = ''; $('msg').value = draft && draft.text ? String(draft.text).slice(0, MAX_LEN) : ''; $('msgCnt').textContent = $('msg').value.length;
   $('errTo').hidden = true; $('errMsg').hidden = true; $('errSend').hidden = true; pickedId = null;
   $('pickArea').hidden = false; $('picked').hidden = true; renderPeople();
@@ -885,9 +897,9 @@ $('writeForm').addEventListener('submit', async (e) => {
   } catch (err) {
     const c = err.code;
     if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'write', to: toId, text }); return; }   // 로그인이 풀림 → 다녀와서 쓰던 글 그대로
-    if (c === 'RECIPIENT_LIMIT') { to.received = MAX_RECEIVE; unpick(); showErr('errTo', to.name + ' 님은 방금 ' + MAX_RECEIVE + '번을 모두 받았어요. 다른 분을 골라 주세요.'); }
+    if (c === 'RECIPIENT_LIMIT') { if (MAX_RECEIVE != null) to.received = MAX_RECEIVE; unpick(); showErr('errTo', to.name + ' 님은 방금 ' + MAX_RECEIVE + '번을 모두 받았어요. 다른 분을 골라 주세요.'); }
     else if (c === 'INVALID_RECIPIENT') { unpick(); showErr('errTo', '이 분에게는 남길 수 없어요. 다른 분을 골라 주세요.'); }
-    else if (c === 'AUTHOR_LIMIT') { myWritten = MAX_WRITE; renderWriteUi(); showErr('errSend', '글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. 이미 모두 쓰셨어요.'); }
+    else if (c === 'AUTHOR_LIMIT') { if (MAX_WRITE != null) myWritten = MAX_WRITE; renderWriteUi(); showErr('errSend', '글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. 이미 모두 쓰셨어요.'); }
     else if (c === 'EMPTY_BODY') showErr('errMsg', '격려 한마디를 적어 주세요.');
     else if (c === 'BODY_TOO_LONG') showErr('errMsg', MAX_LEN + '자까지 쓸 수 있어요.');
     else showErr('errSend', '저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
@@ -897,8 +909,9 @@ $('writeForm').addEventListener('submit', async (e) => {
 // ← [v0.3] 버튼 문구: 쓴 횟수에 따라 바뀜
 function renderWriteUi() {
   const c = myWritten, b = $('writeBtn'), l = mine().length;   // ← [v0.15] 쓴 횟수는 서버 값, 내 글 수는 트리에 붙어 있는 것
-  b.textContent = c === 0 ? '격려 한마디 남기기' : c < MAX_WRITE ? '격려 한마디 더 남기기 (' + c + '/' + MAX_WRITE + ')' : MAX_WRITE + '번 모두 작성 · 내 글 보기';
-  b.classList.toggle('done', c >= MAX_WRITE);
+  const capped = MAX_WRITE != null && c >= MAX_WRITE;       // ← [v0.16] 제한이 있을 때만 "모두 작성"
+  b.textContent = c === 0 ? '격려 한마디 남기기' : MAX_WRITE == null ? '격려 한마디 더 남기기' : !capped ? '격려 한마디 더 남기기 (' + c + '/' + MAX_WRITE + ')' : MAX_WRITE + '번 모두 작성 · 내 글 보기';
+  b.classList.toggle('done', capped);
   $('mineBtn').hidden = l === 0; $('mineBtn').textContent = '내가 쓴 글 ' + l;
 }
 let mineIdx = 0;
@@ -906,8 +919,8 @@ function showMine() { const l = mine(); if (l.length) flyToNote(l[mineIdx++ % l.
 
 // ④ 완료 안내   ← [v0.15] 따로 떼어 냄 (자리가 없어 연출을 건너뛰는 경우에도 씀)
 function showDone(toId) {
-  const first = myWritten === 1, left = MAX_WRITE - myWritten;
-  $('dSub').textContent = byId[toId].name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다.' + (left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
+  const first = myWritten === 1, left = MAX_WRITE == null ? Infinity : MAX_WRITE - myWritten;   // ← [v0.16] 제한이 없으면 남은 횟수 안내 없이
+  $('dSub').textContent = who(toId).name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다.' + (MAX_WRITE == null ? '' : left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
   $('dGift').hidden = !first; $('doneSaju').hidden = !first; $('doneMore').hidden = first || left <= 0;
   $('doneOver').hidden = false; $('doneStay').focus({ preventScroll: true }); posting = false;
 }
@@ -921,7 +934,9 @@ function post(row) {
   flyTo({ k: 0.9, x: window.innerWidth / 2 - slot.x * 0.9, y: window.innerHeight / 2 - slot.y * 0.9 }, 800 * q);
   setTimeout(() => {
     // ② 메모가 내려와 붙으며 불이 켜지고 빛 조각이 터짐
-    const n = addNote(row, true); if (!n) { posting = false; return; }
+    let n = null;
+    try { n = addNote(row, true); } catch (_) { n = null; }   // ← [v0.16] 여기서 오류가 나도 "작성 중"이 풀리게 (글은 이미 서버에 저장됨)
+    if (!n) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row.to); return; }   // ← [v0.16] 메모를 붙이지 못한 경우: 안내만 (이전: posting 만 풀고 끝)
     noteTotal += 1; renderCounts(); renderWriteUi();
     if (q) setTimeout(() => burst(n), 520);
     setTimeout(() => {
@@ -999,6 +1014,7 @@ function applyRules() {                                     // 서버 규칙을 
 }
 function syncMe() {                                         // 로그인 상태가 정해지거나 바뀔 때: 내 글·받은 글 표시와 버튼 문구를 맞춤
   myWritten = ev.state.status === 'ok' ? ev.state.me.wall_written : 0;
+  if (ev.state.status === 'ok') { const m = ev.state.me; person(m.id, m.name, m.dept, m.avatar_url); }   // ← [v0.16] 로그인한 본인을 사람 목록에 등록 — 본인 글이 아직 없어도 새 메모에 작성자 이름을 적을 수 있게
   applyRules();
   for (const n of notes) markMine(n);
   if (dataReady) { renderCounts(); renderWriteUi(); }

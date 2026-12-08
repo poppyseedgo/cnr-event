@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.1  받기 전 안내용 기본 규칙에서 Wall 글 수 제한(7번·3회)을 뺌 — 서버 규칙이 "제한 없음"으로 바뀜 (wall.html v0.16). 판정은 전과 같이 서버가 함
  - 2026-12-08  v1.0  최초 작성 — 모든 페이지가 이 파일 하나로 로그인 상태를 공유
      · 접속 정보(주소·공개 키)는 여기 한 곳에만 둠 (SSOT). 공개 키는 브라우저에 노출돼도 되는 키 — 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 씀
      · 로그인 없이 모든 페이지를 볼 수 있음. 로그인이 필요한 동작(글 쓰기·뽑기 등)을 누르면 requireLogin 이 하려던 동작을 기억해 두고 로그인 페이지로 보냄
@@ -27,7 +28,7 @@
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
   var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND'];
-  var RULES_DEFAULT = { wall_max_per_author: 7, wall_max_per_recipient: 3, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
+  var RULES_DEFAULT = { wall_max_per_author: null, wall_max_per_recipient: null, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // ← [v1.1] Wall 글 수 제한 7·3 → null(제한 없음)   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
 
   // 로그인 창에서 돌아올 때 붙는 오류 (라이브러리가 주소를 정리하기 전에 먼저 읽어 둠)
   var urlError = (function () {
