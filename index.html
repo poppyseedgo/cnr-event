@@ -4,6 +4,9 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v2.12  카드 모서리 둥글기 조정 (마크업·동작 코드는 그대로)
+     · 링 카드: PC 32px → 24px, 좁은 화면(휴대폰)은 32px 유지 — 휴대폰은 카드가 47% 로 줄어 그려져 24px 이면 거의 각져 보임
+     · 확대 화면: PC 48px → 32px, 좁은 화면 22px → 32px (둘 다 32px 로 통일)
  - 2026-12-08  v2.11  월 카드를 브랜드실 선정 기사 11건(1~11월)으로 교체 + 확대 화면에 "기사 원문 보기" 링크(새 창). 링·영상·확대 동작은 그대로
      · NEWS 6장 → 11장. 사진이 있는 5장(4·5·6·7·11월)은 그대로, 사진이 없는 6장(1·2·3·8·9·10월)은 임시 색(연핑크·화이트 번갈아)
      · 월 표기는 선정표의 "해당 월" 기준 — 1월 12일 기사는 2월 자리, 10월 7일 기사는 9월 자리(해당 월 대체 선정 기사)
@@ -231,7 +234,7 @@
     position: absolute; left: 50%; top: 50%;
     width: var(--card-w); height: var(--card-h);
     margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
-    padding: 0; border: 0; border-radius: 32px; overflow: hidden;   /* ← [v1.0] 16 → 32 */
+    padding: 0; border: 0; border-radius: 24px; overflow: hidden;   /* ← [v1.0] 16 → 32  ← [v2.12] 32 → 24 (좁은 화면은 아래에서 32 유지) */
     font: inherit; color: #fff; cursor: pointer; pointer-events: auto;
     background: #222 center / cover no-repeat;
     will-change: transform; -webkit-tap-highlight-color: transparent;
@@ -275,7 +278,7 @@
   .zoom {
     position: relative; aspect-ratio: 205 / 237;           /* ← [v1.3] 카드와 같은 비율 */
     height: min(92vh, 900px); max-width: 94vw;             /* 화면 높이의 92% 까지 */
-    border-radius: 48px; overflow: hidden; color: #fff;       /* ← [v1.0] 카드 둥글기에 맞춰 28 → 48 */
+    border-radius: 32px; overflow: hidden; color: #fff;       /* ← [v1.0] 카드 둥글기에 맞춰 28 → 48  ← [v2.12] 48 → 32 */
     background: #222 center / cover no-repeat;
     transform-origin: top left;
     transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -309,7 +312,8 @@
     /* ← [v2.9] 좁은 화면의 확대 카드: 제목이 핑크 영역 안에 들어오게 글자·여백을 줄임 (이전 26px 는 4줄이 되어 사진 위로 올라감) */
     .zoom h2 { font-size: 20px; }
     .zoom .txt { left: 20px; right: 20px; bottom: 26px; }
-    .zoom { height: auto; width: 94vw; max-height: 92vh; border-radius: 22px; }
+    .zoom { height: auto; width: 94vw; max-height: 92vh; border-radius: 32px; }   /* ← [v2.12] 22 → 32 */
+    .card { border-radius: 32px; }                          /* ← [v2.12] 좁은 화면의 링 카드는 32 유지 (PC 만 24) */
     .zoom .txt { left: 24px; right: 24px; bottom: 32px; }
     .zoom .go { margin-top: 12px; padding: 8px 16px; }      /* ← [v2.11] 좁은 화면에서는 링크 버튼도 작게 */
   }
