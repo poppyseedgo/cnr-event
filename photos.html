@@ -5,6 +5,7 @@
 ------------------------------------------------------------
  변경 이력
  - 2026-12-08  v0.7  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가. 화면·동작 코드는 그대로
+     · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
  - 2026-12-08  v0.6  헤더에 공통 계정 자리 추가 — 로그인 전 "로그인" 버튼, 로그인 뒤 이름 알약(이름·부서·로그아웃). 이 페이지는 로그인 없이 전부 볼 수 있음 (화면·기능 코드는 그대로)
  - 2026-12-04  (page-snap v1.2) 메뉴 전환 페이드 적용에 맞춰 <head> 정리 — 글꼴 묶음 주소 통일·미리 연결, page-snap.css / page-snap.js 연결 (화면·기능 코드는 그대로)
  - 2026-12-04  v0.5  흐르는 사진이 넓은 화면에서 잘리던 문제 수정
@@ -112,7 +113,7 @@
 
   @media (max-width: 760px) {
     .top { padding-bottom: 8px; background: linear-gradient(var(--bg) 70%, transparent); }   /* ← [v0.7] 헤더 뒤로 사진이 비치지 않게 (헤더 스타일 본체는 assets/event-core.css) */
-    .wrap { padding: 82px 16px 60px; }   /* ← [v0.7] 헤더가 한 줄이 되어 위로 (이전: 112px) */
+    .wrap { padding: 112px 16px 60px; }
     .flow { margin: 0 -16px; }
     .wheel { height: clamp(420px, 66vh, 600px); } .wcard .cap { font-size: 11px; left: 18px; bottom: 14px; }
     .seg { max-width: 100%; overflow-x: auto; }
@@ -126,7 +127,8 @@
 </head>
 <body>
 
-<header class="top">   <!-- ← [헤더 개편] "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 2). 모양은 assets/event-core.css -->
+<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>

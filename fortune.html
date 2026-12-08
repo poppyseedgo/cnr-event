@@ -5,8 +5,9 @@
 ------------------------------------------------------------
  변경 이력
  - 2026-12-08  v1.6  화면 배치·글꼴을 Figma 'C&R Event · 메뉴별 화면 디자인' 55:763(포춘 쿠키 v1.4 · 기본) 기준으로 맞춤. 뽑기·저장·공유·문구 상자 동작은 그대로
+     · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
      · 헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김
-     · 제목·안내·남은 횟수: 넓은 화면(1280px 이상)에서는 헤더와 같은 줄(위에서 17px). 그보다 좁으면 메뉴와 겹치므로 전처럼 헤더 아래. 남은 횟수 글자 굵기 600 → 400
+     · 제목·안내·남은 횟수: 위치는 전과 같이 헤더 아래(메뉴가 화면 가운데에 있어 헤더 줄로 올리지 않음). 남은 횟수 글자 굵기 600 → 400
      · 쪽지: 나눔명조 400 · 16px · #111 · 여백 22/26px (이전: Noto Serif KR 500 · 16~21px · 붉은 갈색), 양 끝 음영 삭제, 위치는 쿠키 아래쪽 절반에 걸치게 (이전: 쿠키 정중앙)
      · 쪽지 아래 "n번째 문구" 줄 삭제 — 문구만 표시
      · 저장하기·공유하기·한 번 더 뽑기: 쿠키 바로 아래 → 화면 맨 아래 가운데(아래에서 27px), 14px · 굵기 400. 휴대폰·좁은 창에서는 문구 상자 버튼 위
@@ -134,7 +135,7 @@
   .hud h1 { margin: 0 0 10px; font-family: "Petit Formal Script", var(--serif); font-weight: 400; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; }   /* ← [v0.9] 제목을 영문 스크립트 서체로 (이전: Noto Serif KR 500, 28~44px) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
-  @media (min-width: 1280px) { .hud { top: 17px; } }   /* ← [v1.6] 넓은 화면: 제목이 헤더와 같은 줄 (양쪽 메뉴 알약 사이) */
+  /* ← [v1.6] 제목을 헤더 줄로 올리는 규칙(1280px 이상 top 17px)은 넣었다가 뺌 — 메뉴가 화면 가운데로 와서 제목은 헤더 아래(88px) */
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
   .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
@@ -213,7 +214,7 @@
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
-    .hud { top: 60px; }   /* ← [v1.6] 헤더가 한 줄이 되어 위로 (이전: 104px) */
+    .hud { top: 104px; }
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
     .fslip { padding: 16px 20px; }   /* ← [v1.6] */
     .stage > .acts { gap: 8px; }   /* ← [v1.6] */
@@ -227,7 +228,8 @@
 </head>
 <body>
 
-<header class="top">   <!-- ← [헤더 개편] "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 2). 모양은 assets/event-core.css -->
+<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>

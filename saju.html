@@ -5,6 +5,7 @@
 ------------------------------------------------------------
  변경 이력
  - 2026-12-08  v0.3  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개, 이 페이지가 메뉴(오른쪽 알약)에 들어감. 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가
+     · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
      · 열람 자격 판정을 공통 함수(ev.sajuUnlocked)로 — 메뉴의 자물쇠와 같은 판정 한 곳
  - 2026-12-08  v0.2  로그인·DB 연결
      · 열람 자격(격려 한마디를 한 번이라도 남겼는지)을 서버에서 확인 (이전: wall.html 이 이 브라우저에 남긴 기록)
@@ -49,7 +50,8 @@
 </style>
 </head>
 <body>
-<header class="top">   <!-- ← [헤더 개편] "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 2). 모양은 assets/event-core.css -->
+<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>
