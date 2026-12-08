@@ -124,10 +124,10 @@
   /* ← [v0.9] 휴대폰 전용 "가운데 카드 줄" — 가운데 카드만 크게, 한 장씩 걸리는 가로 넘김 */
   .focus { --fw: 36vw; margin: 0 -16px; }
   .focus .ttl { margin: 6px 16px 4px; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 6vw, 30px); line-height: 1.25; }
-  .focus .row { display: flex; align-items: center; gap: 3vw; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  .focus .row { display: flex; align-items: center; gap: 9vw;   /* ← [v0.9] 카드 사이 띄움 (고지 지시. 직전 3vw — 가운데 카드가 커지면 옆 카드와 겹쳤음) */ overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     padding: calc(var(--fw) * 0.3) calc(50% - var(--fw) / 2); }   /* 위아래 여백 = 가운데 카드가 커질 자리 */
   .focus .row::-webkit-scrollbar { display: none; }
-  .fcard { position: relative; flex: none; width: var(--fw); aspect-ratio: 1 / 1.72; border: 0; padding: 0; border-radius: 24px; overflow: hidden; background: #eceae5; color: #fff; text-align: center;
+  .fcard { position: relative; flex: none; width: var(--fw); aspect-ratio: 1 / 1.72; border: 0; padding: 0; border-radius: 16px;   /* ← [v0.9] 둥글기 24 → 16px (고지 지시) */ overflow: hidden; background: #eceae5; color: #fff; text-align: center;
     scroll-snap-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18); will-change: transform; }
   .fcard .cap { bottom: 14px; left: 8px; right: 8px; } .fcard .cap i { font-size: 9px; } .fcard .cap b { font-size: 12px; }
   body.is-wheel .head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 큰 제목이 같은 글이라 작은 제목은 화면에서만 숨김 */
