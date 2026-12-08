@@ -6,7 +6,8 @@
  변경 이력
  - 2026-12-08  v0.8  실제 사진 연결 + 흰 배경 (고지 지시 12/08)
      · 샘플 색 면 → 전달받은 "팀동호회" 사진 72장 (assets/photos/). 폴더 하나 = 묶음 하나 (팀 8 · 동호회 4 · 행사 2), 구분에 "행사" 추가
-     · 카드: 사진 위에 아래 방향 그라데이션(첫 페이지 카드와 같은 방식 — 위는 투명), 맨 아래만 색 + 흐림 처리하고 그 위에 구분·이름 글자
+     · 카드: 맨 아래만 흐림 처리하고 그 위에 구분·이름 글자(흰색). 색 그라데이션은 넣었다가 같은 날 뺌 — 흐림만 남김 (고지 지시)
+     · 흐림은 3겹(2·6·14px)을 겹쳐 아래로 갈수록 서서히 짙어지게 — 경계선이 보이지 않게 (고지 지시)
      · 페이지 배경 빨강 → 흰색. 글자·보기 버튼은 어두운 색으로, 헤더는 밝은 배경용(body.tone-light — assets/event-core.css v1.6)
      · 크게 보기: 사진 전체가 잘리지 않고 보임 (덮는 층 없음), 바탕은 중립 검정
      · 흐르는 사진: 사진이 적은 구분에서도 줄이 끊기지 않게 화면 폭만큼 되풀이
@@ -80,23 +81,21 @@
   .seg button[aria-pressed="true"] { background: #1c1c1a; color: #fff; }   /* ← [v0.8] */
   .filter { margin-bottom: 20px; }
 
-  /* ← [v0.8] 사진 카드 공통 (흐르는 사진 .ph · 아치 휠 .wcard) — 사진 → 아래 방향 그라데이션 → 맨 아래 흐림 → 글자 */
+  /* ← [v0.8] 사진 카드 공통 (흐르는 사진 .ph · 아치 휠 .wcard) — 사진 → 맨 아래 흐림 → 글자 */
   .ph { display: block; width: 100%; border: 0; padding: 0; border-radius: 32px;   /* ← [v0.4] 사진 카드 둥글기 32px */ position: relative; overflow: hidden; color: #1c1c1a; text-align: center; background: #eceae5; }
   .pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.35s; -webkit-user-drag: none; }
   .pic.is-in { opacity: 1; }
   .shim { position: absolute; inset: 0; overflow: hidden; }   /* 불러오는 동안 반짝이는 띠 */
   .shim::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent); animation: sk-shimmer 1.3s ease-in-out infinite; }
-  /* 구분별 색 (이전 샘플 카드의 색 계열 그대로: 팀 = 살구, 동호회 = 분홍, 행사 = 산호) — 색 값은 여기 한 곳 */
-  [data-kind-of="team"]  { --tint: 255 214 170; --tint-mid: 255 229 199; }
-  [data-kind-of="club"]  { --tint: 240 169 186; --tint-mid: 246 196 208; }
-  [data-kind-of="event"] { --tint: 247 176 158; --tint-mid: 250 204 190; }
-  .veil { position: absolute; inset: 38% 0 0 0; pointer-events: none;   /* 첫 페이지 카드와 같은 방식: 위 38% 는 투명, 아래로 갈수록 색 */
-    background: linear-gradient(180deg, rgb(var(--tint) / 0) 0%, rgb(var(--tint-mid) / 0.5) 58%, rgb(var(--tint) / 0.94) 100%); }
-  .frost { position: absolute; inset: auto 0 0 0; height: 30%; min-height: 64px; pointer-events: none;   /* 맨 아래만 흐림 — 위쪽 경계는 서서히 풀림 */
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 55%); mask-image: linear-gradient(180deg, transparent 0%, #000 55%); }
-  .cap { position: absolute; left: 14px; right: 14px; bottom: 18px; display: grid; gap: 3px; justify-items: center; pointer-events: none; }
-  .cap i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.72; }
+  /* ← [v0.8] 색 그라데이션(구분별 색·.veil)은 뺌 — 아래쪽은 흐림만 (고지 지시 12/08) */
+  /* ← [v0.8] 아래쪽 흐림 — 3겹을 겹쳐 위에서 아래로 서서히 짙어지게 (경계선이 보이지 않게). 색은 입히지 않음 */
+  .frost { position: absolute; inset: auto 0 0 0; pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 0.6) 55%, #000 85%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 25%, rgba(0, 0, 0, 0.6) 55%, #000 85%); }
+  .frost.f1 { height: 40%; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }     /* 넓고 옅게 */
+  .frost.f2 { height: 31%; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .frost.f3 { height: 23%; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }   /* 글자 뒤는 가장 짙게 */
+  .cap { position: absolute; left: 14px; right: 14px; bottom: 18px; display: grid; gap: 3px; justify-items: center; pointer-events: none; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }   /* ← [v0.8] 색 바탕이 없으므로 흰 글자 + 옅은 그림자 (어두운·밝은 사진 모두에서 읽히게) */
+  .cap i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.85; }
   .cap b { font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.3; word-break: keep-all; }
 
   /* 흐르는 사진 */
@@ -226,7 +225,7 @@ GROUPS.forEach((g) => {
     PHOTOS.push(p); return p;
   });
 });
-/* ← [v0.8] 카드 안쪽: 사진 → 그라데이션 → 맨 아래 흐림 → 구분·이름 (흐르는 사진·아치 휠 공통) */
+/* ← [v0.8] 카드 안쪽: 사진 → 맨 아래 흐림 → 구분·이름 (흐르는 사진·아치 휠 공통) */
 function fillCard(b, p) {
   b.dataset.kindOf = p.g.kind;
   const shim = document.createElement('span'); shim.className = 'shim';
@@ -234,12 +233,11 @@ function fillCard(b, p) {
   const done = () => { img.classList.add('is-in'); shim.remove(); };
   img.addEventListener('load', done); img.addEventListener('error', () => shim.remove());
   img.src = p.thumb; if (img.complete && img.naturalWidth) done();
-  const veil = document.createElement('span'); veil.className = 'veil';
-  const frost = document.createElement('span'); frost.className = 'frost';
+  const frost = ['f1', 'f2', 'f3'].map((c) => { const f = document.createElement('span'); f.className = 'frost ' + c; return f; });   // ← [v0.8] 흐림 3겹 (서서히 퍼지게)
   const cap = document.createElement('span'); cap.className = 'cap';
   const k = document.createElement('i'); k.textContent = KIND_LABEL[p.g.kind];
   const n = document.createElement('b'); n.textContent = p.g.name;
-  cap.append(k, n); b.append(shim, img, veil, frost, cap);
+  cap.append(k, n); b.append(shim, img, ...frost, cap);   // ← [v0.8] 색 층(veil) 없음 — 흐림만
 }
 
 /* ------------------------------------------------------------
