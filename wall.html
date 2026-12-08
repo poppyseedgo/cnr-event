@@ -4,6 +4,13 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.20  팀 전체 글의 "팀"을 실제 조직도 기준으로 (고지 지시 12/08, 채팅 미리보기 B안 확인 뒤 반영 — 서버: event_org_units_0008)
+     · 팀 목록: 조직도의 모든 단계(Division·실·팀·파트)가 조직도 순서로 나옴. 줄마다 이름 아래에 상위 조직 경로("운영총괄본부 › 프로젝트본부 › CO Division")를 보여 줌
+       상위 단위를 고르면 그 아래 단위 사람까지 모두 받음(인원·메일 수는 서버 값). 본부·전사는 서버가 목록에서 빼고 저장도 거절
+     · 내가 받은 격려: 내 단위뿐 아니라 내 상위 단위가 받은 글도 포함 — 서버가 주는 내 소속 경로(me.teams)로 판정 (이전: 내 팀 하나 me.team)
+     · 단위 표기는 조직도 이름 그대로("CO1-2 전체", "To. CO Division 모두에게") — 뒤에 "팀"을 붙이지 않음(서버 team_label)
+     · 사람 이름 아래 부서 표기는 조직도 소속으로 바뀜(서버 값) — 화면 코드는 그대로
+     · 사람에게 쓰기, 저장·연출·완료 안내, 트리·하트·글씨 표시는 그대로
  - 2026-12-08  v0.19  메모 글씨 표시 기준·글꼴 변경 + 열어 본 메모(상세 카드) 색을 메모 색과 맞춤 (고지 지시 12/08, 채팅 미리보기 A안 확인 뒤 반영)
      · 글씨가 나타나는 기준: 배율 0.42 이상(＋ 세 번) → 전체 보기 배율보다 15% 이상 확대하면(＋ 한 번부터) 작성자와 글이 작게 보임. 전체 보기에서는 전과 같이 색면만
        기준은 화면 크기·모양마다 다른 "전체 보기 배율"(fitK)에 맞춰 계산 — 휴대폰도 같은 규칙
@@ -507,8 +514,8 @@ const who = (id) => byId[id] || { id, name: '', team: '', avatar_url: null };   
 let PEOPLE = null;                                          // ← [v0.15] 받는 사람 목록 (서버 명단, 본인 제외). 작성 창을 열 때 받음 — null 이면 아직 받기 전
 let TEAMS = null;                                           // ← [v0.17] 팀 목록 (서버: 2명 이상인 팀 · 표기 · 인원 · 메일 받을 인원 · 내가 이미 썼는지). null 이면 아직 받기 전
 const teamFace = (label) => ({ kind: 'team', name: label });   // ← [v0.17] 팀을 사람 표시 자리에 그릴 때 — 사람들 아이콘 (event-core.js setAvatar)
-const myTeam = () => (ev.state.status === 'ok' ? ev.state.me.team || null : null);   // ← [v0.17] 내 팀 (통합 기준 — 서버가 준 값)
-const isToMe = (n, me) => !!me && (n.to === me || (!!n.toTeam && n.toTeam === myTeam() && n.from !== me));   // ← [v0.17] 내가 받은 글: 나에게 온 글 + 내 팀에게 온 글(내가 쓴 것 제외)
+const myTeams = () => (ev.state.status === 'ok' ? ev.state.me.teams || [] : []);   // ← [v0.20] 내 단위와 그 상위 단위 전부 (조직도 경로 — 서버가 준 값)   (이전 v0.17: myTeam — 내 팀 하나)
+const isToMe = (n, me) => !!me && (n.to === me || (!!n.toTeam && myTeams().includes(n.toTeam) && n.from !== me));   // ← [v0.20] 내 상위 단위가 받은 글도 포함   // ← [v0.17] 내가 받은 글: 나에게 온 글 + 내 팀에게 온 글(내가 쓴 것 제외)
 const toName = (n) => n.toTeam ? (n.toLabel || n.toTeam) + ' 모두' : who(n.to).name + ' 님';   // ← [v0.17] 받는 쪽 이름 (안내 문구용)
 
 /* ------------------------------------------------------------
@@ -938,7 +945,7 @@ function renderTeams(q, box) {
     const b = document.createElement('button'); b.type = 'button';
     const av = document.createElement('span'); av.className = 'av'; ev.setAvatar(av, teamFace(t.label));
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = t.label + ' 전체';
-    const tm = document.createElement('small'); tm.textContent = t.written ? '이미 한마디를 남긴 팀이에요' : '팀원 모두에게 알림 메일이 갑니다'; nm.appendChild(tm);
+    const tm = document.createElement('small'); tm.textContent = t.written ? '이미 한마디를 남긴 팀이에요' : (t.path || '팀원 모두에게 알림 메일이 갑니다'); nm.appendChild(tm);   // ← [v0.20] 상위 조직 경로를 보여 줌 (맨 위 단위는 경로가 없어 이전 안내 문구)
     const ct = document.createElement('span'); ct.className = 'ct'; ct.textContent = t.members + '명';
     b.disabled = !!t.written;                               // 같은 팀에는 한 번만 (최종 판정은 서버)
     b.append(av, nm, ct);
