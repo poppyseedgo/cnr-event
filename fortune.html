@@ -4,6 +4,10 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.4  문구 개수(77) 표시를 화면에서 모두 뺌, 저장 이미지 배치 변경
+     · 뺀 곳: 쪽지 아래 "· 전체 77개", 문구 상자 버튼·상자 제목의 "n / 77개"(→ "n개"), 다 모았을 때 안내 제목 "77개를 모두 모았어요"(→ "문구를 모두 모았어요")
+       개수 값 자체(TOTAL — 서버 event_rules 가 정본)는 다 모았는지 판정에 그대로 씀
+     · 저장·공유 이미지: 쿠키가 가려지지 않게 쪽지를 쿠키 아래로 내림 (이전: 쿠키 위 가운데)
  - 2026-12-08  v1.3  내 문구 상자 개편 — 쿠키 위에 다시 펼치기·지우기·이미지로 저장/공유, 쿠키 결 살짝 정리
      · 상자 속 문구를 누르면 어두운 배경 없이, 접시 위 쿠키 위에 쪽지만 그대로 펼쳐짐 (이전: 화면을 어둡게 덮고 가운데에 쪽지 — .reveal·.slip 삭제)
      · 문구 지우기: 상자 목록의 "지우기", 펼친 쪽지 아래의 "지우기". 지운 만큼 뽑기 횟수가 돌아옴 — 서버 함수 fortune_delete (마이그레이션 event_fortune_delete_0010)
@@ -343,11 +347,11 @@ function renderHud() {
   const left = $('hudLeft'), jar = $('jarCount');
   const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
   left.classList.toggle('sk', waiting); jar.classList.toggle('sk', waiting);   // ← [v0.7] 받는 동안 스켈레톤
-  if (waiting) { left.textContent = '남은 뽑기 0회'; jar.textContent = '0 / 00개'; return; }
+  if (waiting) { left.textContent = '남은 뽑기 0회'; jar.textContent = '00개'; return; }   // ← [v1.4]
   if (!loggedIn()) { left.textContent = '로그인하면 ' + MAX_DRAWS + '번 뽑을 수 있어요'; jar.textContent = '로그인하고 열기'; return; }   // ← [v0.7] 로그인 전
   if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; return; }
   left.textContent = '남은 뽑기 ' + drawsLeft() + '회';
-  jar.textContent = drawnCount() + ' / ' + TOTAL + '개';
+  jar.textContent = drawnCount() + '개';   // ← [v1.4] 전체 개수 표시 삭제 (이전: n / 77개)
 }
 
 /* ------------------------------------------------------------
@@ -410,7 +414,7 @@ function drawCrumbs() {
    ------------------------------------------------------------ */
 function canDraw() {                                         // ← [v0.7] 화면에서 먼저 걸러 줌 — 최종 판정은 서버
   if (!mineList) { if (mineFail) ev.toast('기록을 불러오지 못했어요. 새로고침해 주세요.'); return false; }   // 아직 내 기록을 받는 중
-  if (drawnCount() >= TOTAL) { showNotice(TOTAL + '개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.'); return false; }
+  if (drawnCount() >= TOTAL) { showNotice('문구를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.'); return false; }
   if (drawsLeft() <= 0) { showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.'); return false; }
   return true;
 }
@@ -440,7 +444,7 @@ function openCookie() {
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
     $('drawText').textContent = d.body;
-    $('drawNo').textContent = d.seq + '번째 문구 · 전체 ' + TOTAL + '개';
+    $('drawNo').textContent = d.seq + '번째 문구';   // ← [v1.4] 전체 개수 표시 삭제
     $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
     setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
     if (shake) shake.cancel();
@@ -458,7 +462,7 @@ function openCookie() {
     const c = err.code;
     if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'draw' }); return; }   // 로그인이 풀림
     if (c === 'FORTUNE_LIMIT') { mineP = null; loadMine(); showNotice('뽑기를 모두 썼어요', '받은 뽑기를 전부 사용했습니다. 내 문구 상자에서 다시 볼 수 있어요.'); }
-    else if (c === 'FORTUNE_EXHAUSTED') showNotice(TOTAL + '개를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.');
+    else if (c === 'FORTUNE_EXHAUSTED') showNotice('문구를 모두 모았어요', '준비된 문구를 전부 만나셨습니다. 내 문구 상자에서 다시 볼 수 있어요.');
     else { mineP = null; loadMine(); showNotice('뽑지 못했어요', '연결이 잠시 끊겼어요. 남은 횟수를 확인한 뒤 다시 눌러 주세요.'); }   // 서버에 기록됐을 수도 있으므로 기록을 다시 받음
   });
 }
@@ -530,7 +534,7 @@ async function makeCard(note) {
   c.font = script; c.fillStyle = '#fff'; c.shadowColor = 'rgba(40,0,3,.45)'; c.shadowBlur = 18; c.fillText('Fortune Cookie', CW / 2, 92);
   c.font = serif;                                            // 쪽지
   const padX = 56, w = 860, lines = wrapLines(c, note.body, w - padX * 2), lh = 70;
-  const h = 54 + lines.length * lh + 62, x = (CW - w) / 2, cy = oy + (p.ck[1] + p.ck[3] / 2) * k, y = cy - h / 2;
+  const h = 54 + lines.length * lh + 62, x = (CW - w) / 2, y = oy + (p.ck[1] + p.ck[3]) * k + 56;   // ← [v1.4] 쪽지를 쿠키 아래로 (이전: 쿠키 가운데에 겹침)
   c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 60; c.shadowOffsetY = 34;
   const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#fffdf7'); g.addColorStop(1, '#f4ecdb');
   c.fillStyle = g; c.fillRect(x, y, w, h);
@@ -594,7 +598,7 @@ async function openShelf() {                                 // ← [v0.7] 로�
     grid.appendChild(box);
   }
   $('shelfNone').hidden = mineList.length > 0;
-  $('shelfCount').textContent = mineList.length + ' / ' + TOTAL + '개';
+  $('shelfCount').textContent = mineList.length + '개';   // ← [v1.4] 전체 개수 표시 삭제
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
 }
@@ -606,7 +610,7 @@ function viewNote(m) {                                       // m: 내 문구 �
   if (paperOut || viewing) resetCookie(true);
   viewing = m; shown = { seq: m.seq, body: m.body };
   $('drawText').textContent = m.body;
-  $('drawNo').textContent = m.seq + '번째로 뽑은 문구 · 전체 ' + TOTAL + '개';
+  $('drawNo').textContent = m.seq + '번째로 뽑은 문구';   // ← [v1.4] 전체 개수 표시 삭제
   setActs(true); $('hudHint').style.visibility = 'hidden';
   scene.classList.add('view');                               // 쿠키는 그대로, 쪽지만 떠오름 (CSS)
   prepareCard();
