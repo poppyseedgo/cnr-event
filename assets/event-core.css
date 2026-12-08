@@ -3,6 +3,9 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.9  띠 배너 크기를 80%로 (고지 지시 12/08 — Figma 78:203 값에 0.8 을 곱함)
+     · 높이 49 → 39px, 한글 문구 17 → 13.6px, "SECRET GIFT" 30 → 24px, 문구 사이 40 → 32px. 글꼴·두께(400)·색·흐름 속도(30px/초)는 그대로
+     · 헤더와 각 페이지 위쪽 여백은 --gift-h 를 따라 함께 10px 올라감
  - 2026-12-08  v1.8  헤더 위 흐르는 띠 배너(.ev-gift) 추가 — Figma 'C&R Event · 메뉴별 화면 디자인' 78:203 (고지 지시 12/08 — 처음 32:224, 같은 날 디자인 변경본 78:203 으로) · event-core.js v1.6 과 한 쌍
      · 띠: 화면 맨 위 고정, 높이 49px(Figma 틀 높이 — 위아래 5 + 큰 글자 줄), 바탕 #b20000, 글자 흰색 · 줄높이 기본, 문구 사이 40px
      · 글꼴: 한글 문구 Pretendard 400 · 17px / "SECRET GIFT" Instrument Serif 400 · 30px (둘 다 이미 받는 글꼴 — 글꼴 묶음 주소는 그대로)
@@ -47,12 +50,12 @@
 
 /* ← [v1.1] 헤더 — 전 페이지 공통 (이전: 각 페이지의 <style> 에 복사돼 있던 규칙) */
 /* ← [v1.8] 헤더 위 흐르는 띠 배너 (Figma 78:203). 높이는 --gift-h 한 곳 */
-:root { --gift-h: 49px; }
+:root { --gift-h: 39px; }   /* ← [v1.9] 49 → 39 (80%) */
 .ev-gift { position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--gift-h); overflow: hidden; background: #b20000; color: #fff; line-height: normal; white-space: nowrap; }
 .ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; animation: ev-gift-flow var(--gift-dur, 0s) linear var(--gift-delay, 0s) infinite; }   /* 한 묶음 폭(--gift-unit)만큼 오른쪽으로 가면 제자리 — 이음매 없음 */
-.ev-gift-track span { flex: none; padding-right: 40px; font-weight: 400; }
-.ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 17px; }
-.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 30px; }
+.ev-gift-track span { flex: none; padding-right: 32px; font-weight: 400; }   /* ← [v1.9] 문구 사이 40 → 32 */
+.ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 13.6px; }   /* ← [v1.9] 17 → 13.6 */
+.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 24px; }   /* ← [v1.9] 30 → 24 */
 @keyframes ev-gift-flow { from { transform: translate3d(calc(-1 * var(--gift-unit, 0px)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
 @media (hover: hover) { .ev-gift:hover .ev-gift-track { animation-play-state: paused; } }
 html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 때 띠는 화면과 따로 찍어 제자리에 둠 (헤더와 같은 방식) */
