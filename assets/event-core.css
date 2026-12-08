@@ -3,6 +3,9 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.5  헤더 뒤 화면 전체를 흐리게 (고지 요청 12/08 — 시험)
+     · 헤더 폭 전체에 흐림 막(.top::before)을 깔고, 아래쪽 45%는 서서히 풀려 경계선이 생기지 않게 함. 색은 입히지 않고 흐림만
+     · 막은 눌리지 않음(헤더의 빈 곳은 전처럼 뒤 화면이 눌림)
  - 2026-12-08  v1.4  헤더를 Figma 55:763 최신본대로 (고지 지시 12/08)
      · "C&R EVENT": Instrument Serif 400 · 16px (이전: Pretendard 700)
      · 주 메뉴 알약: 화면 정중앙 고정(왼쪽·오른쪽 폭과 무관), 바탕 흰색 10% (이전 20%)
@@ -32,6 +35,8 @@
 
 /* ← [v1.1] 헤더 — 전 페이지 공통 (이전: 각 페이지의 <style> 에 복사돼 있던 규칙) */
 .top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 73px; padding: 16px 28px; font-size: 14px; pointer-events: none; }   /* ← [v1.4] 이름(왼쪽) · 주 메뉴(정중앙, 따로 띄움) · 보조 메뉴 + 계정(오른쪽) */
+.top::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }   /* ← [v1.5] 헤더 뒤 전체 흐림 — 아래로 갈수록 풀림 */
 .top b { margin-right: auto; font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-weight: 400; font-size: 16px; white-space: nowrap; color: #fff; }   /* ← [v1.4] Instrument Serif 400 · 16px (v1.3: Pretendard 700) */   /* ← [v1.1] 헤더의 빈 곳은 뒤 화면이 눌리게 */
 .top > * { pointer-events: auto; }
 .menus { display: contents; }   /* ← [v1.4] 묶음 틀은 없는 셈 — 주 메뉴는 정중앙, 보조 메뉴는 오른쪽에 따로 놓임 (v1.3: 한 묶음으로 가운데) */
