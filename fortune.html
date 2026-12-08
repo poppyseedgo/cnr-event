@@ -4,10 +4,22 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
- - 2026-12-08  v1.6  쪽지에는 문구만 — 순번 안내 삭제
-     · 뺀 곳: 쪽지 아래 "n번째 문구"·"n번째로 뽑은 문구", 문구 상자 목록 카드의 "n번째로 뽑은 문구"
-     · 쪽지 안쪽 여백을 위아래 같게 맞춤 (안내 줄이 빠진 만큼)
-     · 순번 값(seq)은 그대로 씀 — 지우기·저장 파일 이름에 필요
+ - 2026-12-08  v1.6  화면 배치·글꼴을 Figma 'C&R Event · 메뉴별 화면 디자인' 55:763(포춘 쿠키 v1.4 · 기본) 기준으로 맞춤. 뽑기·저장·공유·문구 상자 동작은 그대로
+     · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
+     · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
+     · 헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김
+     · 제목: Instrument Serif 400 · 70px · 줄높이 1 (이전: Petit Formal Script 50px), 위에서 65px — 가운데 메뉴 알약 바로 아래
+     · "남은 뽑기 n회" 알약은 화면에서 숨김 (Figma 최신본에 없음). 요소와 갱신 코드는 그대로 두어 CSS 한 줄로 되살릴 수 있음. 남은 횟수는 뽑은 뒤 "한 번 더 뽑기 (남은 n회)" 버튼에 표시됨
+     · 쪽지: 나눔명조 400 · 16px · #111 · 여백 22/26px (이전: Noto Serif KR 500 · 16~21px · 붉은 갈색), 양 끝 음영 삭제, 위치는 쿠키 아래쪽 절반에 걸치게 (이전: 쿠키 정중앙)
+     · 쪽지 아래 "n번째 문구" 줄 삭제 — 문구만 표시
+       (main 에 먼저 올라간 "순번 안내 삭제" 수정과 같은 내용이라 이 판으로 합침 — 순번 값 seq 는 지우기·저장 파일 이름에 그대로 씀)
+     · 저장하기·공유하기·한 번 더 뽑기: 쿠키 바로 아래 → 화면 맨 아래 가운데(아래에서 27px), 14px · 굵기 400. 휴대폰·좁은 창에서는 문구 상자 버튼 위
+     · 접시: 안내 글 아래 ~ 화면 끝 → 안내 글 아래 ~ 하단 버튼 위 (버튼 자리를 재서 맞춤)
+     · 내 문구 상자 버튼: 나눔명조 400, 개수 14px (이전: Pretendard 600, 개수 12px). 상자 안 문구 카드도 나눔명조
+     · 글꼴 묶음에 나눔명조 추가 (전 페이지 같은 주소)
+     · 문구 상자: 카드 아래 "n번째로 뽑은 문구" 줄 삭제, 목록 위에 "문구를 지우면 지운 만큼 다시 뽑을 수 있어요" 안내 추가
+     · 뽑기를 다 쓴 화면 추가: 쿠키 없는 빈 접시(assets/fortune/oval-empty.webp — Figma 47:1002 의 빈 접시에서 안쪽 면만 가져와 원본 접시 사진에 위치·색을 맞춰 합성. 접시 테두리·천은 원본 그대로라 바뀔 때 어긋나지 않음)에 부스러기만 남고, 접시 위에 작은 종이가 놓이고 그 위에 "n번을 모두 뽑았어요 / 문구를 지우면 다시 뽑을 수 있어요" 안내가 적힘(제목 아래 안내 줄은 그동안 숨김 — 자리는 그대로라 접시 크기가 변하지 않음) + 종이 안에 "내 문구 상자 열기" 버튼
+       판정은 doneNow() 한 곳 — 로그인했고 기록을 받았고 남은 뽑기가 0. 쪽지가 떠 있거나 상자에서 다시 펼쳐 보는 동안에는 쿠키가 보여야 하므로 적용하지 않음
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
      · 이미지 속 쿠키: 금 간 쿠키 → 온전한 쿠키 (방금 뽑았을 때도, 상자에서 다시 펼쳤을 때도 같은 이미지)
      · 쪽지 위치: 쿠키 아래쪽에 살짝 걸치게 (이전 v1.4: 쿠키 아래로 완전히 내림)
@@ -97,18 +109,19 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.7] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.7] 로그인 상태·서버 함수 호출 -->
 <style>
+  /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root {
     --bg: #770000;            /* index.html 과 같은 배경색 */
     --ink: #fff;
     --ink-sub: #f3c9cc;
-    --serif: "Noto Serif KR", "Nanum Myeongjo", serif;
+    --serif: "Nanum Myeongjo", "Noto Serif KR", serif;   /* ← [v1.6] 나눔명조를 먼저 (이전: Noto Serif KR 먼저) */
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -120,25 +133,16 @@
   [hidden] { display: none !important; }                    /* ← [v0.2] hidden 속성이 다른 display 지정에 덮이지 않게 */
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-  /* 헤더 — index.html 과 동일 (공통 틀은 마지막 단계에서 한 파일로 합칠 예정) */
-  .top {
-    position: fixed; inset: 0 0 auto 0; z-index: 20;
-    display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    padding: 16px 28px; font-size: 14px;
-  }
-  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
-  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
-  .menu a[aria-current="page"] { color: #7a0d14; background: #fff; }
 
   .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
 
   /* 안내 글과 남은 횟수 */
-  .hud { position: absolute; left: 0; right: 0; top: 88px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
-  .hud h1 { margin: 0 0 10px; font-family: "Petit Formal Script", var(--serif); font-weight: 400; font-size: clamp(30px, 4.6vw, 50px); line-height: 1.25; }   /* ← [v0.9] 제목을 영문 스크립트 서체로 (이전: Noto Serif KR 500, 28~44px) */
+  .hud { position: absolute; left: 0; right: 0; top: 65px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
+  .hud h1 { margin: 0 0 10px; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: capitalize; }   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
-  .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 600; font-size: 14px; }
+  .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
+  .hud .left { display: none; }   /* ← [v1.6] Figma 최신본에 없어 숨김 — 이 줄만 지우면 다시 보임 */
+  /* ← [v1.6] 제목을 헤더 줄로 올리는 규칙(1280px 이상 top 17px)은 넣었다가 뺌 — 메뉴가 화면 가운데로 와서 제목은 헤더 아래(88px) */
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
   .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
@@ -150,6 +154,18 @@
   .pic .photo, .pic canvas { inset: 0; width: 100%; height: 100%; }
   .pic .crackimg { opacity: 0; transition: opacity 0.1s linear; }            /* 금 간 쿠키 — 열리는 순간 온전한 쿠키 위에 겹쳐 나타남 */
   .pic .whole { background: center / 100% 100% no-repeat; transition: opacity 0.1s linear; }   /* 흔들림용 쿠키(사진 속 쿠키와 같은 그림을 같은 자리에) */
+  .pic .emptyimg { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease; }   /* ← [v1.6] 빈 접시 — 뽑기를 다 썼을 때 쿠키 사진 위를 덮음 */
+  .scene.done .emptyimg { opacity: 1; }
+  .scene.done .whole { opacity: 0; }
+  .scene.done .cookie { display: none; }   /* ← [v1.6] 누를 쿠키가 없음 */
+  .donemsg { position: absolute; left: 50%; width: min(78vw, 300px); padding: 16px 20px; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; word-break: keep-all;
+    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #111; box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 24px 36px rgba(0, 0, 0, 0.4); }   /* ← [v1.6] 빈 접시 위에 놓인 작은 종이 — 쪽지(.fslip)와 같은 종이·글자색, 크기만 작게 */
+  .donemsg b { display: block; margin-bottom: 6px; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.5; }
+  .donemsg span { display: block; font-family: var(--serif); font-size: 13px; line-height: 1.6; color: #5b4a3c; }
+  .donemsg { visibility: hidden; }
+  .donemsg .btn { height: 36px; margin-top: 12px; padding: 0 16px; background: #770000; color: #fff; font-size: 13px; }   /* ← [v1.6] 종이 안의 "내 문구 상자 열기" */
+  .scene.done .donemsg { opacity: 1; visibility: visible; pointer-events: auto; }
+  .stage.fin .hud p { visibility: hidden; }   /* ← [v1.6] 다 뽑았을 때는 접시 위 안내가 대신함 (자리는 남겨 접시가 움직이지 않게) */
   .scene.open .crackimg { opacity: 1; }
   .scene.open .whole { opacity: 0; }
   .cookie { position: absolute; border: 0; padding: 0; background: none; border-radius: 40% 40% 30% 30%; }
@@ -158,26 +174,24 @@
 
   /* ← [v0.8] 쪽지 — 쿠키 위 가운데, 수평 */
   .fslip {
-    position: absolute; left: 50%; width: min(86vw, 500px); padding: 22px 26px; text-align: center; pointer-events: none;   /* ← [v1.6] 위아래 여백 같게 (이전: 20px 26px 16px) */
-    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #8a1d12;
+    position: absolute; left: 50%; width: min(86vw, 500px); padding: 22px 26px; text-align: center; pointer-events: none;   /* ← [v1.6] 여백 20/26/16 → 22/26 */
+    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #111;   /* ← [v1.6] 글자색 #8a1d12 → #111 */
     box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 34px 50px rgba(0, 0, 0, 0.45);
     opacity: 0; transform: translate(-50%, -30%) scale(0.15);
   }
-  .fslip::before, .fslip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; }
-  .fslip::before { left: 0; background: linear-gradient(90deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip::after { right: 0; background: linear-gradient(270deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip p { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(16px, 2.1vw, 21px); line-height: 1.6; word-break: keep-all; }   /* ← [v0.9] 행운 문구를 명조체로 (이전: Pretendard 600) */
+  /* ← [v1.6] 쪽지 양 끝 음영(::before · ::after)과 "n번째 문구" 줄(span) 삭제 */
+  .fslip p { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.6; word-break: keep-all; }   /* ← [v1.6] 나눔명조 400 · 16px 고정 (이전: Noto Serif KR 500 · 16~21px) */
   .scene.open .fslip, .scene.view .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
   @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
   @keyframes slipBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -54%); } }
 
   .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
   .acts.out { opacity: 1; }
-  .scene > .acts { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v0.8] 뽑은 뒤의 버튼은 쿠키 바로 아래 */
-  .scene > .acts.out { pointer-events: auto; }
-  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+  .stage > .acts { position: absolute; left: 50%; bottom: 27px; z-index: 6; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v1.6] 뽑은 뒤의 버튼은 화면 맨 아래 가운데 (이전: 쿠키 바로 아래 — .scene 안) */
+  .stage > .acts.out { pointer-events: auto; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 14px; font-weight: 400; text-decoration: none; display: inline-flex; align-items: center; }   /* ← [v1.6] 15px·600 → 14px·400 */
   .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
-  .scene .btn.ghost { background: rgba(24, 8, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }   /* ← [v1.3] 사진 위에서도 읽히게 */
+  .stage .btn.ghost { background: rgba(24, 8, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }   /* ← [v1.3] 사진 위에서도 읽히게 */
   .btn:disabled { opacity: 0.55; cursor: default; }   /* ← [v1.3] */
 
   /* ← [v1.3] 문구 상자에서 다시 펼쳐 보는 어두운 화면(.reveal·.slip) 삭제 — 쿠키 위 쪽지(.fslip)를 같이 씀 */
@@ -192,12 +206,12 @@
   .notice .btn.ghost { background: #efe7da; color: #5b4a3c; }
 
   /* ← [v0.3] 내 문구 상자: 왼쪽 아래 상자 버튼 + 열었을 때의 쪽지 목록 */
-  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-size: 14px; font-weight: 600; text-align: left; }
+  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-family: var(--serif); font-size: 14px; font-weight: 400; text-align: left; }   /* ← [v1.6] 나눔명조 400 (이전: Pretendard 600) */
   .jar .ico { position: relative; width: 44px; height: 38px; flex: none; }
   .jar .ico i { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #1c6b43; border-radius: 4px 4px 7px 7px; }
   .jar .ico i::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #e2b65a; }
   .jar .ico b { position: absolute; left: 7px; right: 7px; top: 2px; height: 16px; background: #fffdf6; border-radius: 2px; transform: rotate(-6deg); }
-  .jar small { display: block; font-size: 12px; font-weight: 500; color: #f3c9cc; }
+  .jar small { display: block; font-size: 14px; font-weight: 400; color: #f3c9cc; }   /* ← [v1.6] 12px·500 → 14px·400 */
   .jar.bump { animation: jarBump 0.5s ease; }
   @keyframes jarBump { 0%,100% { transform: none; } 30% { transform: translateY(-8px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
   .shelf { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 0, 3, 0.72); }
@@ -213,34 +227,40 @@
   .shelf .ndel:hover { background: #f6ece4; }
   .shelf .note:hover { border-color: #c9b89c; }
   .shelf .note p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.55; }
+  /* ← [v1.6] 카드 아래 "n번째로 뽑은 문구"(span) 삭제 */
+  .shelf .tip { margin: 0; padding: 0 24px 14px; font-size: 14px; line-height: 1.5; color: #8a7a68; }   /* ← [v1.6] 지우면 다시 뽑을 수 있다는 안내 */
   .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
 
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
-    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
-    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .menu::-webkit-scrollbar { display: none; }
-    .menu a { padding: 8px 12px; font-size: 13px; }
-    .hud { top: 104px; }
+    .hud { top: 98px; }   /* ← [v1.6] */
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
-    .fslip { padding: 17px 20px; }   /* ← [v1.6] (이전: 16px 20px 13px) */
+    .fslip { padding: 16px 20px; }   /* ← [v1.6] */
+    .stage > .acts { gap: 8px; }   /* ← [v1.6] */
+    .stage > .acts .btn { height: 40px; padding: 0 14px; font-size: 13px; }   /* ← [v1.6] 세 버튼이 한 줄에 들어가게 */
     .shelf .sheet { max-height: 88vh; }
     .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
   }
+  @media (max-width: 860px) { .stage > .acts { bottom: 84px; } }   /* ← [v1.6] 좁은 창·휴대폰: 왼쪽 아래 문구 상자 버튼과 겹치지 않게 그 위로 */
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <b>C&amp;R EVENT</b>
-  <nav class="menu" aria-label="메뉴">
-    <a href="index.html">CEO 송년사</a>
-    <a href="fortune.html" aria-current="page">포춘 쿠키</a>
-    <a href="wall.html">격려 한마디 &amp; Wall</a>
-    <a href="photos.html">팀·동호회 사진</a>
-  </nav>
+<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
+  <div class="menus">
+    <nav class="menu" aria-label="메뉴">
+      <a href="index.html">CEO 송년사</a>
+      <a href="fortune.html" aria-current="page">포춘 쿠키</a>
+      <a href="wall.html">격려 한마디 &amp; Wall</a>
+    </nav>
+    <nav class="menu" aria-label="메뉴 더 보기">
+      <a href="saju.html" data-saju data-locked><i class="lock" aria-hidden="true"></i>2027 정미년 사주운세</a>
+      <a href="photos.html">팀·동호회 사진</a>
+    </nav>
+  </div>
 </header>
 
 <main class="stage" id="stage">
@@ -255,19 +275,21 @@
     <div class="pic">
       <img class="photo" id="photo" alt="붉은 천 위 은색 접시에 놓인 포춘 쿠키" draggable="false">
       <div class="whole" id="whole"></div>
+      <img class="emptyimg" id="emptyimg" alt="" draggable="false">   <!-- ← [v1.6] 빈 접시 -->
       <img class="crackimg" id="crackimg" alt="" draggable="false">
       <canvas id="fx"></canvas>
     </div>
     <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
     <div class="flash" id="flash"></div>
-    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] 순번 안내(#drawNo) 삭제 — 문구만 -->
-    <div class="acts" id="acts">
-      <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
-      <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
-      <button class="btn" id="againBtn" type="button"></button>
-      <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
-      <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
-    </div>
+    <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
+    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
+  </div>
+  <div class="acts" id="acts">   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->
+    <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
+    <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
+    <button class="btn" id="againBtn" type="button"></button>
+    <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
+    <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
   </div>
 </main>
 
@@ -296,6 +318,7 @@
       <h2 id="shelfTitle">내 문구 상자<span id="shelfCount"></span></h2>
       <button class="x" id="shelfClose" type="button" aria-label="닫기">×</button>
     </header>
+    <p class="tip" id="shelfTip" hidden>문구를 지우면 지운 만큼 다시 뽑을 수 있어요.</p>   <!-- ← [v1.6] -->
     <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 눌러 첫 문구를 만나 보세요.</p>   <!-- ← [v0.8] 골라 → 눌러 -->
     <div class="grid" id="shelfGrid"></div>
   </div>
@@ -336,7 +359,7 @@ function loadMine() {                                       // 내 문구를 서
    ------------------------------------------------------------ */
 const PW = 1600, PH = 2010, A = 'assets/fortune/';
 const PLATES = {
-  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
+  oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp', empty: A + 'oval-empty.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
            ck: [525, 749, 539, 457], kr: [519, 743, 551, 469], plate: [225, 194, 1147, 1696] }   // ← [v1.1] 2배 해상도 쿠키 사진에 맞춘 자리
 };
 const plate = 'oval';   // ← [v1.0] 타원 접시로 확정 (이전: 타원·원형을 버튼으로 바꿔 보고 브라우저에 기억)
@@ -349,7 +372,8 @@ const stage = $('stage'), scene = $('scene'), whole = $('whole'), crackimg = $('
 const fx = $('fx'), ctx = fx.getContext('2d'), flash = $('flash'), fslip = $('fslip'), acts = $('acts');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function renderHud() {
+function renderHud() { paintHud(); syncDone(); }   // ← [v1.6] 표시를 고친 뒤 다 뽑은 화면도 맞춤
+function paintHud() {
   const left = $('hudLeft'), jar = $('jarCount');
   const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
   left.classList.toggle('sk', waiting); jar.classList.toggle('sk', waiting);   // ← [v0.7] 받는 동안 스켈레톤
@@ -358,6 +382,17 @@ function renderHud() {
   if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; return; }
   left.textContent = '남은 뽑기 ' + drawsLeft() + '회';
   jar.textContent = drawnCount() + '개';   // ← [v1.4] 전체 개수 표시 삭제 (이전: n / 77개)
+}
+// ← [v1.6] 뽑기를 다 쓴 화면 — 판정은 여기 한 곳
+function doneNow() { return loggedIn() && !!mineList && !mineFail && drawsLeft() <= 0 && !drawing && !paperOut && !viewing; }
+let doneShown = false;
+function syncDone() {
+  const d = doneNow(); if (d === doneShown) return; doneShown = d;
+  scene.classList.toggle('done', d);
+  stage.classList.toggle('fin', d);                          // 제목 아래 안내 줄은 숨기고 접시 위 안내를 보임
+  $('doneTitle').textContent = MAX_DRAWS + '번을 모두 뽑았어요';
+  if (d) crumbs = restCrumbs(); else if (!paperOut) crumbs = [];
+  drawCrumbs();
 }
 
 /* ------------------------------------------------------------
@@ -369,7 +404,7 @@ function place(el, r) {                                      // 사진 좌표 �
 }
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 12, bottom = vh - 16;
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 8, bottom = acts.getBoundingClientRect().top - 6;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16)
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
   const wMax = vw * 0.94 / pf;                                       // 접시 폭이 화면 폭의 94%를 넘지 않게
@@ -385,11 +420,13 @@ function layout() {
 function setPlate() {                                        // ← [v1.0] 사진·자리 지정 (이전: 접시 2종을 바꿔 끼움)
   const p = PLATES[plate];
   stage.style.backgroundColor = p.edge; stage.style.backgroundImage = 'url(' + p.cloth + ')';   // ← [v0.9] 천 무늬
-  $('photo').src = p.photo; crackimg.src = p.crack; whole.style.backgroundImage = 'url(' + p.cookie + ')';
+  $('photo').src = p.photo; $('emptyimg').src = p.empty; crackimg.src = p.crack;   /* ← [v1.6] 빈 접시 */ whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
-  fslip.style.top = cy; flash.style.top = cy;
-  acts.style.top = ((p.ck[1] + p.ck[3]) / PH * 100 + 3.5) + '%';
+  flash.style.top = cy;
+  $('doneMsg').style.top = ((p.ck[1] + p.ck[3] * 0.5) / PH * 100) + '%';   // ← [v1.6] 빈 접시 위 종이: 쿠키가 있던 자리 한가운데
+  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.69) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 69% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
+  // ← [v1.6] 버튼 위치 지정 삭제 — 화면 맨 아래 고정 (CSS)
   layout();
 }
 
@@ -406,6 +443,22 @@ function spawnCrumbs(n, power) {
   }
 }
 function stepCrumbs(dt) { const f = Math.exp(-3.4 * dt); for (const c of crumbs) { c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.vx *= f; c.vy *= f; c.vr *= f; } }
+function restCrumbs() {                                      // ← [v1.6] 빈 접시에 남은 부스러기 — 늘 같은 자리 (정해진 씨앗의 난수)
+  let s = 20261208; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const P = PLATES[plate], c = P.ck, cols = ['#f3c06a', '#e8a747', '#f8d695', '#cf8a2e', '#dd9a3b'], out = [];
+  const cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2;          // 쿠키가 있던 자리 한가운데 = 종이 한가운데
+  const fx0 = P.plate[0] + P.plate[2] / 2, fy0 = P.plate[1] + P.plate[3] / 2, frx = P.plate[2] * 0.29, fry = P.plate[3] * 0.275;   // 접시 안쪽 평평한 면(타원)
+  for (let i = 0; i < 66; i++) {
+    const up = i % 2 ? -1 : 1;                               // 종이 위쪽·아래쪽에 번갈아
+    const y = cy + up * c[3] * (0.40 + Math.pow(r(), 1.5) * 0.66);   // 종이 가장자리 바로 밖에서 시작해 멀어질수록 드물게
+    const half = frx * Math.sqrt(Math.max(0, 1 - Math.pow((y - fy0) / fry, 2))) * 0.86;   // 그 높이에서 평평한 면의 반폭 — 접시 턱에 올라가지 않게
+    const x = fx0 + (r() * 2 - 1) * Math.min(half, c[2] * 0.62);
+    const k = 3 + (r() * 3 | 0), rad = 2.5 + r() * (i < 12 ? 11 : 6), pts = [];   // 큰 조각은 몇 개만
+    for (let j = 0; j < k; j++) { const t = j / k * Math.PI * 2; pts.push([Math.cos(t) * rad * (0.6 + r() * 0.4), Math.sin(t) * rad * (0.6 + r() * 0.4)]); }
+    if (half > 20) out.push({ x, y, vx: 0, vy: 0, rot: r() * 6, vr: 0, pts, c: cols[i % cols.length] });
+  }
+  return out;
+}
 function drawCrumbs() {
   ctx.clearRect(0, 0, PW, PH);
   for (const c of crumbs) for (const sh of [1, 0]) {         // 그림자 먼저, 그 위에 부스러기
@@ -440,7 +493,7 @@ cookie.addEventListener('click', pickCookie);
 //   (이전 openReveal: 쿠키가 가운데로 날아와 1.08초 뒤 반으로 갈라짐)
 function openCookie() {
   drawing = true; scene.classList.add('busy'); $('hudHint').style.visibility = 'hidden';
-  $('drawText').textContent = ''; acts.classList.remove('out');
+  $('drawText').textContent = ''; acts.classList.remove('out');   // ← [v1.6] "n번째 문구" 줄 삭제
   const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림·흔들림 없이 바로 결과
   let shake = null;
   if (q) { shake = whole.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-2.4deg)' }, { transform: 'rotate(2.4deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1.2deg)' }, { transform: 'rotate(0)' }], { duration: 420, iterations: Infinity, easing: 'ease-in-out' }); anims.push(shake); }
@@ -479,8 +532,9 @@ function resetCookie(quiet) {
   drawing = false; paperOut = false; viewing = null; shown = null; cardP = null;   // ← [v1.3]
   scene.classList.remove('open', 'busy', 'view'); acts.classList.remove('out'); $('hudHint').style.visibility = '';
   if (document.activeElement && acts.contains(document.activeElement)) document.activeElement.blur();
+  syncDone();                                                // ← [v1.6] 마지막 뽑기를 닫았으면 빈 접시로
   if (quiet === true || !had) return;
-  if (!calm.matches) anims.push(whole.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }));   // 새 쿠키가 내려앉음
+  if (!calm.matches && !doneShown) anims.push(whole.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }));   // 새 쿠키가 내려앉음
   const jar = $('jarBtn'); jar.classList.remove('bump'); jar.getBoundingClientRect(); jar.classList.add('bump');   // ← [v0.3] 새로 뽑은 문구가 상자에 들어갔다는 표시
 }
 $('againBtn').addEventListener('click', () => resetCookie());   // ← [v0.7] 클릭 정보가 quiet 로 넘어가지 않게
@@ -593,15 +647,16 @@ async function openShelf() {                                 // ← [v0.7] 로�
     const box = document.createElement('div'); box.className = 'note';   // ← [v1.3] 문구를 여는 버튼 + 지우기 버튼
     const b = document.createElement('button'); b.type = 'button'; b.className = 'nopen';
     const p = document.createElement('p'); p.textContent = m.body;
-    b.append(p);   // ← [v1.6] 순번 안내 삭제 — 문구만
+    b.append(p);   // ← [v1.6] "n번째로 뽑은 문구" 줄 삭제
     b.addEventListener('click', () => viewNote(m));
     const del = document.createElement('button'); del.type = 'button'; del.className = 'ndel'; del.textContent = '지우기';
-    del.setAttribute('aria-label', '이 문구 지우기');   // ← [v1.6]
+    del.setAttribute('aria-label', '문구 지우기: ' + m.body);   // ← [v1.6] 순번 대신 문구로 읽어 줌
     del.addEventListener('click', async () => { if (await deleteNote(m)) openShelf(); });
     box.append(b, del);
     grid.appendChild(box);
   }
   $('shelfNone').hidden = mineList.length > 0;
+  $('shelfTip').hidden = mineList.length === 0;   // ← [v1.6] 문구가 있을 때만 안내
   $('shelfCount').textContent = mineList.length + '개';   // ← [v1.4] 전체 개수 표시 삭제
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
@@ -612,7 +667,7 @@ function closeShelf() { shelf.hidden = true; }
 function viewNote(m) {                                       // m: 내 문구 한 건 { seq, body }
   closeShelf();
   if (paperOut || viewing) resetCookie(true);
-  viewing = m; shown = { seq: m.seq, body: m.body };
+  viewing = m; shown = { seq: m.seq, body: m.body }; syncDone();   // ← [v1.6] 다시 펼치는 동안에는 빈 접시를 걷음
   $('drawText').textContent = m.body;
   setActs(true); $('hudHint').style.visibility = 'hidden';
   scene.classList.add('view');                               // 쿠키는 그대로, 쪽지만 떠오름 (CSS)
@@ -667,6 +722,8 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);   // ← [v0.8] 글꼴이 바뀌며 안내 글 높이가 달라지면 다시 맞춤
 
 setPlate(); renderHud();
+$('doneJarBtn').addEventListener('click', () => openShelf());   // ← [v1.6]
+
 </script>
 </body>
 </html>

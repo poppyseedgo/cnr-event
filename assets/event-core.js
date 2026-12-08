@@ -3,6 +3,13 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.3  헤더 내비 개편 (event-core.css v1.1 과 한 쌍)
+     · 사주운세 메뉴 잠금: 격려 한마디를 한 번이라도 남긴 사람만 열림 — 판정은 서버가 알려 준 내 정보(me.wall_written) 한 곳 (sajuUnlocked). saju.html 도 같은 함수를 씀
+       잠겨 있을 때 메뉴를 누르면 이동하지 않고 안내 창을 띄움 ("격려 한마디 남기러 가기" / 로그인 전에는 "이미 남겼어요 · 로그인하고 열기")
+       확인 중에 누르면 확인이 끝난 뒤 판정. 자물쇠 표시는 이 탭에 기억해 둔 지난 결과로 먼저 그려 깜빡임을 줄임 (판정에는 쓰지 않음)
+     · 휴대폰: 옆으로 미는 메뉴 줄에서 현재 메뉴가 보이도록 자리를 맞춤
+     · 계정 자리는 사진만 있는 동그라미로 (모양은 CSS) — 여기 코드는 그대로
+     · window.cnrEvent 에 sajuUnlocked · syncMenu 추가 (syncMenu: 페이지가 내 정보를 직접 고친 뒤 메뉴 표시를 다시 맞출 때)
  - 2026-12-08  v1.2  Wall 팀 전체 글 (wall.html v0.17)
      · 약속된 오류 코드에 TEAM_ALREADY(같은 팀에 이미 씀) · INVALID_TEAM(고를 수 없는 팀) 추가
      · setAvatar: person.kind 가 'team' 이면 사진·두 글자 대신 사람들 아이콘을 그림
@@ -17,7 +24,7 @@
      · 규칙 숫자(7번·3회·200자 등)는 서버의 event_rules() 가 정본. 로그인 없이도 읽을 수 있음 (rules)
  ------------------------------------------------------------
  필요한 것: 이 파일보다 먼저 assets/vendor/supabase-2.120.0.js 를 불러와야 함
- 쓰는 법  : window.cnrEvent — ready(Promise) · state · onChange · rpc · rules · requireLogin · takeIntent · login · logout · setAvatar · toast
+ 쓰는 법  : window.cnrEvent — ready(Promise) · state · onChange · rpc · rules · requireLogin · takeIntent · login · logout · setAvatar · toast · sajuUnlocked · syncMenu
 ============================================================
 */
 (function () {
@@ -30,6 +37,7 @@
   var SUPABASE_KEY = 'sb_publishable_TlO8Uye608K71uDKvthNbA_OATdAE-h';
   var PAGES = ['index', 'fortune', 'wall', 'photos', 'saju'];      // 로그인 뒤 돌아갈 수 있는 페이지 — 이 밖의 주소로는 보내지 않음
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
+  var SAJU_HINT_KEY = 'cnr-event:saju-open';                       // ← [v1.3] 지난 확인에서 사주운세가 열려 있었는지 (자물쇠를 먼저 그리는 용도로만 씀)
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
   var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM'];   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
   var RULES_DEFAULT = { wall_max_per_author: null, wall_max_per_recipient: null, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // ← [v1.1] Wall 글 수 제한 7·3 → null(제한 없음)   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
@@ -57,7 +65,7 @@
   function setState(status, me) {
     state.status = status; state.me = me || null;
     if (me && me.rules) rules = me.rules;
-    renderAccount();
+    renderAccount(); syncMenu();                                   // ← [v1.3] 사주운세 메뉴의 자물쇠도 상태에 맞춤
     listeners.slice().forEach(function (cb) { try { cb(state); } catch (_) {} });
   }
   function onChange(cb) { listeners.push(cb); }
@@ -195,10 +203,77 @@
   function mountAccount() {
     var top = document.querySelector('header.top'); if (!top || box) return;
     box = document.createElement('div'); box.className = 'acct'; top.appendChild(box);
-    renderAccount();
+    renderAccount(); syncMenu(); showCurrentMenu();                // ← [v1.3]
   }
   document.addEventListener('click', closeMenu);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  /* ------------------------------------------------------------
+     5-2) 사주운세 메뉴 잠금   ← [v1.3]
+     ------------------------------------------------------------ */
+  // 열람 자격의 판정은 여기 한 곳 — 로그인한 직원이고 격려 한마디를 한 번이라도 남겼는지
+  function sajuUnlocked() { return state.status === 'ok' && !!state.me && state.me.wall_written > 0; }
+  function syncMenu() {                                            // 메뉴의 자물쇠 표시를 지금 상태에 맞춤
+    var open = sajuUnlocked();
+    if (state.status === 'loading') { try { open = sessionStorage.getItem(SAJU_HINT_KEY) === '1'; } catch (_) {} }   // 확인 중: 지난 결과로 먼저 그림
+    else { try { if (open) sessionStorage.setItem(SAJU_HINT_KEY, '1'); else sessionStorage.removeItem(SAJU_HINT_KEY); } catch (_) {} }
+    var links = document.querySelectorAll('.menu a[data-saju]');
+    for (var i = 0; i < links.length; i++) {
+      if (open) { links[i].removeAttribute('data-locked'); links[i].removeAttribute('aria-haspopup'); }
+      else { links[i].setAttribute('data-locked', ''); links[i].setAttribute('aria-haspopup', 'dialog'); }
+    }
+  }
+  var gate = null, gateFrom = null;
+  function closeGate() {
+    if (!gate || gate.hidden) return;
+    gate.hidden = true;
+    if (gateFrom && gateFrom.focus) gateFrom.focus({ preventScroll: true });
+    gateFrom = null;
+  }
+  function openGate(from) {                                        // 잠금 안내 창
+    if (!gate) {
+      gate = document.createElement('div'); gate.className = 'ev-gate'; gate.hidden = true;
+      gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-labelledby', 'evGateTitle');
+      gate.innerHTML = '<div class="ev-gate-card"><i class="lock" aria-hidden="true"></i>' +
+        '<h2 id="evGateTitle">격려 한마디를 남기면<br>2027년 운세가 열려요</h2>' +
+        '<p>동료에게 한마디를 남긴 분께 정미년 사주운세를 열어 드립니다.</p>' +
+        '<div class="ev-gate-acts"><button type="button" class="ev-gate-x">닫기</button><a class="ev-gate-go" href="wall.html">격려 한마디 남기러 가기</a></div>' +
+        '<button type="button" class="ev-gate-login">이미 남겼어요 · 로그인하고 열기</button></div>';
+      gate.addEventListener('click', function (e) { if (e.target === gate) closeGate(); });   // 창 바깥을 누르면 닫힘
+      gate.querySelector('.ev-gate-x').addEventListener('click', closeGate);
+      gate.querySelector('.ev-gate-go').addEventListener('click', function (e) { if (pageName() === 'wall') { e.preventDefault(); closeGate(); } });   // 이미 Wall 이면 창만 닫음
+      gate.querySelector('.ev-gate-login').addEventListener('click', function () { location.href = 'login.html?next=saju'; });   // 로그인 뒤 사주 페이지가 자격을 다시 확인
+      gate.addEventListener('keydown', function (e) {             // 창이 열려 있는 동안 Tab 은 창 안에서만 돎
+        if (e.key !== 'Tab') return;
+        var f = Array.prototype.filter.call(gate.querySelectorAll('button, a[href]'), function (el) { return !el.hidden; });
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      document.body.appendChild(gate);
+    }
+    gate.querySelector('.ev-gate-login').hidden = state.status === 'ok';   // 로그인 전(또는 명단에 없는 계정)에만
+    gateFrom = from || null; gate.hidden = false;
+    gate.querySelector('.ev-gate-go').focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function (e) {               // 잠긴 사주운세 메뉴를 누르면 이동 대신 안내 창
+    var a = e.target && e.target.closest ? e.target.closest('.menu a[data-saju]') : null;
+    if (!a || a.getAttribute('aria-current') === 'page') return;   // 사주 페이지 안에서는 페이지가 직접 잠금 화면을 보여 줌
+    if (state.status === 'loading') {                              // 확인 중: 끝난 뒤 판정
+      e.preventDefault();
+      var href = a.href;
+      ready.then(function () { if (sajuUnlocked()) location.href = href; else openGate(a); });
+      return;
+    }
+    if (!sajuUnlocked()) { e.preventDefault(); openGate(a); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeGate(); });
+  function showCurrentMenu() {                                     // 휴대폰: 옆으로 미는 메뉴 줄에서 현재 메뉴를 가운데로
+    var strip = document.querySelector('.top .menus'), cur = strip && strip.querySelector('a[aria-current="page"]');
+    if (!cur || strip.scrollWidth <= strip.clientWidth) return;
+    var s = strip.getBoundingClientRect(), c = cur.getBoundingClientRect();
+    strip.scrollLeft += (c.left + c.width / 2) - (s.left + s.width / 2);
+  }
 
   /* ------------------------------------------------------------
      6) 짧은 안내 (화면 아래에 잠깐 떴다 사라짐)
@@ -218,7 +293,8 @@
     rpc: rpc, rulesReady: rulesReady, get rules() { return rules; },
     requireLogin: requireLogin, goLogin: goLogin, takeIntent: takeIntent, login: login, logout: logout,
     setAvatar: setAvatar, initials: initials, toast: toast,
-    pageName: pageName, safePage: safePage, urlError: urlError, returning: returning
+    pageName: pageName, safePage: safePage, urlError: urlError, returning: returning,
+    sajuUnlocked: sajuUnlocked, syncMenu: syncMenu                 // ← [v1.3]
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAccount); else mountAccount();
   refresh().then(function () { readyDone(state); });

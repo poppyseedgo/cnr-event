@@ -4,6 +4,10 @@
  cnr-event / saju.html — 2027 사주풀이 (자리만 잡아 둔 페이지)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.3  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개, 이 페이지가 메뉴(오른쪽 알약)에 들어감. 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가
+     · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
+     · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
+     · 열람 자격 판정을 공통 함수(ev.sajuUnlocked)로 — 메뉴의 자물쇠와 같은 판정 한 곳
  - 2026-12-08  v0.2  로그인·DB 연결
      · 열람 자격(격려 한마디를 한 번이라도 남겼는지)을 서버에서 확인 (이전: wall.html 이 이 브라우저에 남긴 기록)
      · 로그인 없이 열면 잠금 안내 화면. "이미 남겼어요 · 로그인하고 열기"를 누르면 로그인 페이지로 갔다가 돌아와 자격을 확인
@@ -23,25 +27,20 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Pen+Script&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap v1.2] 메뉴 전환 받기 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap v1.2] 도착 전환만 받음 (스크롤로는 나가지 않음) -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.2] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.2] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.2] 로그인 상태·서버 함수 호출 -->
 <style>
+  /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root { --bg: #770000; --ink: #fff; --ink-sub: #f6cfd1; --serif: "Noto Serif KR", "Nanum Myeongjo", serif; }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: var(--ink); background: var(--bg); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  /* 헤더 — 다른 페이지와 같은 구성 */
-  .top { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 28px; font-size: 14px; }
-  .top b { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-  .menu { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); }
-  .menu a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: #c9c9c5; text-decoration: none; font-weight: 500; }
-  .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
   main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 120px 24px 60px; text-align: center; }
   h1 { margin: 0 0 14px; font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 4.4vw, 52px); line-height: 1.25; }
   p { margin: 0 auto 26px; max-width: 30em; font-size: 16px; line-height: 1.7; color: var(--ink-sub); }
@@ -49,23 +48,22 @@
   .link { display: block; width: fit-content; margin: 18px auto 0; padding: 6px 4px; border: 0; background: none; color: var(--ink-sub); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }   /* ← [v0.2] 로그인 전 보조 버튼 */
   #wait { display: flex; flex-direction: column; align-items: center; gap: 16px; }   /* ← [v0.2] 확인 중 스켈레톤 — 실제 화면과 같은 자리 */
   #wait .t { width: min(420px, 80vw); height: 56px; } #wait .l { width: min(340px, 70vw); height: 22px; } #wait .b { width: 220px; height: 52px; border-radius: 999px; margin-top: 10px; }
-  @media (max-width: 760px) {
-    .top { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 0; }
-    .menu { overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 12px; border-radius: 0; background: none; }
-    .menu::-webkit-scrollbar { display: none; }
-    .menu a { padding: 8px 12px; font-size: 13px; }
-  }
 </style>
 </head>
 <body>
-<header class="top">
-  <b>C&amp;R EVENT</b>
-  <nav class="menu" aria-label="메뉴">
-    <a href="index.html">CEO 송년사</a>
-    <a href="fortune.html">포춘 쿠키</a>
-    <a href="wall.html">격려 한마디 &amp; Wall</a>
-    <a href="photos.html">팀·동호회 사진</a>
-  </nav>
+<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+  <b>C&amp;R EVENT</b>   <!-- ← 다시 넣음 (고지 지시 12/08) -->
+  <div class="menus">
+    <nav class="menu" aria-label="메뉴">
+      <a href="index.html">CEO 송년사</a>
+      <a href="fortune.html">포춘 쿠키</a>
+      <a href="wall.html">격려 한마디 &amp; Wall</a>
+    </nav>
+    <nav class="menu" aria-label="메뉴 더 보기">
+      <a href="saju.html" data-saju data-locked aria-current="page"><i class="lock" aria-hidden="true"></i>2027 정미년 사주운세</a>
+      <a href="photos.html">팀·동호회 사진</a>
+    </nav>
+  </div>
 </header>
 <main>
   <div id="wait" aria-busy="true"><span class="sk t"></span><span class="sk l"></span><span class="sk b"></span></div>   <!-- ← [v0.2] 확인 중 -->
@@ -89,7 +87,7 @@ function render() {
   const st = ev.state.status;
   $('wait').hidden = st !== 'loading';
   if (st === 'loading') { $('open').hidden = true; $('locked').hidden = true; return; }
-  const unlocked = st === 'ok' && ev.state.me.wall_written > 0;
+  const unlocked = ev.sajuUnlocked();   // ← [v0.3] 메뉴의 자물쇠와 같은 판정 (이전: 여기서 직접 계산)
   $('open').hidden = !unlocked; $('locked').hidden = unlocked;
   $('loginLink').hidden = st === 'ok';                       // 로그인 전: 이미 글을 남긴 사람이 확인하러 갈 수 있게
 }
