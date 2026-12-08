@@ -4,6 +4,16 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.17  팀 전체에게 쓰기 — 받는 대상을 "사람 / 팀 전체" 중에서 고름 (고지 지시 12/08, 미리보기 확인 뒤 반영)
+     · 작성 창: 받는 사람 칸 위에 "사람 · 팀 전체" 전환. 팀 전체를 고르면 팀 목록(2명 이상인 팀, 인원 표시)이 나오고, 고르면 "○○ 팀 전체 · n명에게 알림 메일이 갑니다"
+       팀 기준은 서버의 통합 규칙(같은 팀의 다른 표기·번호 붙은 부서를 한 팀으로 묶음) — 화면은 서버가 준 팀 이름·표기·인원만 씀 (teams)
+     · 저장: 서버 함수 wall_post_team — 트리에는 메모 1장, 그 팀의 팀원(본인 제외) 모두에게 알림 메일. 같은 사람이 같은 팀에 쓰는 것은 1번(서버 판정)
+       이미 쓴 팀은 목록에서 고를 수 없게 표시하고, 서버가 거절하면(TEAM_ALREADY · INVALID_TEAM) 작성 창 안에 이유를 보여 줌
+     · 팀 메모 표시: 열면 "To. ○○ 팀 모두에게 · n명" + 사람들 아이콘. 내 팀이 받은 글은 "내가 받은 격려"에 포함(내가 쓴 팀 글 제외)하고 받은 글 테두리도 붙임
+     · 완료 안내: "○○ 팀 모두가 다음 주자가 되었어요. n명에게 알림 메일이 발송됩니다."
+     · 로그인이 풀려 다녀오는 경우 고르던 팀도 되살림
+     · 고른 자리의 "바꾸기" 버튼: 이름이 길면 버튼이 눌려 두 줄("바꾸/기")이 되던 것 고정 폭으로 (휴대폰에서 긴 팀 이름으로 확인)
+     · 사람에게 쓰기(목록·저장·연출·완료 안내)와 트리·하트·조작은 그대로
  - 2026-12-08  v0.16  ① 글을 쓴 뒤 연출이 통째로 나오지 않고 화면이 멈추던 것 수정 (v0.15 에서 생긴 결함)  ② 글 수 제한을 풀 수 있게 함
      · ② 고지 지시(12/08): Wall 글에는 제한을 두지 않음 → 서버 규칙(event_rules)의 "한 사람이 쓸 수 있는 글 수"·"한 사람이 받을 수 있는 글 수"를 비움(null = 제한 없음)
           화면은 규칙 값이 비어 있으면 횟수 안내를 빼고 보여 줌: 작성 창의 "7번까지 · 남은 n번", 버튼의 "(n/7)", 받는 사람 목록의 "/3 · 마감", 완료 안내의 "앞으로 n번"
@@ -275,10 +285,14 @@
   .people .skrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f1eadc; }   /* ← [v0.15] 명단을 받는 동안 */
   .people .skrow .sk { height: 14px; } .people .skrow .sk.a { width: 40px; height: 40px; border-radius: 50%; flex: none; } .people .skrow .sk.n { width: 38%; } .people .skrow .sk.c { width: 22%; margin-left: auto; }
   .people .empty button { width: auto; display: inline; padding: 0; border: 0; text-decoration: underline; color: inherit; font-weight: 600; }
+  /* ← [v0.17] 받는 대상 고르기: 사람 / 팀 전체 */
+  .seg { display: flex; padding: 3px; margin: 0 0 8px; border-radius: 999px; background: #efe9da; }
+  .seg button { flex: 1; height: 40px; border: 0; border-radius: 999px; background: transparent; color: #6b6250; font-size: 14px; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--bg); color: #fff; }
   .btn:disabled { opacity: 0.6; }   /* ← [v0.15] 저장 중 */
   .picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--bg); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }   /* ← [v0.10] 테두리 색이 배경색을 따라감 */
   .picked small { display: block; font-weight: 500; color: #857b66; font-size: 12px; }
-  .picked button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: #efe9da; color: #4a4232; font-size: 13px; font-weight: 600; }
+  .picked button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 999px; border: 0; background: #efe9da; color: #4a4232; font-size: 13px; font-weight: 600; flex: none; white-space: nowrap; }   /* ← [v0.17] 이름이 길어도(긴 팀 이름) "바꾸기"가 눌려 두 줄이 되지 않게 */
   .err { margin: 6px 0 0; font-size: 13px; color: #b3261e; font-weight: 600; }
   .cnt { text-align: right; font-size: 12px; color: #857b66; margin-top: 4px; }
   .gap { height: 18px; }
@@ -365,6 +379,7 @@
 
     <label class="f" for="search">받는 사람 <small>필수 · 다음 주자</small></label>
     <div id="pickArea">
+      <div class="seg" role="group" aria-label="받는 대상"><button type="button" id="modePerson" aria-pressed="true">사람</button><button type="button" id="modeTeam" aria-pressed="false">팀 전체</button></div>   <!-- ← [v0.17] 사람에게 / 팀 전체에게 -->
       <input class="inp" id="search" type="search" placeholder="이름이나 팀으로 찾기" autocomplete="off">
       <div class="people" id="people"></div>
     </div>
@@ -442,6 +457,11 @@ const byId = {};                                            // ← [v0.15] id �
 function person(id, name, dept, avatar) { const p = byId[id] || (byId[id] = { id }); p.name = name; p.team = dept || ''; p.avatar_url = avatar || null; return p; }
 const who = (id) => byId[id] || { id, name: '', team: '', avatar_url: null };   // ← [v0.16] 이름 조회는 여기로 — 아직 모르는 사람이어도 화면이 멈추지 않게 빈 이름으로
 let PEOPLE = null;                                          // ← [v0.15] 받는 사람 목록 (서버 명단, 본인 제외). 작성 창을 열 때 받음 — null 이면 아직 받기 전
+let TEAMS = null;                                           // ← [v0.17] 팀 목록 (서버: 2명 이상인 팀 · 표기 · 인원 · 메일 받을 인원 · 내가 이미 썼는지). null 이면 아직 받기 전
+const teamFace = (label) => ({ kind: 'team', name: label });   // ← [v0.17] 팀을 사람 표시 자리에 그릴 때 — 사람들 아이콘 (event-core.js setAvatar)
+const myTeam = () => (ev.state.status === 'ok' ? ev.state.me.team || null : null);   // ← [v0.17] 내 팀 (통합 기준 — 서버가 준 값)
+const isToMe = (n, me) => !!me && (n.to === me || (!!n.toTeam && n.toTeam === myTeam() && n.from !== me));   // ← [v0.17] 내가 받은 글: 나에게 온 글 + 내 팀에게 온 글(내가 쓴 것 제외)
+const toName = (n) => n.toTeam ? (n.toLabel || n.toTeam) + ' 모두' : who(n.to).name + ' 님';   // ← [v0.17] 받는 쪽 이름 (안내 문구용)
 
 /* ------------------------------------------------------------
    3) 트리 자리 — 메모마다 고정 좌표. 새 글은 미리 확보한 빈자리에 한 장씩 채움   ← [v0.2]
@@ -543,18 +563,18 @@ function noteColor(id) { return ((id * 2654435761) >>> 0) % 3; }   // ← [v0.15
 let noteTotal = 0;                                          // ← [v0.15] 서버에 있는 글 수 (자리가 없어 트리에 못 붙인 글 포함)
 const notes = [];
 
-function markMine(n) { const me = meId(); n.el.classList.toggle('mine', !!me && n.from === me); n.el.classList.toggle('tome', !!me && n.to === me); }   // ← [v0.15] 내가 쓴 글·내가 받은 글 테두리 (로그인 상태가 바뀌면 다시 계산)
+function markMine(n) { const me = meId(); n.el.classList.toggle('mine', !!me && n.from === me); n.el.classList.toggle('tome', isToMe(n, me)); }   // ← [v0.17] 내 팀이 받은 글 포함 (isToMe)   // ← [v0.15] 내가 쓴 글·내가 받은 글 테두리 (로그인 상태가 바뀌면 다시 계산)
 // ← [v0.15] row: 서버가 준 글 한 건 { id, seq, body, from, to }. seq = 전체에서 몇 번째 글인지 — 자리는 seq 로 정하므로 숨겨진 글의 자리는 비어 있고, 누가 열어도 같은 자리
 //   (이전: addNote(from, to, text) — 화면에 붙인 순서대로 자리를 채움)
 function addNote(row, fresh) {
   const slotIndex = ORDER[row.seq - 1];
   if (slotIndex === undefined) return null;                  // 자리가 다 찼을 때 (540칸) — 넘는 글은 개수에만 포함
   const s = SLOTS[slotIndex];
-  const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, text: row.body, color: noteColor(row.id), x: s.x, y: s.y };
+  const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, toTeam: row.toTeam || null, toLabel: row.toLabel || null, toMembers: row.toMembers || null, text: row.body, color: noteColor(row.id), x: s.x, y: s.y };   // ← [v0.17] 팀 글이면 to 는 비고 toTeam(팀 이름)·toLabel(표기)·toMembers(인원)
   const el = document.createElement('button'); el.type = 'button';
   el.className = 'note n' + n.color + (fresh ? ' fresh' : '');   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
   place(el, s.x, s.y, s.rot);                                // ← [v0.9]
-  el.setAttribute('aria-label', who(n.from).name + ' 님이 ' + who(n.to).name + ' 님에게 남긴 메모 열기');   // ← [v0.16] byId[…] → who(…)
+  el.setAttribute('aria-label', who(n.from).name + ' 님이 ' + toName(n) + '에게 남긴 메모 열기');   // ← [v0.17] 팀 글이면 "○○ 팀 모두에게"   // ← [v0.16] byId[…] → who(…)
   const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = who(n.from).name;
   const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = n.text;
   const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
@@ -568,7 +588,7 @@ function renderCounts() {
   const c = $('hudCount'); c.textContent = noteTotal; c.classList.remove('sk');   // ← [v0.15] 서버의 글 수
   const me = meId(), b = $('toMeBtn');
   if (!me) { b.textContent = '내가 받은 격려 보기'; b.hidden = false; return; }   // ← [v0.15] 로그인 전: 누르면 로그인으로
-  const toMe = notes.filter(n => n.to === me).length;
+  const toMe = notes.filter(n => isToMe(n, me)).length;   // ← [v0.17] 내 팀이 받은 글 포함
   b.textContent = '내가 받은 격려 ' + toMe; b.hidden = toMe === 0;
 }
 
@@ -758,7 +778,8 @@ function openNote(n) {
   clearTimeout(closeTimer);
   const to = who(n.to), from = who(n.from);   // ← [v0.16]
   card.style.background = COLORS[n.color];
-  $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; ev.setAvatar($('cToAv'), to);   // ← [v0.15] 사진이 있으면 사진, 없으면 이름 두 글자
+  if (n.toTeam) { const lb = n.toLabel || n.toTeam; $('cTo').textContent = lb + ' 모두에게'; $('cToTeam').textContent = n.toMembers ? n.toMembers + '명' : ''; ev.setAvatar($('cToAv'), teamFace(lb)); }   // ← [v0.17] 팀 글: 팀 표기·인원·사람들 아이콘
+  else { $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; ev.setAvatar($('cToAv'), to); }   // ← [v0.15] 사진이 있으면 사진, 없으면 이름 두 글자
   $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; ev.setAvatar($('cFromAv'), from);   // ← [v0.15]
   $('cBody').textContent = n.text;
   opened = n; n.el.classList.add('sel');
@@ -787,6 +808,7 @@ over.addEventListener('click', (e) => { if (e.target === over) closeNote(); });
 /* ------------------------------------------------------------
    7) 작성 — 받는 사람(다음 주자) 필수, 1인 7회까지   ← [v0.15] 로그인 필요, 저장은 서버 함수로
    ------------------------------------------------------------ */
+let pickedTeam = null, pickMode = 'person';                  // ← [v0.17] 고른 팀(TEAMS 의 한 줄) / 받는 대상 종류: 'person' · 'team'
 let pickedId = null, posting = false, sending = false;      // ← [v0.15] sending: 서버에 저장하는 중 (이전의 myNotes 는 삭제 — 내 글은 서버에서 받은 글 중 작성자가 나인 것)
 let myWritten = 0;                                          // ← [v0.15] 내가 쓴 횟수 — 서버가 알려 준 값 (숨겨진 글도 횟수에 포함)
 function mine() { const me = meId(); return me ? notes.filter(n => n.from === me) : []; }   // ← [v0.15] 트리에 붙어 있는 내 글
@@ -811,8 +833,53 @@ async function loadPeople() {
   peopleBusy = false;
   if (!$('writeOver').hidden) renderPeople();
 }
+// ← [v0.17] 팀 목록을 서버에서 받음. 작성 창을 열 때마다 새로 받아 인원·"이미 남긴 팀"을 맞춤
+let teamsBusy = false, teamsFail = false;
+async function loadTeams() {
+  if (teamsBusy) return;
+  teamsBusy = true; teamsFail = false;
+  try { TEAMS = await ev.rpc('teams'); }
+  catch (err) { if (err.code !== 'NOT_ALLOWED') teamsFail = true; }   // 로그인이 풀린 경우 로그인으로 보내는 것은 loadPeople 이 함
+  teamsBusy = false;
+  if (!$('writeOver').hidden) renderPeople();
+}
+// ← [v0.17] 받는 동안 보여 주는 스켈레톤 네 줄 (사람 목록·팀 목록이 같이 씀)
+function skRows(box) {
+  for (let i = 0; i < 4; i++) {
+    const r = document.createElement('div'); r.className = 'skrow'; r.setAttribute('aria-hidden', 'true');
+    for (const c of ['a', 'n', 'c']) { const s = document.createElement('span'); s.className = 'sk dark ' + c; r.appendChild(s); }
+    box.appendChild(r);
+  }
+}
+// ← [v0.17] 팀 목록 그리기
+function renderTeams(q, box) {
+  if (!TEAMS) {
+    if (teamsFail) {
+      const d = document.createElement('div'); d.className = 'empty'; d.textContent = '팀 목록을 불러오지 못했어요. ';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 시도';
+      b.addEventListener('click', () => { teamsFail = false; renderPeople(); loadTeams(); });
+      d.appendChild(b); box.appendChild(d); return;
+    }
+    skRows(box); return;
+  }
+  const k = q.toLowerCase();
+  const list = TEAMS.filter(t => !k || t.label.toLowerCase().includes(k) || t.team.toLowerCase().includes(k));
+  if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '찾는 팀이 없어요. 팀 이름을 다시 확인해 주세요.'; box.appendChild(d); return; }
+  for (const t of list) {
+    const b = document.createElement('button'); b.type = 'button';
+    const av = document.createElement('span'); av.className = 'av'; ev.setAvatar(av, teamFace(t.label));
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = t.label + ' 전체';
+    const tm = document.createElement('small'); tm.textContent = t.written ? '이미 한마디를 남긴 팀이에요' : '팀원 모두에게 알림 메일이 갑니다'; nm.appendChild(tm);
+    const ct = document.createElement('span'); ct.className = 'ct'; ct.textContent = t.members + '명';
+    b.disabled = !!t.written;                               // 같은 팀에는 한 번만 (최종 판정은 서버)
+    b.append(av, nm, ct);
+    b.addEventListener('click', () => pickTeam(t.team));
+    box.appendChild(b);
+  }
+}
 function renderPeople() {
   const q = $('search').value.trim(), box = $('people'); box.textContent = '';
+  if (pickMode === 'team') { renderTeams(q, box); return; }   // ← [v0.17] 팀 전체 모드
   if (!PEOPLE) {                                            // ← [v0.15] 아직 명단을 받기 전
     if (peopleFail) {
       const d = document.createElement('div'); d.className = 'empty'; d.textContent = '명단을 불러오지 못했어요. ';
@@ -820,11 +887,7 @@ function renderPeople() {
       b.addEventListener('click', () => { peopleFail = false; renderPeople(); loadPeople(); });
       d.appendChild(b); box.appendChild(d); return;
     }
-    for (let i = 0; i < 4; i++) {                           // 받는 동안: 스켈레톤 네 줄
-      const r = document.createElement('div'); r.className = 'skrow'; r.setAttribute('aria-hidden', 'true');
-      for (const c of ['a', 'n', 'c']) { const s = document.createElement('span'); s.className = 'sk dark ' + c; r.appendChild(s); }
-      box.appendChild(r);
-    }
+    skRows(box);                                            // 받는 동안: 스켈레톤 네 줄   ← [v0.17] 같은 내용을 skRows 로 옮김 (팀 목록과 같이 씀)
     return;
   }
   const list = PEOPLE.filter(p => !q || p.name.includes(q) || p.team.includes(q)).slice(0, 40);
@@ -845,7 +908,7 @@ function renderPeople() {
   }
 }
 function pick(id) {
-  pickedId = id; const p = byId[id];
+  pickedId = id; pickedTeam = null; const p = byId[id];   // ← [v0.17] 사람을 고르면 팀 선택은 비움
   $('pkName').textContent = p.name; $('pkTeam').textContent = p.team; ev.setAvatar($('pkAv'), p);   // ← [v0.15]
   $('pickArea').hidden = true; $('picked').hidden = false; $('errTo').hidden = true;
   $('msg').focus({ preventScroll: true }); $('msg').scrollIntoView({ block: 'nearest' });   // ← [v0.14] 창 안에서 내용 칸이 가려져 있으면 보이는 곳으로
@@ -855,23 +918,43 @@ function focusPick() {
   if (coarse.matches) { $('writeForm').focus({ preventScroll: true }); $('pickArea').scrollIntoView({ block: 'nearest' }); }
   else $('search').focus({ preventScroll: true });
 }
-function unpick() { pickedId = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); focusPick(); }   // ← [v0.14] 검색칸 직접 초점 → focusPick
+function unpick() { pickedId = null; pickedTeam = null; $('pickArea').hidden = false; $('picked').hidden = true; renderPeople(); focusPick(); }   // ← [v0.14] 검색칸 직접 초점 → focusPick
+// ← [v0.17] 팀 고르기 — 고른 자리에는 "○○ 팀 전체 · n명에게 알림 메일이 갑니다"(n = 본인을 뺀 팀원 수, 서버 값)
+function pickTeam(team) {
+  const t = (TEAMS || []).find(x => x.team === team);
+  if (!t || t.written) return;
+  pickedTeam = t; pickedId = null;
+  $('pkName').textContent = t.label + ' 전체'; $('pkTeam').textContent = t.recipients + '명에게 알림 메일이 갑니다'; ev.setAvatar($('pkAv'), teamFace(t.label));
+  $('pickArea').hidden = true; $('picked').hidden = false; $('errTo').hidden = true;
+  $('msg').focus({ preventScroll: true }); $('msg').scrollIntoView({ block: 'nearest' });
+}
+// ← [v0.17] 받는 대상 종류 바꾸기 (사람 ↔ 팀 전체) — 검색어를 비우고 목록을 다시 그림
+function setMode(mode) {
+  pickMode = mode === 'team' ? 'team' : 'person';
+  $('modePerson').setAttribute('aria-pressed', String(pickMode === 'person'));
+  $('modeTeam').setAttribute('aria-pressed', String(pickMode === 'team'));
+  $('search').placeholder = pickMode === 'team' ? '팀 이름으로 찾기' : '이름이나 팀으로 찾기';
+  $('search').value = ''; renderPeople();
+}
 function showErr(id, text) { const el = $(id); if (text) el.textContent = text; el.hidden = false; }   // ← [v0.15] 작성 창 안의 오류 문구
-// ← [v0.15] draft: 로그인하러 다녀오기 전에 쓰던 글 { to, text } — 있으면 되살림
+// ← [v0.15] draft: 로그인하러 다녀오기 전에 쓰던 글 { to, text } — 있으면 되살림   ← [v0.17] 팀에게 쓰던 글이면 { team, text }
 async function openWrite(draft) {
   if (posting) return;
   if (!(await ev.requireLogin({ action: 'write' }))) return;   // ← [v0.15] 로그인 전이면 로그인 페이지로 — 돌아오면 이 창이 다시 열림
   if (MAX_WRITE != null && myWritten >= MAX_WRITE) { showMine(); return; }   // ← [v0.3] 상한을 다 썼으면 내 글로 이동   ← [v0.15] 횟수는 서버 값   ← [v0.16] 제한이 있을 때만
-  $('wSub').textContent = '고마웠던 동료에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다.' + (MAX_WRITE == null ? '' : ' 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myWritten) + '번)');   // ← [v0.16] 제한이 없으면 횟수 안내 없이
+  $('wSub').textContent = '고마웠던 동료나 팀에게 한마디를 남겨 주세요. 받는 사람이 릴레이의 다음 주자가 됩니다.' + (MAX_WRITE == null ? '' : ' 글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. (남은 ' + (MAX_WRITE - myWritten) + '번)');   // ← [v0.16] 제한이 없으면 횟수 안내 없이
   $('search').value = ''; $('msg').value = draft && draft.text ? String(draft.text).slice(0, MAX_LEN) : ''; $('msgCnt').textContent = $('msg').value.length;
-  $('errTo').hidden = true; $('errMsg').hidden = true; $('errSend').hidden = true; pickedId = null;
-  $('pickArea').hidden = false; $('picked').hidden = true; renderPeople();
+  $('errTo').hidden = true; $('errMsg').hidden = true; $('errSend').hidden = true; pickedId = null; pickedTeam = null;   // ← [v0.17] 팀 선택도 비움
+  $('pickArea').hidden = false; $('picked').hidden = true; setMode(draft && draft.team ? 'team' : 'person');   // ← [v0.17] 열 때는 "사람"부터 (팀에게 쓰던 글을 되살릴 때만 "팀 전체") — 안에서 목록을 그림 (이전: renderPeople())
   $('writeOver').hidden = false; $('writeForm').querySelector('.scroll').scrollTop = 0; focusPick();   // ← [v0.14] 내용을 맨 위부터 / 검색칸 직접 초점 → focusPick
-  await loadPeople();                                        // ← [v0.15] 명단을 새로 받음 (이미 받은 목록이 있으면 그걸 먼저 보여 주고 조용히 갱신)
+  await Promise.all([loadPeople(), loadTeams()]);           // ← [v0.15] 명단을 새로 받음 (이미 받은 목록이 있으면 그걸 먼저 보여 주고 조용히 갱신)   ← [v0.17] 팀 목록도 함께
   if (draft && draft.to && !pickedId && !$('writeOver').hidden && canReceive(draft.to)) pick(draft.to);
+  if (draft && draft.team && !pickedId && !pickedTeam && !$('writeOver').hidden) pickTeam(draft.team);   // ← [v0.17] 고르던 팀 되살림 (이미 쓴 팀·없어진 팀이면 고르지 않음)
 }
 function closeWrite() { $('writeOver').hidden = true; $('writeBtn').focus({ preventScroll: true }); }
 $('search').addEventListener('input', renderPeople);
+$('modePerson').addEventListener('click', () => setMode('person'));   // ← [v0.17]
+$('modeTeam').addEventListener('click', () => setMode('team'));       // ← [v0.17]
 $('pkChange').addEventListener('click', unpick);
 $('msg').addEventListener('input', () => { $('msgCnt').textContent = $('msg').value.length; if ($('msg').value.trim()) $('errMsg').hidden = true; });
 $('writeBtn').addEventListener('click', () => openWrite());   // ← [v0.15] 클릭 정보가 draft 로 넘어가지 않게
@@ -882,22 +965,30 @@ $('writeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (sending || posting) return;
   const text = $('msg').value.trim().slice(0, MAX_LEN);
-  const okTo = !!pickedId && canReceive(pickedId), okMsg = text.length > 0;
+  const okTo = pickedTeam ? !pickedTeam.written : (!!pickedId && canReceive(pickedId)), okMsg = text.length > 0;   // ← [v0.17] 팀을 골랐으면 아직 쓰지 않은 팀인지
   $('errSend').hidden = true;
   if (okTo) $('errTo').hidden = true; else showErr('errTo', '받는 사람을 골라 주세요.');
   if (okMsg) $('errMsg').hidden = true; else showErr('errMsg', '격려 한마디를 적어 주세요.');
-  if (!okTo) { if (pickedId) unpick(); else focusPick(); return; }   // ← [v0.14]
+  if (!okTo) { if (pickedId || pickedTeam) unpick(); else focusPick(); return; }   // ← [v0.14]
   if (!okMsg) { $('msg').focus({ preventScroll: true }); return; }
-  const toId = pickedId, to = byId[toId], btn = $('writeSubmit');
+  const toId = pickedId, to = byId[toId], toTeam = pickedTeam, btn = $('writeSubmit');   // ← [v0.17] toTeam: 팀에게 쓰는 경우 고른 팀
   sending = true; btn.disabled = true; btn.textContent = '붙이는 중…';
   try {
+    if (toTeam) {                                             // ← [v0.17] 팀 전체 글: 메모 1장 + 팀원(본인 제외) 모두에게 메일 — 서버가 판정·저장
+      const r = await ev.rpc('wall_post_team', { p_team: toTeam.team, p_body: text });
+      myWritten = r.wall_written; toTeam.written = true; if (ev.state.me) ev.state.me.wall_written = r.wall_written;
+      post({ id: r.id, seq: r.seq, body: text, from: meId(), to: null, toTeam: r.team, toLabel: r.team_label, toMembers: r.members, mailed: r.mailed });
+    } else {
     const r = await ev.rpc('wall_post', { p_recipient: toId, p_body: text });
     myWritten = r.wall_written; to.received = r.recipient_received; if (ev.state.me) ev.state.me.wall_written = r.wall_written;
     post({ id: r.id, seq: r.seq, body: text, from: meId(), to: toId });
+    }
   } catch (err) {
     const c = err.code;
-    if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin({ action: 'write', to: toId, text }); return; }   // 로그인이 풀림 → 다녀와서 쓰던 글 그대로
-    if (c === 'RECIPIENT_LIMIT') { if (MAX_RECEIVE != null) to.received = MAX_RECEIVE; unpick(); showErr('errTo', to.name + ' 님은 방금 ' + MAX_RECEIVE + '번을 모두 받았어요. 다른 분을 골라 주세요.'); }
+    if (c === 'NOT_ALLOWED' || c === 'NOT_SIGNED_IN') { ev.goLogin(toTeam ? { action: 'write', team: toTeam.team, text } : { action: 'write', to: toId, text }); return; }   // ← [v0.17] 팀에게 쓰던 글이면 팀을 기억   // 로그인이 풀림 → 다녀와서 쓰던 글 그대로
+    if (c === 'TEAM_ALREADY') { toTeam.written = true; unpick(); showErr('errTo', toTeam.label + '에는 이미 한마디를 남겼어요. 팀 전체 글은 팀마다 한 번만 쓸 수 있어요.'); }   // ← [v0.17]
+    else if (c === 'INVALID_TEAM') { unpick(); showErr('errTo', '이 팀에는 남길 수 없어요. 다른 팀을 골라 주세요.'); }   // ← [v0.17]
+    else if (c === 'RECIPIENT_LIMIT') { if (MAX_RECEIVE != null) to.received = MAX_RECEIVE; unpick(); showErr('errTo', to.name + ' 님은 방금 ' + MAX_RECEIVE + '번을 모두 받았어요. 다른 분을 골라 주세요.'); }
     else if (c === 'INVALID_RECIPIENT') { unpick(); showErr('errTo', '이 분에게는 남길 수 없어요. 다른 분을 골라 주세요.'); }
     else if (c === 'AUTHOR_LIMIT') { if (MAX_WRITE != null) myWritten = MAX_WRITE; renderWriteUi(); showErr('errSend', '글은 ' + MAX_WRITE + '번까지 쓸 수 있어요. 이미 모두 쓰셨어요.'); }
     else if (c === 'EMPTY_BODY') showErr('errMsg', '격려 한마디를 적어 주세요.');
@@ -918,9 +1009,9 @@ let mineIdx = 0;
 function showMine() { const l = mine(); if (l.length) flyToNote(l[mineIdx++ % l.length]); }   // 누를 때마다 내 다음 글로
 
 // ④ 완료 안내   ← [v0.15] 따로 떼어 냄 (자리가 없어 연출을 건너뛰는 경우에도 씀)
-function showDone(toId) {
+function showDone(row) {                                     // ← [v0.17] 받는 쪽이 사람 또는 팀이라 글 한 건(row)을 통째로 받음 (이전: toId)
   const first = myWritten === 1, left = MAX_WRITE == null ? Infinity : MAX_WRITE - myWritten;   // ← [v0.16] 제한이 없으면 남은 횟수 안내 없이
-  $('dSub').textContent = who(toId).name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다.' + (MAX_WRITE == null ? '' : left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
+  $('dSub').textContent = (row.toTeam ? (row.toLabel || row.toTeam) + ' 모두가 다음 주자가 되었어요. ' + (row.mailed != null ? row.mailed + '명에게 ' : '') + '알림 메일이 발송됩니다.' : who(row.to).name + ' 님이 다음 주자가 되었어요. 알림 메일이 발송됩니다.') + (MAX_WRITE == null ? '' : left > 0 ? ' 앞으로 ' + left + '번 더 쓸 수 있어요.' : ' ' + MAX_WRITE + '번을 모두 썼어요.');
   $('dGift').hidden = !first; $('doneSaju').hidden = !first; $('doneMore').hidden = first || left <= 0;
   $('doneOver').hidden = false; $('doneStay').focus({ preventScroll: true }); posting = false;
 }
@@ -928,7 +1019,7 @@ function showDone(toId) {
 function post(row) {
   posting = true; $('writeOver').hidden = true;
   const slot = SLOTS[ORDER[row.seq - 1]];                    // 이번 글이 들어갈 빈자리 — 서버가 알려 준 순번
-  if (!slot) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row.to); return; }   // 자리(540칸)가 다 참: 저장은 됐으므로 안내만
+  if (!slot) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row); return; }   // 자리(540칸)가 다 참: 저장은 됐으므로 안내만
   const q = calm.matches ? 0 : 1;                            // 움직임 줄이기 설정이면 연출 없이 바로
   // ① 내 메모가 붙을 자리로 다가감
   flyTo({ k: 0.9, x: window.innerWidth / 2 - slot.x * 0.9, y: window.innerHeight / 2 - slot.y * 0.9 }, 800 * q);
@@ -936,14 +1027,14 @@ function post(row) {
     // ② 메모가 내려와 붙으며 불이 켜지고 빛 조각이 터짐
     let n = null;
     try { n = addNote(row, true); } catch (_) { n = null; }   // ← [v0.16] 여기서 오류가 나도 "작성 중"이 풀리게 (글은 이미 서버에 저장됨)
-    if (!n) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row.to); return; }   // ← [v0.16] 메모를 붙이지 못한 경우: 안내만 (이전: posting 만 풀고 끝)
+    if (!n) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row); return; }   // ← [v0.16] 메모를 붙이지 못한 경우: 안내만 (이전: posting 만 풀고 끝)
     noteTotal += 1; renderCounts(); renderWriteUi();
     if (q) setTimeout(() => burst(n), 520);
     setTimeout(() => {
       // ③ 트리 전체로 물러나며 내 메모에서부터 빛이 퍼짐
       n.el.classList.remove('fresh');
       flyTo(fitTarget(), 900 * q); if (q) ripple(n);
-      setTimeout(() => showDone(row.to), 1900 * q);          // ④ 완료 안내
+      setTimeout(() => showDone(row), 1900 * q);          // ④ 완료 안내
     }, 1750 * q);
   }, 700 * q);
 }
@@ -984,7 +1075,7 @@ $('doneStay').addEventListener('click', () => { $('doneOver').hidden = true; con
 $('doneMore').addEventListener('click', () => { $('doneOver').hidden = true; openWrite(); });
 $('mineBtn').addEventListener('click', showMine);
 let toMeIdx = 0;
-function showToMe() { const me = meId(), l = notes.filter(n => n.to === me); if (l.length) flyToNote(l[toMeIdx++ % l.length]); else ev.toast('아직 받은 격려가 없어요.'); }   // 누를 때마다 다음 글로
+function showToMe() { const me = meId(), l = notes.filter(n => isToMe(n, me)); if (l.length) flyToNote(l[toMeIdx++ % l.length]); else ev.toast('아직 받은 격려가 없어요.'); }   // 누를 때마다 다음 글로
 $('toMeBtn').addEventListener('click', async () => { if (await ev.requireLogin({ action: 'tome' })) showToMe(); });   // ← [v0.15] 로그인 필요
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -1026,8 +1117,8 @@ async function loadNotes() {                                // 1,000건씩 끊�
     const rows = await ev.rpc('wall_list', { p_after: after, p_limit: 1000 });
     for (const r of rows) {
       person(r.author_id, r.author_name, r.author_dept, r.author_avatar);
-      person(r.recipient_id, r.recipient_name, r.recipient_dept, r.recipient_avatar);
-      addNote({ id: r.id, seq: r.seq, body: r.body, from: r.author_id, to: r.recipient_id }, false);
+      if (r.recipient_id) person(r.recipient_id, r.recipient_name, r.recipient_dept, r.recipient_avatar);   // ← [v0.17] 팀 글은 받는 사람이 없음
+      addNote({ id: r.id, seq: r.seq, body: r.body, from: r.author_id, to: r.recipient_id, toTeam: r.recipient_team, toLabel: r.recipient_team_label, toMembers: r.recipient_team_members }, false);   // ← [v0.17] 팀 글 정보
       noteTotal += 1;
     }
     if (!rows.length) break;                                // 빈 묶음이 올 때까지 — 서버가 한 번에 주는 양이 1,000건보다 적게 바뀌어도 빠뜨리지 않음
@@ -1045,7 +1136,7 @@ renderWriteUi();                                            // 받기 전: 기�
   if (it && (it.action === 'tome' || it.action === 'mine')) touched = true;   // 메모로 바로 이동할 것이므로 진입 연출은 건너뜀
   introWhenReady();
   if (!it) return;
-  if (it.action === 'write') openWrite({ to: it.to, text: it.text });
+  if (it.action === 'write') openWrite({ to: it.to, team: it.team, text: it.text });   // ← [v0.17] 팀에게 쓰던 글이면 team
   else if (it.action === 'tome') showToMe();
   else if (it.action === 'mine') showMine();
 })();

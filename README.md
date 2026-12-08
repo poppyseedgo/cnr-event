@@ -6,7 +6,7 @@
 |---|---|---|
 | `index.html` | CEO 송년사 + 월 카드 링 | 화면 완료 (월 소식 내용은 샘플) |
 | `fortune.html` | 포춘 쿠키 + 내 문구 상자 | DB 연결 (1인 7회, 문구 77개는 임시 문구) |
-| `wall.html` | 격려 한마디 & Wall (트리 ↔ 하트) | DB 연결 (실제 직원 명단·실제 글) |
+| `wall.html` | 격려 한마디 & Wall (트리 ↔ 하트) | DB 연결 (실제 직원 명단·실제 글). 받는 대상은 사람 또는 팀 전체 |
 | `photos.html` | 팀·동호회 사진 (아치 휠 / 흐르는 사진) | 화면 완료 (사진은 샘플) |
 | `saju.html` | 2027 사주풀이 | 자리만 잡음 (격려 작성 여부는 서버에서 확인) |
 | `login.html` | 로그인 (회사 Microsoft 계정) | 로그인이 필요한 동작을 누르면 이 페이지로 왔다가 원래 페이지로 돌아감 |
@@ -15,9 +15,12 @@
 ## 연결 (2026-12-08)
 
 - **보기는 로그인 없이, 동작은 로그인 뒤에.** 글 쓰기·내가 받은 글/쓴 글·쿠키 뽑기·문구 상자·사주풀이 열람을 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작을 이어서 실행한다.
-- **DB:** Supabase 프로젝트 "C&R EVENT" (`seahygtmjvwmwesofyzo`). 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 쓴다. 규칙 숫자(글 7번·받는 글 3회·200자·뽑기 7회·문구 77개)의 정본은 `event_rules()`.
-  - 로그인 없이: `wall_list`, `event_rules` / 로그인 뒤: `me`, `directory`, `wall_post`, `fortune_draw`, `fortune_mine`, `admin_hide_note`(숨김 권한자만)
-  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005`
+- **DB:** Supabase 프로젝트 "C&R EVENT" (`seahygtmjvwmwesofyzo`). 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 쓴다. 규칙 값(글 수 제한 없음·200자·팀 전체 글은 2명 이상인 팀·뽑기 7회·문구 77개)의 정본은 `event_rules()`.
+  - 로그인 없이: `wall_list`, `event_rules` / 로그인 뒤: `me`, `directory`, `teams`, `wall_post`, `wall_post_team`, `fortune_draw`, `fortune_mine`, `admin_hide_note`(숨김 권한자만)
+  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005` → `event_wall_no_limits_0006` → `event_wall_team_0007`
+- **팀 전체 글 (2026-12-08):** 글 하나의 받는 쪽은 사람 1명 또는 팀 1개(`wall_notes.recipient_id` / `recipient_team` 중 하나만). 팀 글은 트리에 메모 1장, 저장하는 순간 그 팀의 활성 팀원(작성자 제외)마다 메일 대기열 한 줄.
+  - 팀의 기준: 명단의 부서 값을 `team_of()` 로 묶은 것. 묶는 규칙은 `team_aliases` 표(부서 값 → 팀 이름)에만 있고, 표에 없는 부서는 부서 값 그대로가 팀. 화면·메일의 표기("DM 팀")는 `team_label()`.
+  - 같은 사람이 같은 팀에 쓰는 것은 1번(`wall_notes_author_team_once`). 2명 미만인 팀은 목록에 없고 저장도 거절.
 - **로그인:** Supabase Auth 의 Azure 제공자 (Entra 앱 "CNR ON Directory Sync"). 로그인한 계정을 직원 명단과 대조해 명단에 있는 사람만 동작할 수 있다.
-- **알림 메일:** Edge Function `send-wall-mail` (Resend, 보내는 주소 `space@cnrres.com` — SPACE 와 같은 방식). 매분 대기 메일을 확인해 보낸다. 시크릿 `RESEND_API_KEY` 가 필요하고, `event_private.mail_enabled` 가 `true` 일 때만 발송.
+- **알림 메일:** Edge Function `send-wall-mail` (Resend, 보내는 주소 `space@cnrres.com` — SPACE 와 같은 방식). 매분 대기 메일을 확인해 한 번에 40통씩 보낸다(팀 글은 팀원 수만큼 — 89명 팀이면 3분쯤). 시크릿 `RESEND_API_KEY` 가 필요하고, `event_private.mail_enabled` 가 `true` 일 때만 발송.
 - 접속 주소·공개 키는 `assets/event-core.js` 한 곳에만 있다.

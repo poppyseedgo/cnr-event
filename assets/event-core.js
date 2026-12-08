@@ -3,6 +3,10 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.2  Wall 팀 전체 글 (wall.html v0.17)
+     · 약속된 오류 코드에 TEAM_ALREADY(같은 팀에 이미 씀) · INVALID_TEAM(고를 수 없는 팀) 추가
+     · setAvatar: person.kind 가 'team' 이면 사진·두 글자 대신 사람들 아이콘을 그림
+     · setAvatar: 같은 자리를 다시 그리면 먼저 받던 사진은 버림 — 이전에는 늦게 도착한 앞 사람의 사진이 지금 표시(다른 사람·팀) 위에 덮일 수 있었음
  - 2026-12-08  v1.1  받기 전 안내용 기본 규칙에서 Wall 글 수 제한(7번·3회)을 뺌 — 서버 규칙이 "제한 없음"으로 바뀜 (wall.html v0.16). 판정은 전과 같이 서버가 함
  - 2026-12-08  v1.0  최초 작성 — 모든 페이지가 이 파일 하나로 로그인 상태를 공유
      · 접속 정보(주소·공개 키)는 여기 한 곳에만 둠 (SSOT). 공개 키는 브라우저에 노출돼도 되는 키 — 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 씀
@@ -27,7 +31,7 @@
   var PAGES = ['index', 'fortune', 'wall', 'photos', 'saju'];      // 로그인 뒤 돌아갈 수 있는 페이지 — 이 밖의 주소로는 보내지 않음
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
-  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND'];
+  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM'];   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
   var RULES_DEFAULT = { wall_max_per_author: null, wall_max_per_recipient: null, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // ← [v1.1] Wall 글 수 제한 7·3 → null(제한 없음)   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
 
   // 로그인 창에서 돌아올 때 붙는 오류 (라이브러리가 주소를 정리하기 전에 먼저 읽어 둠)
@@ -136,14 +140,17 @@
      4) 사람 표시 — 사진이 있으면 사진, 없으면 이름 끝 두 글자
      ------------------------------------------------------------ */
   function initials(name) { return (name || '').trim().slice(-2); }
+  var TEAM_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>';   // ← [v1.2] 팀 표시용 사람들 아이콘 (고정된 그림 — 사용자 입력이 섞이지 않음)
   function setAvatar(el, person) {
-    el.textContent = initials(person && person.name);
+    var seq = el._avSeq = (el._avSeq || 0) + 1;                    // ← [v1.2] 이 자리를 몇 번째로 그리는지 — 늦게 도착한 이전 사진을 가려냄
     el.classList.remove('has-img');
+    if (person && person.kind === 'team') { el.innerHTML = TEAM_ICON; return; }   // ← [v1.2] 팀: 아이콘
+    el.textContent = initials(person && person.name);
     var url = person && (person.avatar_url || person.avatar);
     if (!url) return;
     var img = new Image();
     img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-    img.onload = function () { el.textContent = ''; el.appendChild(img); el.classList.add('has-img'); };   // 못 받으면 두 글자 그대로
+    img.onload = function () { if (el._avSeq !== seq) return; el.textContent = ''; el.appendChild(img); el.classList.add('has-img'); };   // 못 받으면 두 글자 그대로   ← [v1.2] 그 사이 다른 대상을 그렸으면 버림
     img.src = url;
   }
 
