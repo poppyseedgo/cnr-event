@@ -3,32 +3,52 @@
  cnr-event / assets/night-sky.js — 밤하늘 배경: 별이 오른쪽 아래로 흐르며 깜빡임
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.1  색 · 방향 · 빽빽함 · 속도를 쓰는 곳에서 고를 수 있게 — 로그인 화면의 빨강 버전을 위해 (고지 확정 12/08)
+     · start(canvas, 옵션): colors(별 색 목록) · dir([가로, 세로] 방향) · density(빽빽함, 1 = 기본) · speed(흐름 px/초) · twinkle(깜빡임 속도 배수)
+     · 옵션을 주지 않으면 v1.0 과 같은 값 — 사주 페이지 · 잠금 안내 창은 그대로
  - 2026-12-08  v1.0  saju.html v1.4 안에 있던 별 그리기 코드를 이 파일로 옮김 (고지 지시 12/08 — 사주운세 잠금 안내 창 배경에도 같은 별을 깔기 위해)
      · 그리는 코드 · 고정값은 옮기기 전과 같음: 별 한 개당 109px² · 흐름 40px/초 · 오른쪽 아래 45도 · 깜빡임 세기 100% · 속도 4배
      · 쓰는 곳: saju.html(페이지 배경) · event-core.js(사주운세 잠금 안내 창 배경). 값을 바꿀 때는 이 파일 한 곳만 고침
      · 캔버스마다 따로 돎 — 별이 깔리는 밭 크기를 캔버스별로 기억 (이전: 페이지에 캔버스가 하나뿐이라 공용)
 ------------------------------------------------------------
  쓰는 법  : var stop = window.cnrNightSky.start(canvas);  // 그리기 시작. stop() 을 부르면 멈춤
+            var stop = window.cnrNightSky.start(canvas, { colors: ['#ffffff', '#ffb3c1'], dir: [0, 1], density: 0.8, speed: 50, twinkle: 3.5 });  // 값을 바꿔 쓸 때
             주소 끝에 ?stars=2d 를 붙이면 2D 방식으로 그림 (비교용)
 ============================================================
 */
 (() => {
-  const AREA = 109;                 // 별 한 개당 화면 넓이(px²) — 채팅 데모의 680×400 에 2,500개와 같은 빽빽함
-  const DRIFT = 40 * Math.SQRT1_2;  // 흐름 40px/초를 오른쪽 · 아래로 똑같이 나눔 (45도)
-  const TWINKLE = 4;                // 깜빡임 속도 4배 (별 하나가 한 번 깜빡이는 데 0.6~2.6초)
+  const BASE_AREA = 109;            // 별 한 개당 화면 넓이(px²) — 채팅 데모의 680×400 에 2,500개와 같은 빽빽함 (density 1)
+  const DEFAULTS = {                // ← [v1.1] 옵션을 주지 않았을 때의 값 = v1.0 (사주 페이지 · 잠금 안내 창)
+    colors: ['#ffffff', '#ffffff', '#cfd8ff', '#9fb4ff', '#c9a8ff'],
+    dir: [1, 1],                    // 오른쪽 아래 45도
+    density: 1,
+    speed: 40,                      // 흐름 px/초
+    twinkle: 4                      // 깜빡임 속도 배수 (4배 = 별 하나가 한 번 깜빡이는 데 0.6~2.6초)
+  };
   const POOL = 80000, POOL_2D = 20000;   // 미리 만들어 두는 별 수 (4K 화면까지) / 2D 로 그릴 때의 한도
-  const COLORS = ['#ffffff', '#ffffff', '#cfd8ff', '#9fb4ff', '#c9a8ff'];
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const data = new Float32Array(POOL * 8);   // 별 하나에 숫자 8개: 위치 2, 크기 · 위상 · 속도 3, 색 3
-  for (let i = 0; i < POOL; i++) {
-    const k = Math.random(), r = k < 0.9 ? rnd(0.3, 0.9) : k < 0.985 ? rnd(0.9, 1.5) : rnd(1.6, 2.4);   // 90% 는 아주 작은 점, 1.5% 만 십자로 빛나는 큰 별
-    const c = COLORS[(Math.random() * COLORS.length) | 0];
-    data.set([Math.random(), Math.random(), r, rnd(0, 6.2832), rnd(0.6, 2.6), parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255], i * 8);
+  const pools = {};                 // ← [v1.1] 색 목록별로 한 번만 만들어 둠
+  function makeData(colors) {       // ← [v1.1] 별 묶음 만들기 (이전: 파일을 읽을 때 한 벌만 만듦)
+    const key = colors.join(',');
+    if (pools[key]) return pools[key];
+    const data = new Float32Array(POOL * 8);   // 별 하나에 숫자 8개: 위치 2, 크기 · 위상 · 속도 3, 색 3
+    for (let i = 0; i < POOL; i++) {
+      const k = Math.random(), r = k < 0.9 ? rnd(0.3, 0.9) : k < 0.985 ? rnd(0.9, 1.5) : rnd(1.6, 2.4);   // 90% 는 아주 작은 점, 1.5% 만 십자로 빛나는 큰 별
+      const c = colors[(Math.random() * colors.length) | 0];
+      data.set([Math.random(), Math.random(), r, rnd(0, 6.2832), rnd(0.6, 2.6), parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255], i * 8);
+    }
+    return (pools[key] = data);
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // 캔버스 하나에 밤하늘을 그리기 시작. 돌려주는 함수를 부르면 멈춤
-  function start(canvas) {
+  function start(canvas, options) {
+    const o = Object.assign({}, DEFAULTS, options || {});   // ← [v1.1] 옵션과 기본값을 합침
+    const data = makeData(o.colors);
+    const AREA = BASE_AREA / o.density;                     // ← [v1.1] 빽빽함: 1 보다 작으면 별이 듬성해짐
+    const len = Math.hypot(o.dir[0], o.dir[1]) || 1;
+    const DX = o.speed * o.dir[0] / len, DY = o.speed * o.dir[1] / len;   // ← [v1.1] 흐름을 가로 · 세로 속도(px/초)로 나눔
+    const TWINKLE = o.twinkle;                              // ← [v1.1]
     let spanW = 0, spanH = 0;   // 별이 깔리는 밭의 크기. 커지기만 함 — 휴대폰 주소창이 접히고 펴질 때 별 자리가 흔들리지 않게
     const grow = (w, h) => { spanW = Math.max(spanW, w); spanH = Math.max(spanH, h); };
     const countFor = (limit) => Math.min(limit, Math.round(spanW * spanH / AREA));
@@ -56,7 +76,7 @@
         varying vec3 vColor; varying vec3 vP; varying float vExt;            // vP = 밝기, 반지름, 십자 길이
         void main() {
           float r = aStar.x, depth = 0.4 + r / 2.4;                          // 큰 별일수록 조금 빨리 흐름 (깊이감)
-          vec2 pos = mod(aPos * uSpan + uTime * ${DRIFT.toFixed(4)} * depth, uSpan);   // 오른쪽 아래로 흐르다 끝에 닿으면 반대편에서 다시 나옴
+          vec2 pos = mod(aPos * uSpan + uTime * vec2(${DX.toFixed(4)}, ${DY.toFixed(4)}) * depth, uSpan);   // ← [v1.1] 정한 방향으로 흐르다 끝에 닿으면 반대편에서 다시 나옴
           float a = 0.5 - 0.5 * sin(uTime * ${TWINKLE.toFixed(1)} * aStar.z + aStar.y);   // 깜빡임 세기 100%: 0 ~ 1
           if (r < 0.9) a *= 0.75;
           float ray = r > 1.6 ? r * 4.5 : 0.0;
@@ -125,11 +145,11 @@
       function draw(time) {
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < n; i++) {
-          const o = i * 8, r = data[o + 2], depth = 0.4 + r / 2.4;
-          const x = (data[o] * spanW + time * DRIFT * depth) % spanW, y = (data[o + 1] * spanH + time * DRIFT * depth) % spanH;
+          const q = i * 8, r = data[q + 2], depth = 0.4 + r / 2.4;
+          const x = (((data[q] * spanW + time * DX * depth) % spanW) + spanW) % spanW, y = (((data[q + 1] * spanH + time * DY * depth) % spanH) + spanH) % spanH;   // ← [v1.1] 어느 방향이든 0 ~ 밭 크기 안으로
           if (x > width + 12 || y > height + 12) continue;
-          let a = 0.5 - 0.5 * Math.sin(time * TWINKLE * data[o + 4] + data[o + 3]); if (r < 0.9) a *= 0.75;
-          ctx.globalAlpha = a; ctx.fillStyle = `rgb(${Math.round(data[o + 5] * 255)},${Math.round(data[o + 6] * 255)},${Math.round(data[o + 7] * 255)})`;
+          let a = 0.5 - 0.5 * Math.sin(time * TWINKLE * data[q + 4] + data[q + 3]); if (r < 0.9) a *= 0.75;
+          ctx.globalAlpha = a; ctx.fillStyle = `rgb(${Math.round(data[q + 5] * 255)},${Math.round(data[q + 6] * 255)},${Math.round(data[q + 7] * 255)})`;
           if (r < 0.9) { const hs = r * 0.8862; ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2); }   // 아주 작은 점은 같은 넓이의 네모로 (빠름)
           else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
           if (r > 1.6) { const L = r * 4.5; ctx.globalAlpha = a * 0.35; ctx.fillRect(x - L, y - 0.3, L * 2, 0.6); ctx.fillRect(x - 0.3, y - L, 0.6, L * 2); }
