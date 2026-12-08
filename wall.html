@@ -4,6 +4,25 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v0.28  들어온 뒤 화면을 움직이면 심하게 느려지거나 멈추던 것, 글을 쓴 뒤 연출이 끊기던 것 수정 (고지 보고 12/09 · 화면 모습·연출 순서·시간·규칙은 그대로)
+     · 원인: 메모·빈자리 전부(메모 수 + 540칸)를 화면에 보이든 말든 늘 그려 두는 구조 — 떠 있는 층 8장과 빈자리 층이 각각 "트리 전체" 크기
+             v0.14 의 배율 단계는 그려 두는 해상도만 줄였고 넓이는 그대로 → 전체 보기에서는 가볍지만 확대할수록 층이 커짐 (넓이는 배율의 제곱에 비례)
+             v0.22 에서 진입 뒤 멈추는 배율을 0.46 → 0.70 으로 올리면서, 들어오자마자의 기본 화면이 층 한 변 약 2,800px → 약 4,000px (넓이 2배) 상태가 됨
+             글을 쓰면 배율 0.9 로 다가가므로(층 한 변 약 5,500px) 가장 무거운 상태에서 작성 연출이 재생됨
+             같은 날 넣은 반짝임(v0.18 — 0.14초마다 메모 몇 장을 다시 그림)과 헤더 뒤 흐림(event-core.css v1.5)이 이 큰 층 위에서 계속 돌아감
+       실측(사파리 계열 엔진, 1440×900): 들어온 직후 가만히 있을 때 초당 6장 · 끌 때 한 장에 190~217ms / 작성 연출 6.2초 동안 80장
+       실측(크롬 계열 엔진): 그려 두는 조각(층) 235개 — 화면 밖 메모·빈자리까지 조각마다 따로 기억 (휴대폰 3배 해상도 기준 계산값 약 405MB, 글이 늘수록 증가)
+     · 수정: 화면 밖 가리기(cull) — 자리가 지금 화면 + 여유 안에 드는 메모·빈자리만 그리고, 화면을 옮기거나 배율이 바뀌면 여유를 다 쓰기 전에 다시 계산
+             그리는 양이 "트리 전체 × 배율²"이 아니라 "화면 넓이"에 묶임 — 어느 배율에서도, 글이 540장까지 늘어도 같음
+             모양을 바꾸는 동안에는 메모가 옛 자리에서 새 자리로 날아가므로 전부 그림(끝나면 다시 가림). 진입 연출은 전체 보기에서 시작하므로 전과 같이 전부 보임
+             반짝임·빛 물결은 화면 밖 메모에는 붙이지 않음 (화면 안 메모가 빛나는 빈도·순서·시차는 그대로)
+       실측(수정 후, 같은 조건): 사파리 계열 가만히 있을 때 초당 6 → 23~27장 · 끌 때 한 장 190~240ms → 약 70ms / 휴대폰 크기(390×844, 3배 해상도) 초당 3 → 24장 / 작성 연출 80 → 104장
+                                 크롬 계열 층 235 → 86개 (3배 해상도 계산값 454MB → 202MB)
+       확인: 수정 전·후 화면을 같은 상태 7가지(멈춘 화면·전체 보기·가장자리·확대 1배·2.4배·중간 배율·하트)에서 픽셀 비교 — 메모·빈자리의 위치·색·글자 동일 (기울어진 가장자리 1px 다듬기 차이만)
+             끌기·휠 확대·＋ −·전체 보기·메모로 이동·모양 바꾸기·글 쓰기·창 크기 바꾸기 동안 매 프레임 "가려 둔 것이 화면에 걸치지 않는지" 검사 — 위반 0건 (크롬·사파리 계열, PC·휴대폰 크기)
+     · 남은 것(이번에 손대지 않음): 반짝임이 켜지고 꺼질 때마다 드는 비용, 헤더 뒤 흐림 — 사파리 계열 실측에서 반짝임을 끄면 초당 54~58장. 모습이 걸린 부분이라 따로 결정
+     · 그대로: 메모 자리·색·글씨, 배율 단계, 진입 연출·모양 바꾸기·작성 연출의 순서와 시간, 반짝임 세기, 헤더, 서버 연결
+     · 달라지는 점: 키보드 Tab 으로 메모를 차례로 옮길 때 화면 안(+여유)에 있는 메모만 거침 (이전: 화면 밖 메모까지)
  - 2026-12-08  v0.27  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 헤더 왼쪽 이름 · 브라우저 탭 제목(title). 화면·동작 코드는 그대로
  - 2026-12-08  v0.26  헤더 위 흐르는 띠 배너 — 왼쪽 위 제목 묶음(.hud)을 띠 높이(--gift-h)만큼 아래로. 동작 코드는 그대로
  - 2026-12-08  v0.25  작성 창의 붙이기 버튼 이름도 모양을 따라가게 (고지 지시 12/08)
@@ -252,7 +271,9 @@
   /* ← [v0.21] 글을 받는 동안(.loading): 붙여 둔 메모는 보이지 않게, 메모가 붙은 빈자리는 아직 켜 둠 — 진입 연출이 시작되는 순간 start 가 표시를 뗌
      (이전: 받는 즉시 제자리에 보였다가, 조금 뒤 연출이 시작되며 한꺼번에 사라지고 다시 떨어짐 = 깜빡임) */
   .world.loading .note { opacity: 0; }
-  .world.loading .slot[hidden] { display: block !important; }
+  .world.loading .slot[hidden]:not(.cut) { display: block !important; }   /* ← [v0.28] 화면 밖이라 가려 둔 빈자리(.cut)는 받는 동안에도 켜지 않음 */
+  /* ← [v0.28] 화면 밖 가리기: 지금 화면(+여유)에 들어오지 않는 메모·빈자리는 그리지 않음 — 붙였다 떼는 곳은 스크립트 cull 한 곳 */
+  .slot.cut, .note.cut { display: none !important; }
   .world.near .note .from, .world.near .note .msg { opacity: 1; }   /* 전체 보기에서 조금이라도 확대하면 글자가 나타남  ← [v0.19] 기준 변경 (.near 를 붙이는 곳: apply) */
   .note .from { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note .msg { font-size: 17px; font-weight: 500; line-height: 1.32; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }   /* ← [v0.19] 필기체 25px · 2줄 → Pretendard(본문 글꼴 그대로) 17px · 최대 4줄 */
@@ -683,6 +704,7 @@ function addNote(row, fresh) {
   const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
   el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 || !dragMoved) openNote(n); });   // ← [v0.14] 키보드(Enter)로 연 경우(detail 0)는 끌기 여부와 무관
   slotEls[slotIndex].hidden = true;                          // 빈자리 표시를 메모로 교체
+  n.cut = false; if (cullBox && cullOut(n.x, n.y)) { n.cut = true; el.classList.add('cut'); }   // ← [v0.28] 지금 화면 밖 자리에 붙는 메모는 처음부터 가려 둠 (받는 중에 확대해 둔 경우)
   n.el = el; drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N].inner.appendChild(el); notes.push(n);   // ← [v0.14] 층 → 층 안의 배율 단계 상자   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
   markMine(n);
   return n;
@@ -736,6 +758,32 @@ function lodCheck(settled) {
   const r = cam.k / lodS;
   if (settled || r > LOD_MAX || r < LOD_MIN) lodSet(want);
 }
+/* ← [v0.28] 화면 밖 가리기 — 그리는 양을 "트리 전체"가 아니라 "지금 화면에 보이는 만큼"으로 묶음
+   · 이전: 메모·빈자리 전부를 늘 그려 둠 → 떠 있는 층 8장 + 빈자리 층이 각각 트리 전체 크기 (확대할수록 커짐: 멈추는 배율 0.70 에서 한 변 약 4,000px, 그보다 확대하면 약 5,500px)
+           v0.14 의 배율 단계는 "해상도"만 줄였고 "넓이"는 그대로였음 → 전체 보기에서는 가볍지만 확대한 상태에서는 화면에 안 보이는 부분까지 전부 그리고 기억함
+   · 지금: 자리(확대 전 좌표)가 화면 + 여유 안에 드는 메모·빈자리만 그림. 화면을 옮기거나 배율이 바뀌어 여유를 다 쓰기 전에 다시 계산
+   · 여유(화면 px) = pad(떠다님·마우스 따라오기·빛 번짐) + move(다시 계산하기 전까지 움직일 수 있는 거리) + 배율이 zoom 만큼 바뀌는 동안 넓어지는 폭, 여기에 메모 한 장(NOTE, 기울기·빛 번짐 포함)
+     → 가려지는 것은 늘 화면 밖에 있는 것뿐이라 보이는 모습은 전과 같음
+   · 모양을 바꾸는 동안(.morph)에는 메모가 옛 자리에서 새 자리로 날아가므로 전부 그림 (끝나면 다시 가림) */
+const CULL = { pad: 48, move: 80, zoom: 0.06 };             // 화면 px · 화면 px · 배율 변화(자연로그) — 여유를 키우면 다시 계산하는 횟수는 줄지만 그려 두는 넓이가 늘어남 (실측: move 80 이 270 보다 가만히 있을 때 약 2배 가벼움)
+let cullAt = null, cullBox = null;                          // cullAt: 마지막으로 계산했을 때의 보는 위치 / cullBox: 그때 그리기로 한 범위(확대 전 좌표). null = 전부 그림
+const slotCut = SLOTS.map(() => false);                     // 빈자리마다 지금 가려져 있는지 (메모는 n.cut)
+function cullOut(x, y) { return x < cullBox.x0 || x > cullBox.x1 || y < cullBox.y0 || y > cullBox.y1; }
+function setCut(n, cut) { if (n.cut === cut) return; n.cut = cut; n.el.classList.toggle('cut', cut); if (cut) n.el.classList.remove('twinkle'); }   // 가려지는 메모에 남은 반짝임 표시는 뗌 (다시 보일 때 뒤늦게 반짝이지 않게)
+function cull(force) {
+  if (world.classList.contains('morph')) {                  // 모양 바꾸는 중: 전부 그림
+    if (cullBox || force) { cullBox = null; cullAt = null; SLOTS.forEach((_, i) => { if (slotCut[i]) { slotCut[i] = false; slotEls[i].classList.remove('cut'); } }); for (const n of notes) setCut(n, false); }
+    return;
+  }
+  const c = cullAt;
+  if (!force && c && Math.abs(cam.x - c.x) < CULL.move && Math.abs(cam.y - c.y) < CULL.move && Math.abs(Math.log(cam.k / c.k)) < CULL.zoom) return;   // 여유 안에서 움직이는 동안은 그대로
+  cullAt = { k: cam.k, x: cam.x, y: cam.y };
+  const w = window.innerWidth, h = window.innerHeight;
+  const m = (CULL.pad + CULL.move + Math.max(w, h) / 2 * (Math.exp(CULL.zoom) - 1)) / cam.k + NOTE;   // 여유를 확대 전 좌표로
+  cullBox = { x0: -cam.x / cam.k - m, y0: -cam.y / cam.k - m, x1: (w - cam.x) / cam.k + m, y1: (h - cam.y) / cam.k + m };
+  SLOTS.forEach((s, i) => { const cut = cullOut(s.x, s.y); if (cut !== slotCut[i]) { slotCut[i] = cut; slotEls[i].classList.toggle('cut', cut); } });
+  for (const n of notes) setCut(n, cullOut(n.x, n.y));
+}
 function apply() {
   // ← [v0.4] 흔들림 폭: 멀리서도 가까이서도 화면에서는 비슷한 크기로 보이게 (값이 바뀔 때만 다시 적용)
   const amp = Math.round(Math.max(7, Math.min(28, 5 / cam.k))), ampChanged = amp !== lastAmp; lastAmp = amp;
@@ -745,6 +793,7 @@ function apply() {
   world.classList.toggle('read', cam.k >= READ_AT);           // ← [v0.19] 반짝임 세기를 낮추는 기준 (값은 전과 같음)
   if (ampChanged && s0 === lodS) setAmp();                   // ← [v0.9] 층 8개에만 적용  ← [v0.14] 단계가 바뀐 경우는 lodSet 이 이미 적용
   if (cam.k !== lodK) { lodK = cam.k; clearTimeout(lodTimer); lodTimer = setTimeout(() => lodCheck(true), LOD_SETTLE_MS); }   // ← [v0.14] 배율이 멈추면 맞는 단계로 정리
+  cull(false);                                               // ← [v0.28] 보는 위치가 바뀔 때마다: 화면 밖으로 나간 것은 가리고 들어올 것은 미리 그림
 }
 // ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
 function placeAll() {
@@ -753,6 +802,7 @@ function placeAll() {
     const si = ORDER[n.seq - 1], s = SLOTS[si]; n.x = s.x; n.y = s.y; slotEls[si].hidden = true;
     place(n.el, s.x, s.y, s.rot);                            // ← [v0.9]
   });
+  cull(true);                                                // ← [v0.28] 자리가 바뀌었으므로 가릴 것을 다시 계산 (모양 바꾸는 중이면 전부 그림)
 }
 let morphTimer = 0, shapeZoomOn = false, shapeZoomTimers = [];   // ← [v0.13] 모양을 바꾼 뒤 이어지는 확대: 진행 중인지 + 예약해 둔 것
 function shapeZoomStop() {                                  // ← [v0.13] 예약을 버리고, 진행 중이면 그 자리에서 멈춤
@@ -763,7 +813,9 @@ function setShape(key) {
   if (key === shapeKey || posting) return;
   shapeKey = key; SLOTS = SHAPES[key].slots; ORDER = SHAPES[key].order; bounds = SHAPES[key].bounds;
   try { localStorage.setItem(SHAPE_KEY, key); } catch (_) {}
-  world.classList.add('morph'); world.classList.toggle('heart', key === 'heart'); document.documentElement.classList.toggle('heart', key === 'heart');   // ← [v0.18] 배경색도 함께
+  world.classList.add('morph');
+  cull(true); void world.offsetWidth;                                              // ← [v0.28] 가려 둔 메모·빈자리를 먼저 옛 자리·옛 색으로 되살려 놓고(배치 확정) 바꿈 — 화면 밖에 있던 것도 전과 같이 옛 자리에서 새 자리로 날아가며 색이 넘어감
+  world.classList.toggle('heart', key === 'heart'); document.documentElement.classList.toggle('heart', key === 'heart');   // ← [v0.18] 배경색도 함께
   placeAll(); renderShapeUi();
   shapeZoomStop();                                                                 // ← [v0.13] 연달아 바꾸면 앞의 확대는 버림
   if (calm.matches) flyTo(introTarget(), 0);                                       // ← [v0.13] 움직임 줄이기: 확대된 상태로 바로 (진입 연출과 같은 규칙)
@@ -775,7 +827,7 @@ function setShape(key) {
       setTimeout(() => { shapeZoomOn = false; }, INTRO.zoomAt + INTRO.zoom + 60)     // ← [v0.13] 확대가 끝난 뒤에는 조작이 들어와도 멈출 것이 없음
     ];
   }
-  clearTimeout(morphTimer); morphTimer = setTimeout(() => world.classList.remove('morph'), 1300);
+  clearTimeout(morphTimer); morphTimer = setTimeout(() => { world.classList.remove('morph'); cull(true); }, 1300);   // ← [v0.28] 날아가는 움직임이 끝나면 화면 밖은 다시 가림
 }
 const SHAPE_NAME = { tree: '트리', heart: '하트' };   // ← [v0.24] 화면 글자에 쓰는 모양 이름 (한 곳에서만 정함)
 function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; const sb = $('writeSubmit'); if (!sb.disabled) sb.textContent = submitLabel(); }   // ← [v0.25] 작성 창 붙이기 버튼도 함께 (저장 중에는 "붙이는 중…" 을 건드리지 않음)
@@ -867,7 +919,7 @@ view.addEventListener('click', (e) => {
 $('zoomIn').addEventListener('click', () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.6));
 $('zoomOut').addEventListener('click', () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.6));
 $('zoomFit').addEventListener('click', () => flyTo(fitTarget(), 700));
-window.addEventListener('resize', () => { const t = fitTarget(); if (cam.k < kMin) flyTo(t, 0); });
+window.addEventListener('resize', () => { const t = fitTarget(); if (cam.k < kMin) flyTo(t, 0); cull(true); });   // ← [v0.28] 화면 크기가 바뀌면 가릴 범위도 다시 계산
 
 /* ------------------------------------------------------------
    6) 메모 열기 — 누른 메모가 같은 색의 큰 종이 카드로 커짐. 닫으면 보던 위치·배율 그대로
@@ -1165,12 +1217,12 @@ function ripple(from) {
   const queue = [];
   for (const n of notes) {
     if (n === from) continue;
-    queue.push({ el: n.el, at: (Math.hypot(n.x - from.x, n.y - from.y) / 2600 + 0.25) * 1000 });
+    queue.push({ n, at: (Math.hypot(n.x - from.x, n.y - from.y) / 2600 + 0.25) * 1000 });   // ← [v0.28] el → n (차례가 왔을 때 화면 밖인지 확인)
   }
   queue.sort((a, b) => a.at - b.at);
   const t0 = performance.now(); let i = 0;
   (function step(now) {
-    while (i < queue.length && queue[i].at <= now - t0) queue[i++].el.classList.add('twinkle');
+    while (i < queue.length && queue[i].at <= now - t0) { const n = queue[i++].n; if (!n.cut) n.el.classList.add('twinkle'); }   // ← [v0.28] 화면 밖(가려 둔) 메모는 건너뜀 — 보이지 않는 반짝임
     if (i < queue.length) rippleRaf = requestAnimationFrame(step);
   })(t0);
 }
@@ -1181,10 +1233,11 @@ let glintOn = 0;
 setInterval(() => {
   if (document.hidden || calm.matches || introOn || posting || !notes.length || world.classList.contains('morph') || world.classList.contains('loading')) return;   // ← [v0.21] 글을 받는 동안(메모가 숨겨진 동안)에도 쉼
   for (let i = Math.max(1, Math.ceil(notes.length * GLINT.share)); i > 0 && glintOn < GLINT.max; i--) {
-    const el = notes[Math.floor(Math.random() * notes.length)].el;
-    if (el.classList.contains('glint') || el.classList.contains('twinkle') || el.classList.contains('fresh')) continue;
-    el.classList.add('glint'); glintOn++;
-    setTimeout(() => { el.classList.remove('glint'); glintOn--; }, GLINT.ms + 50);
+    const n = notes[Math.floor(Math.random() * notes.length)], el = n.el;   // ← [v0.28] 메모(n)까지 받아 둠
+    if (n.glinting || el.classList.contains('twinkle') || el.classList.contains('fresh')) continue;   // ← [v0.28] 이미 빛나는 중인지는 n.glinting 으로 (화면 밖 메모에는 표시를 붙이지 않으므로)
+    n.glinting = true; glintOn++;
+    const on = !n.cut; if (on) el.classList.add('glint');   // ← [v0.28] 화면 밖(가려 둔) 메모는 차례만 세고 표시는 붙이지 않음 — 화면 안 메모가 빛나는 빈도는 전과 같음
+    setTimeout(() => { if (on) el.classList.remove('glint'); n.glinting = false; glintOn--; }, GLINT.ms + 50);
   }
 }, GLINT.every);
 world.addEventListener('animationend', (e) => {             // ← [v0.9] 반짝임이 끝난 메모는 바로 원래 상태로
