@@ -4,6 +4,10 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v0.25  작성 창의 붙이기 버튼 이름도 모양을 따라가게 (고지 지시 12/08)
+     · 원인: 버튼 글자가 HTML 과 저장 뒤 되돌리는 곳 두 군데에 "트리에 붙이기"로 고정돼 있었음 (v0.24 의 "전체 보기" 버튼과 같은 원인)
+     · 수정: 모양 이름(SHAPE_NAME)으로 글자를 만드는 곳을 하나 두고(submitLabel), 모양 표시 갱신(renderShapeUi)과 저장 뒤 되돌릴 때 모두 그것을 씀 → 트리: "트리에 붙이기" / 하트: "하트에 붙이기"
+     · 저장 중 글자("붙이는 중…")와 잠금, 저장·연출·완료 안내는 그대로
  - 2026-12-08  v0.24  "전체 보기" 버튼 이름이 모양을 따라가게 + 메모 모서리 둥글기 0 (고지 지시 12/08, 채팅 미리보기 확인 뒤 반영)
      · 원인: 버튼 글자가 HTML 에 "트리 전체 보기"로 고정돼 있어 하트 모양에서도 그대로 보였음 (v0.5 에서 하트를 넣을 때부터)
      · 수정: 모양 이름을 한 곳(SHAPE_NAME)에 두고, 모양 표시를 갱신하는 곳(renderShapeUi)에서 버튼 글자를 함께 바꿈 → 트리: "트리 전체 보기" / 하트: "하트 전체 보기"
@@ -772,7 +776,8 @@ function setShape(key) {
   clearTimeout(morphTimer); morphTimer = setTimeout(() => world.classList.remove('morph'), 1300);
 }
 const SHAPE_NAME = { tree: '트리', heart: '하트' };   // ← [v0.24] 화면 글자에 쓰는 모양 이름 (한 곳에서만 정함)
-function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; }   // ← [v0.24] "전체 보기" 버튼 이름이 지금 모양을 따라감 (이전: HTML 에 "트리 전체 보기" 고정)
+function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; const sb = $('writeSubmit'); if (!sb.disabled) sb.textContent = submitLabel(); }   // ← [v0.25] 작성 창 붙이기 버튼도 함께 (저장 중에는 "붙이는 중…" 을 건드리지 않음)
+function submitLabel() { return SHAPE_NAME[shapeKey] + '에 붙이기'; }   // ← [v0.25] 작성 창 붙이기 버튼 글자 (한 곳에서만 만듦)   // ← [v0.24] "전체 보기" 버튼 이름이 지금 모양을 따라감 (이전: HTML 에 "트리 전체 보기" 고정)
 $('shapeTree').addEventListener('click', () => setShape('tree')); $('shapeHeart').addEventListener('click', () => setShape('heart')); renderShapeUi();
 // ← [v0.4] 떠다님 켜고 끄기   ← [v0.15] 비교용 버튼 삭제 — 기기의 움직임 줄이기 설정일 때만 끔
 function setFloat(on) { world.classList.toggle('still', !on); }
@@ -1093,7 +1098,7 @@ $('writeForm').addEventListener('submit', async (e) => {
     else if (c === 'EMPTY_BODY') showErr('errMsg', '격려 한마디를 적어 주세요.');
     else if (c === 'BODY_TOO_LONG') showErr('errMsg', MAX_LEN + '자까지 쓸 수 있어요.');
     else showErr('errSend', '저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
-  } finally { sending = false; btn.disabled = false; btn.textContent = '트리에 붙이기'; }
+  } finally { sending = false; btn.disabled = false; btn.textContent = submitLabel(); }   // ← [v0.25] 고정 글자 → 지금 모양 이름
 });
 
 // ← [v0.3] 버튼 문구: 쓴 횟수에 따라 바뀜
