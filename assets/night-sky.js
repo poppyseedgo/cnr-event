@@ -1,0 +1,158 @@
+/*
+============================================================
+ cnr-event / assets/night-sky.js — 밤하늘 배경: 별이 오른쪽 아래로 흐르며 깜빡임
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-08  v1.0  saju.html v1.4 안에 있던 별 그리기 코드를 이 파일로 옮김 (고지 지시 12/08 — 사주운세 잠금 안내 창 배경에도 같은 별을 깔기 위해)
+     · 그리는 코드 · 고정값은 옮기기 전과 같음: 별 한 개당 109px² · 흐름 40px/초 · 오른쪽 아래 45도 · 깜빡임 세기 100% · 속도 4배
+     · 쓰는 곳: saju.html(페이지 배경) · event-core.js(사주운세 잠금 안내 창 배경). 값을 바꿀 때는 이 파일 한 곳만 고침
+     · 캔버스마다 따로 돎 — 별이 깔리는 밭 크기를 캔버스별로 기억 (이전: 페이지에 캔버스가 하나뿐이라 공용)
+------------------------------------------------------------
+ 쓰는 법  : var stop = window.cnrNightSky.start(canvas);  // 그리기 시작. stop() 을 부르면 멈춤
+            주소 끝에 ?stars=2d 를 붙이면 2D 방식으로 그림 (비교용)
+============================================================
+*/
+(() => {
+  const AREA = 109;                 // 별 한 개당 화면 넓이(px²) — 채팅 데모의 680×400 에 2,500개와 같은 빽빽함
+  const DRIFT = 40 * Math.SQRT1_2;  // 흐름 40px/초를 오른쪽 · 아래로 똑같이 나눔 (45도)
+  const TWINKLE = 4;                // 깜빡임 속도 4배 (별 하나가 한 번 깜빡이는 데 0.6~2.6초)
+  const POOL = 80000, POOL_2D = 20000;   // 미리 만들어 두는 별 수 (4K 화면까지) / 2D 로 그릴 때의 한도
+  const COLORS = ['#ffffff', '#ffffff', '#cfd8ff', '#9fb4ff', '#c9a8ff'];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const data = new Float32Array(POOL * 8);   // 별 하나에 숫자 8개: 위치 2, 크기 · 위상 · 속도 3, 색 3
+  for (let i = 0; i < POOL; i++) {
+    const k = Math.random(), r = k < 0.9 ? rnd(0.3, 0.9) : k < 0.985 ? rnd(0.9, 1.5) : rnd(1.6, 2.4);   // 90% 는 아주 작은 점, 1.5% 만 십자로 빛나는 큰 별
+    const c = COLORS[(Math.random() * COLORS.length) | 0];
+    data.set([Math.random(), Math.random(), r, rnd(0, 6.2832), rnd(0.6, 2.6), parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255], i * 8);
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // 캔버스 하나에 밤하늘을 그리기 시작. 돌려주는 함수를 부르면 멈춤
+  function start(canvas) {
+    let spanW = 0, spanH = 0;   // 별이 깔리는 밭의 크기. 커지기만 함 — 휴대폰 주소창이 접히고 펴질 때 별 자리가 흔들리지 않게
+    const grow = (w, h) => { spanW = Math.max(spanW, w); spanH = Math.max(spanH, h); };
+    const countFor = (limit) => Math.min(limit, Math.round(spanW * spanH / AREA));
+
+    // 공통 시계 (첫 페이지 반짝이와 같은 방식): 크기가 바뀌면 다시 맞춤. 탭이 가려지면 멈춤, 움직임 줄이기면 정지 화면 한 장
+    function run(canvas, resize, draw) {
+      let frame = 0, last = 0, time = 0;
+      function tick(now) { const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; draw(time); frame = requestAnimationFrame(tick); }
+      function update() { cancelAnimationFrame(frame); last = 0; if (!calm.matches && !document.hidden) frame = requestAnimationFrame(tick); }
+      const ro = new ResizeObserver(() => { resize(); draw(time); }); ro.observe(canvas);
+      document.addEventListener('visibilitychange', update);
+      calm.addEventListener('change', update);
+      resize(); draw(0); update();
+      return () => { cancelAnimationFrame(frame); ro.disconnect(); document.removeEventListener('visibilitychange', update); calm.removeEventListener('change', update); };
+    }
+
+    // 기본: WebGL — 별 하나를 점 하나로 그림
+    function startGl(canvas) {
+      let gl = null;
+      try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (_) {}
+      if (!gl) return null;
+      const VS = `
+        attribute vec2 aPos; attribute vec3 aStar; attribute vec3 aColor;    // aStar = 반지름, 위상, 깜빡임 속도
+        uniform vec2 uSpan; uniform vec2 uRes; uniform float uTime; uniform mediump float uDpr;
+        varying vec3 vColor; varying vec3 vP; varying float vExt;            // vP = 밝기, 반지름, 십자 길이
+        void main() {
+          float r = aStar.x, depth = 0.4 + r / 2.4;                          // 큰 별일수록 조금 빨리 흐름 (깊이감)
+          vec2 pos = mod(aPos * uSpan + uTime * ${DRIFT.toFixed(4)} * depth, uSpan);   // 오른쪽 아래로 흐르다 끝에 닿으면 반대편에서 다시 나옴
+          float a = 0.5 - 0.5 * sin(uTime * ${TWINKLE.toFixed(1)} * aStar.z + aStar.y);   // 깜빡임 세기 100%: 0 ~ 1
+          if (r < 0.9) a *= 0.75;
+          float ray = r > 1.6 ? r * 4.5 : 0.0;
+          vExt = max(r, ray) + 1.0;
+          vColor = aColor; vP = vec3(a, r, ray);
+          gl_Position = vec4(pos.x / uRes.x * 2.0 - 1.0, 1.0 - pos.y / uRes.y * 2.0, 0.0, 1.0);
+          gl_PointSize = vExt * 2.0 * uDpr;
+        }`;
+      const FS = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform mediump float uDpr;
+        varying vec3 vColor; varying vec3 vP; varying float vExt;
+        void main() {
+          vec2 q = (gl_PointCoord - 0.5) * 2.0 * vExt;                       // 별 가운데에서 이 화소까지의 거리 (CSS px)
+          float d = length(q), p = 1.0 / uDpr, r = vP.y;                     // p = 화소 한 칸의 크기
+          // 2D 캔버스처럼 "화소가 덮인 넓이만큼만" 밝힘. 화소보다 작은 점은 같은 넓이의 네모로 보고 걸친 넓이를 계산
+          float disc = clamp((r - d) / p + 0.5, 0.0, 1.0);
+          float hs = r * 0.8862;
+          vec2 ov = clamp(min(abs(q) + 0.5 * p, vec2(hs)) - max(abs(q) - 0.5 * p, vec2(-hs)), 0.0, p);
+          float a = vP.x * mix(ov.x * ov.y / (p * p), disc, smoothstep(0.5 * p, 1.0 * p, r));
+          if (vP.z > 0.0) {                                                  // 십자: 굵기 0.6px 의 가로 · 세로 빛줄기
+            vec2 s = abs(q); if (s.x < s.y) s = s.yx;
+            if (s.x < vP.z) a += vP.x * 0.35 * clamp(min(s.y + 0.5 * p, 0.3) - max(s.y - 0.5 * p, -0.3), 0.0, p) / p;
+          }
+          a = min(a, 1.0);
+          gl_FragColor = vec4(vColor * a, a);
+        }`;
+      const prog = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+        const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+        gl.attachShader(prog, sh);
+      }
+      gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      const attr = (name, size, off) => { const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 32, off); };
+      attr('aPos', 2, 0); attr('aStar', 3, 8); attr('aColor', 3, 20);
+      const uTime = gl.getUniformLocation(prog, 'uTime'), uDpr = gl.getUniformLocation(prog, 'uDpr'), uSpan = gl.getUniformLocation(prog, 'uSpan'), uRes = gl.getUniformLocation(prog, 'uRes');
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);   // 겹친 별은 위에 덮어 그림 (2D 기본과 같음)
+      const maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+      let n = 0;
+      function resize() {
+        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2, maxPoint / 24);   // 가장 큰 십자 별이 기기 한도를 넘지 않게
+        canvas.width = Math.round(w * s); canvas.height = Math.round(h * s); gl.viewport(0, 0, canvas.width, canvas.height);
+        grow(w, h); gl.uniform1f(uDpr, s); gl.uniform2f(uRes, w, h); gl.uniform2f(uSpan, spanW, spanH); n = countFor(POOL);
+      }
+      function draw(time) { gl.uniform1f(uTime, time); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, n); }
+      return run(canvas, resize, draw);
+    }
+
+    // 대신 그리기: 2D — WebGL 이 안 되는 기기. 같은 별 · 같은 움직임
+    function start2d(canvas) {
+      const ctx = canvas.getContext('2d'); if (!ctx) return null;
+      let width = 0, height = 0, n = 0;
+      function resize() {
+        width = canvas.clientWidth; height = canvas.clientHeight;
+        const s = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * s); canvas.height = Math.round(height * s); ctx.setTransform(s, 0, 0, s, 0, 0);
+        grow(width, height); n = countFor(POOL_2D);
+      }
+      function draw(time) {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < n; i++) {
+          const o = i * 8, r = data[o + 2], depth = 0.4 + r / 2.4;
+          const x = (data[o] * spanW + time * DRIFT * depth) % spanW, y = (data[o + 1] * spanH + time * DRIFT * depth) % spanH;
+          if (x > width + 12 || y > height + 12) continue;
+          let a = 0.5 - 0.5 * Math.sin(time * TWINKLE * data[o + 4] + data[o + 3]); if (r < 0.9) a *= 0.75;
+          ctx.globalAlpha = a; ctx.fillStyle = `rgb(${Math.round(data[o + 5] * 255)},${Math.round(data[o + 6] * 255)},${Math.round(data[o + 7] * 255)})`;
+          if (r < 0.9) { const hs = r * 0.8862; ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2); }   // 아주 작은 점은 같은 넓이의 네모로 (빠름)
+          else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+          if (r > 1.6) { const L = r * 4.5; ctx.globalAlpha = a * 0.35; ctx.fillRect(x - L, y - 0.3, L * 2, 0.6); ctx.fillRect(x - 0.3, y - L, 0.6, L * 2); }
+        }
+        ctx.globalAlpha = 1;
+      }
+      return run(canvas, resize, draw);
+    }
+
+
+    let stop = null;
+    function fallback() {
+      if (stop) stop();
+      const fresh = canvas.cloneNode(false); canvas.replaceWith(fresh); canvas = fresh;   // WebGL 을 한 번 연 캔버스는 2D 로 못 쓰므로 새 캔버스로 교체
+      spanW = spanH = 0; stop = start2d(canvas); canvas.dataset.mode = '2d';
+    }
+    const force2d = /[?&]stars=2d\b/.test(location.search);   // 비교용: 주소 끝에 ?stars=2d 를 붙이면 2D 방식으로 그림
+    stop = force2d ? null : startGl(canvas);
+    if (stop) {
+      canvas.dataset.mode = 'webgl';
+      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });   // 그래픽카드 연결이 끊기면 2D 로 전환
+    } else fallback();
+    return () => { if (stop) stop(); stop = null; };
+  }
+  window.cnrNightSky = { start: start };
+})();

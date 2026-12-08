@@ -3,6 +3,9 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.5  사주운세 잠금 안내 창 배경을 밤하늘로 — 뒤 페이지가 보이지 않게 완전히 덮음 (고지 지시 12/08 A안 · 이전: 어두운 빨강 반투명 막)
+     · 별은 assets/night-sky.js(사주 페이지와 같은 코드)로 그림. 창이 처음 열릴 때 그 파일을 불러오고, 창이 열려 있는 동안만 그림 — 닫으면 멈춤
+     · 창의 문구 · 버튼 · 여닫는 동작은 그대로. 모양은 event-core.css v1.7
  - 2026-12-08  v1.4  약속된 오류 코드에 사주운세 3종 추가 — SAJU_LOCKED(격려 글 없음) · SAJU_ALREADY(이미 정함) · INVALID_BIRTH(생년월일 범위 밖). saju.html v1.0 · 마이그레이션 event_saju_0011 과 한 쌍. 다른 동작은 그대로
  - 2026-12-08  v1.3  헤더 내비 개편 (event-core.css v1.1 과 한 쌍)
      · 사주운세 메뉴 잠금: 격려 한마디를 한 번이라도 남긴 사람만 열림 — 판정은 서버가 알려 준 내 정보(me.wall_written) 한 곳 (sajuUnlocked). saju.html 도 같은 함수를 씀
@@ -228,14 +231,26 @@
   function closeGate() {
     if (!gate || gate.hidden) return;
     gate.hidden = true;
+    if (skyStop) { skyStop(); skyStop = null; }                    // ← [v1.5] 창을 닫으면 별 그리기를 멈춤
     if (gateFrom && gateFrom.focus) gateFrom.focus({ preventScroll: true });
     gateFrom = null;
+  }
+  var skyStop = null, skyLoading = false;                          // ← [v1.5] 잠금 안내 창의 밤하늘
+  function startSky() {                                            // ← [v1.5] 창이 열려 있을 때만 별을 그림
+    if (!gate || gate.hidden || skyStop) return;
+    if (window.cnrNightSky) { skyStop = window.cnrNightSky.start(gate.querySelector('.ev-gate-sky canvas')); return; }
+    if (skyLoading) return;
+    skyLoading = true;                                             // 별 그리는 파일은 창이 처음 열릴 때 한 번만 불러옴 (사주 페이지는 이미 갖고 있음)
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js';
+    s.onload = startSky; s.onerror = function () { skyLoading = false; };   // 못 불러오면 별 없이 밤하늘 바탕만 보임
+    document.head.appendChild(s);
   }
   function openGate(from) {                                        // 잠금 안내 창
     if (!gate) {
       gate = document.createElement('div'); gate.className = 'ev-gate'; gate.hidden = true;
       gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-labelledby', 'evGateTitle');
-      gate.innerHTML = '<div class="ev-gate-card"><i class="lock" aria-hidden="true"></i>' +
+      gate.innerHTML = '<div class="ev-gate-sky" aria-hidden="true"><canvas></canvas></div>' +   // ← [v1.5] 밤하늘 층 (창 뒤 전체)
+        '<div class="ev-gate-card"><i class="lock" aria-hidden="true"></i>' +
         '<h2 id="evGateTitle">격려 한마디를 남기면<br>2027년 운세가 열려요</h2>' +
         '<p>동료에게 한마디를 남긴 분께 정미년 사주운세를 열어 드립니다.</p>' +
         '<div class="ev-gate-acts"><button type="button" class="ev-gate-x">닫기</button><a class="ev-gate-go" href="wall.html">격려 한마디 남기러 가기</a></div>' +
@@ -255,6 +270,7 @@
     }
     gate.querySelector('.ev-gate-login').hidden = state.status === 'ok';   // 로그인 전(또는 명단에 없는 계정)에만
     gateFrom = from || null; gate.hidden = false;
+    startSky();                                                    // ← [v1.5]
     gate.querySelector('.ev-gate-go').focus({ preventScroll: true });
   }
   document.addEventListener('click', function (e) {               // 잠긴 사주운세 메뉴를 누르면 이동 대신 안내 창
