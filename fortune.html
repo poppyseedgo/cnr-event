@@ -4,6 +4,10 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.6  쪽지에는 문구만 — 순번 안내 삭제
+     · 뺀 곳: 쪽지 아래 "n번째 문구"·"n번째로 뽑은 문구", 문구 상자 목록 카드의 "n번째로 뽑은 문구"
+     · 쪽지 안쪽 여백을 위아래 같게 맞춤 (안내 줄이 빠진 만큼)
+     · 순번 값(seq)은 그대로 씀 — 지우기·저장 파일 이름에 필요
  - 2026-12-08  v1.5  저장·공유 이미지는 깨지지 않은 쿠키로
      · 이미지 속 쿠키: 금 간 쿠키 → 온전한 쿠키 (방금 뽑았을 때도, 상자에서 다시 펼쳤을 때도 같은 이미지)
      · 쪽지 위치: 쿠키 아래쪽에 살짝 걸치게 (이전 v1.4: 쿠키 아래로 완전히 내림)
@@ -154,7 +158,7 @@
 
   /* ← [v0.8] 쪽지 — 쿠키 위 가운데, 수평 */
   .fslip {
-    position: absolute; left: 50%; width: min(86vw, 500px); padding: 20px 26px 16px; text-align: center; pointer-events: none;
+    position: absolute; left: 50%; width: min(86vw, 500px); padding: 22px 26px; text-align: center; pointer-events: none;   /* ← [v1.6] 위아래 여백 같게 (이전: 20px 26px 16px) */
     background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #8a1d12;
     box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 34px 50px rgba(0, 0, 0, 0.45);
     opacity: 0; transform: translate(-50%, -30%) scale(0.15);
@@ -162,8 +166,7 @@
   .fslip::before, .fslip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; }
   .fslip::before { left: 0; background: linear-gradient(90deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
   .fslip::after { right: 0; background: linear-gradient(270deg, rgba(120, 90, 50, 0.28), rgba(120, 90, 50, 0)); }
-  .fslip p { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(16px, 2.1vw, 21px); line-height: 1.6; word-break: keep-all; }   /* ← [v0.9] 행운 문구를 명조체로 (이전: Pretendard 600) */
-  .fslip span { font-size: 12px; color: #b98a55; letter-spacing: 0.06em; }
+  .fslip p { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(16px, 2.1vw, 21px); line-height: 1.6; word-break: keep-all; }   /* ← [v0.9] 행운 문구를 명조체로 (이전: Pretendard 600) */
   .scene.open .fslip, .scene.view .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
   @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
   @keyframes slipBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -54%); } }
@@ -210,7 +213,6 @@
   .shelf .ndel:hover { background: #f6ece4; }
   .shelf .note:hover { border-color: #c9b89c; }
   .shelf .note p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.55; }
-  .shelf .note span { font-size: 12px; color: #9a8a78; }
   .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
 
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
@@ -222,7 +224,7 @@
     .menu a { padding: 8px 12px; font-size: 13px; }
     .hud { top: 104px; }
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
-    .fslip { padding: 16px 20px 13px; }   /* ← [v0.8] */
+    .fslip { padding: 17px 20px; }   /* ← [v1.6] (이전: 16px 20px 13px) */
     .shelf .sheet { max-height: 88vh; }
     .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
   }
@@ -258,7 +260,7 @@
     </div>
     <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
     <div class="flash" id="flash"></div>
-    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p><span id="drawNo"></span></div>
+    <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] 순번 안내(#drawNo) 삭제 — 문구만 -->
     <div class="acts" id="acts">
       <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
       <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
@@ -438,7 +440,7 @@ cookie.addEventListener('click', pickCookie);
 //   (이전 openReveal: 쿠키가 가운데로 날아와 1.08초 뒤 반으로 갈라짐)
 function openCookie() {
   drawing = true; scene.classList.add('busy'); $('hudHint').style.visibility = 'hidden';
-  $('drawText').textContent = ''; $('drawNo').textContent = ''; acts.classList.remove('out');
+  $('drawText').textContent = ''; acts.classList.remove('out');
   const q = calm.matches ? 0 : 1;                           // 움직임 줄이기 설정이면 기다림·흔들림 없이 바로 결과
   let shake = null;
   if (q) { shake = whole.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-2.4deg)' }, { transform: 'rotate(2.4deg)' }, { transform: 'rotate(-1.8deg)' }, { transform: 'rotate(1.2deg)' }, { transform: 'rotate(0)' }], { duration: 420, iterations: Infinity, easing: 'ease-in-out' }); anims.push(shake); }
@@ -448,7 +450,6 @@ function openCookie() {
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
     $('drawText').textContent = d.body;
-    $('drawNo').textContent = d.seq + '번째 문구';   // ← [v1.4] 전체 개수 표시 삭제
     $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
     setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
     if (shake) shake.cancel();
@@ -592,11 +593,10 @@ async function openShelf() {                                 // ← [v0.7] 로�
     const box = document.createElement('div'); box.className = 'note';   // ← [v1.3] 문구를 여는 버튼 + 지우기 버튼
     const b = document.createElement('button'); b.type = 'button'; b.className = 'nopen';
     const p = document.createElement('p'); p.textContent = m.body;
-    const sp = document.createElement('span'); sp.textContent = m.seq + '번째로 뽑은 문구';
-    b.append(p, sp);
+    b.append(p);   // ← [v1.6] 순번 안내 삭제 — 문구만
     b.addEventListener('click', () => viewNote(m));
     const del = document.createElement('button'); del.type = 'button'; del.className = 'ndel'; del.textContent = '지우기';
-    del.setAttribute('aria-label', m.seq + '번째로 뽑은 문구 지우기');
+    del.setAttribute('aria-label', '이 문구 지우기');   // ← [v1.6]
     del.addEventListener('click', async () => { if (await deleteNote(m)) openShelf(); });
     box.append(b, del);
     grid.appendChild(box);
@@ -614,7 +614,6 @@ function viewNote(m) {                                       // m: 내 문구 �
   if (paperOut || viewing) resetCookie(true);
   viewing = m; shown = { seq: m.seq, body: m.body };
   $('drawText').textContent = m.body;
-  $('drawNo').textContent = m.seq + '번째로 뽑은 문구';   // ← [v1.4] 전체 개수 표시 삭제
   setActs(true); $('hudHint').style.visibility = 'hidden';
   scene.classList.add('view');                               // 쿠키는 그대로, 쪽지만 떠오름 (CSS)
   prepareCard();
