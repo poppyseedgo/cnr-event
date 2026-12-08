@@ -12,6 +12,7 @@
      · 크게 보기: 사진 전체가 잘리지 않고 보임 (덮는 층 없음), 바탕은 중립 검정
      · 흐르는 사진: 사진이 적은 구분에서도 줄이 끊기지 않게 화면 폭만큼 되풀이
      · 사진을 불러오는 동안 카드 자리에 반짝이는 띠(스켈레톤)
+     · 휴대폰 아치 휠: 레퍼런스 비율로 — 한 화면에 카드 5장쯤(폭의 26%), 세로 1.62배, 부채꼴을 더 둥글게 (고지 지시)
      · 아치 휠 큰 제목: 글자를 줄이고 위쪽 가운데 한 줄로 (고지 지시 — 이전: 위·아래 두 줄, 최대 132px)
  - 2026-12-08  v0.7  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가. 화면·동작 코드는 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
@@ -136,7 +137,7 @@
     .top { padding-bottom: 8px; background: linear-gradient(var(--bg) 70%, transparent); }   /* ← [v0.7] 헤더 뒤로 사진이 비치지 않게 (헤더 스타일 본체는 assets/event-core.css) */
     .wrap { padding: 112px 16px 60px; }
     .flow { margin: 0 -16px; }
-    .wheel { height: clamp(420px, 66vh, 600px); } .wcard .cap { bottom: 16px; } .wcard .cap b { font-size: 14px; }   /* ← [v0.8] */
+    .wheel { height: clamp(420px, 66vh, 600px); } .wcard { border-radius: 18px; } .wcard .cap { left: 6px; right: 6px; bottom: 14px; gap: 2px; } .wcard .cap i { font-size: 10px; } .wcard .cap b { font-size: 12px; }   /* ← [v0.8] 휴대폰 카드가 좁아져 글자도 작게 */
     .seg { max-width: 100%; overflow-x: auto; }
     .lb { padding: 12px; } .lb .stage { gap: 6px; } .ic { width: 38px; height: 38px; font-size: 17px; }
   }
@@ -287,9 +288,10 @@ function drawWheel() {
   let W = 0, R = 0, cw = 0, gap = 0, L = 0, off = 0, v = 0, hold = false, raf = 0, last = 0, moved = false, px = null, pt = 0;
   function measure() {
     W = el.clientWidth; const H = el.clientHeight;
-    cw = Math.max(150, Math.min(300, W * 0.21)); const ch = cw * 1.36;   // ← [v0.3] 카드 약 1.3배 (이전: 118~230, 폭의 16%)
-    gap = cw * 0.9;                                          // 카드끼리 살짝 겹침
-    R = Math.max(W * 1.15, 620);                             // 화면 폭보다 조금 큰 반지름 → 양끝 카드가 25도쯤 기울어짐
+    const phone = W <= 760;                                  // ← [v0.8] 휴대폰은 전달받은 레퍼런스 비율: 한 화면에 카드 5장쯤, 더 길쭉한 카드, 더 둥근 부채꼴
+    cw = phone ? W * 0.26 : Math.max(150, Math.min(300, W * 0.21)); const ch = cw * (phone ? 1.62 : 1.36);   // ← [v0.3] 카드 약 1.3배 (이전: 118~230, 폭의 16%)   // ← [v0.8] 휴대폰: 폭의 26% · 세로 1.62배 (이전: 최소 150px = 폭의 38%, 1.36배)
+    R = phone ? W * 1.07 : Math.max(W * 1.15, 620);          // 화면 폭보다 조금 큰 반지름 → 양끝 카드가 25도쯤 기울어짐   // ← [v0.8] 휴대폰: 옆 카드가 18도쯤 기울게 (이전: 620px 고정 → 거의 평평)
+    gap = phone ? cw * 1.04 * R / (R - ch / 2) : cw * 0.9;   // 카드끼리 살짝 겹침   // ← [v0.8] 휴대폰: 카드 가운데 높이에서 서로 맞닿을 만큼만 띄움 (간격은 원둘레 기준이라 반지름 비율로 보정)
     const need = Math.ceil((W * 1.6) / gap) + 4;             // 사진이 적으면 띠가 끊기지 않게 되풀이해서 채움
     const total = Math.max(1, Math.ceil(need / list.length)) * list.length;
     while (cards.length < total) {
