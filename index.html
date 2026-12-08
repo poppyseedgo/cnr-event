@@ -8,6 +8,7 @@
      · 카드 구조: 버튼 한 장 → 감싸는 틀(.cardw) + 단면 겹(.edge) + 앞면 버튼(.card). 움직임(transform)은 틀이 받음
      · 평소: 사진이 흐리고 옅게(뒤 배경이 비침) + 가장자리 빛 테두리 + 얇은 두께. 마우스를 올린 카드만 이전(v2.9) 모양으로 또렷해짐
      · 값은 ACRYL 한 곳에서 조절 (사진 흐림 12 · 사진 진하기 60% · 두께 4px)
+     · (같은 날 수정) 사진 흐림 제거: 흐림 12 → 0. 사진은 또렷한 채로 옅게(60%)만 비침. 흐림이 0 이면 사진을 키우지 않음
      · 위쪽 어두운 막·아래 핑크 그라데이션·어두운 제목은 또렷해질 때만 나타남. 흐린 상태의 글자는 흰색
  - 2026-12-08  v2.10  헤더 내비 개편 — "C&R EVENT" 글자 삭제, 메뉴 알약 2개(왼쪽 3 · 오른쪽 사주운세·사진). 헤더 스타일은 assets/event-core.css 로 옮김. 글꼴 묶음에 나눔명조 추가(전 페이지 같은 주소). 화면·동작 코드는 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
@@ -248,7 +249,7 @@
     position: absolute; inset: 0; z-index: 0; background: center / cover no-repeat;
     filter: blur(calc(var(--blur, 12px) * (1 - var(--f))));
     opacity: calc(var(--dim, 0.6) + (1 - var(--dim, 0.6)) * var(--f));
-    transform: scale(calc(1 + 0.14 * (1 - var(--f))));        /* 흐릴 때 가장자리가 비지 않게 살짝 키움 */
+    transform: scale(calc(1 + var(--grow, 0) * (1 - var(--f))));   /* 흐릴 때만 가장자리가 비지 않게 살짝 키움  ← [v2.11 수정] 흐림 0 이면 키우지 않음 */
   }
   .card .sheen {                                            /* ← [v2.11] 판 위의 비스듬한 빛 (또렷해지면 사라짐) */
     position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: calc(1 - var(--f));
@@ -434,7 +435,7 @@ const RING_DEPTH = 0.3;      // 궤도의 앞뒤 깊이 — ← [v1.2] 원근이
 // ← [v1.2] PERSPECTIVE(원근 세기) 삭제 — 원근을 쓰지 않음
 const CARD_W = 205, CARD_H = 237;                          // ← [v1.3] 가로 189 → 205
 // ← [v2.11] 아크릴 카드 값 (여기만 고치면 됨): 사진 흐림(px) · 사진 진하기(0~1) · 두께(px) · 단면 겹 수
-const ACRYL = { blur: 12, dim: 0.6, thick: 4, layers: 3 };
+const ACRYL = { blur: 0, dim: 0.6, thick: 4, layers: 3 };   // ← [v2.11 수정] 사진 흐림 12 → 0 (제거)
 const RAD = Math.PI / 180;
 
 /* ------------------------------------------------------------
@@ -448,6 +449,7 @@ const canHover = window.matchMedia('(hover: hover)');
 const cards = [];
 ring.style.setProperty('--blur', ACRYL.blur + 'px');        // ← [v2.11]
 ring.style.setProperty('--dim', ACRYL.dim);                 // ← [v2.11]
+ring.style.setProperty('--grow', ACRYL.blur ? 0.14 : 0);    // ← [v2.11 수정] 흐림이 있을 때만 사진을 살짝 키움
 let hovered = null, opened = null;
 
 function bgOf(item, i, big) {                               // ← [v0.5] 사진이 있으면 사진, 없으면 임시 색  ← [v2.7] big: 확대용
