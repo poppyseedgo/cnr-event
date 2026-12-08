@@ -3,6 +3,9 @@
  cnr-event / assets/night-sky.js — 밤하늘 배경: 별이 오른쪽 아래로 흐르며 깜빡임
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.2  번짐(별 주변으로 퍼지는 빛)을 쓰는 곳에서 고를 수 있게 — 사주 페이지 배경에 번짐 0.47 을 입히기 위해 (고지 확정 12/08, 채팅 비교 미리보기에서 고른 값)
+     · start(canvas, 옵션)에 bloom(번짐, 0 ~ 1) 추가. 공식은 첫 페이지 반짝이와 같음: 반지름 0.75 이상인 별만, 번짐 반지름 = 별 반지름 × (2 + 5 × 번짐)
+     · bloom 을 주지 않으면 0 = v1.1 과 같은 화면 — 로그인 화면 · 잠금 안내 창은 그대로
  - 2026-12-08  v1.1  색 · 방향 · 빽빽함 · 속도를 쓰는 곳에서 고를 수 있게 — 로그인 화면의 빨강 버전을 위해 (고지 확정 12/08)
      · start(canvas, 옵션): colors(별 색 목록) · dir([가로, 세로] 방향) · density(빽빽함, 1 = 기본) · speed(흐름 px/초) · twinkle(깜빡임 속도 배수)
      · 옵션을 주지 않으면 v1.0 과 같은 값 — 사주 페이지 · 잠금 안내 창은 그대로
@@ -13,6 +16,7 @@
 ------------------------------------------------------------
  쓰는 법  : var stop = window.cnrNightSky.start(canvas);  // 그리기 시작. stop() 을 부르면 멈춤
             var stop = window.cnrNightSky.start(canvas, { colors: ['#ffffff', '#ffb3c1'], dir: [0, 1], density: 0.8, speed: 50, twinkle: 3.5 });  // 값을 바꿔 쓸 때
+            var stop = window.cnrNightSky.start(canvas, { bloom: 0.47 });  // 번짐만 더할 때 (사주 페이지)
             주소 끝에 ?stars=2d 를 붙이면 2D 방식으로 그림 (비교용)
 ============================================================
 */
@@ -23,7 +27,8 @@
     dir: [1, 1],                    // 오른쪽 아래 45도
     density: 1,
     speed: 40,                      // 흐름 px/초
-    twinkle: 4                      // 깜빡임 속도 배수 (4배 = 별 하나가 한 번 깜빡이는 데 0.6~2.6초)
+    twinkle: 4,                     // 깜빡임 속도 배수 (4배 = 별 하나가 한 번 깜빡이는 데 0.6~2.6초)
+    bloom: 0                        // ← [v1.2] 번짐 (0 = 없음, 0 ~ 1)
   };
   const POOL = 80000, POOL_2D = 20000;   // 미리 만들어 두는 별 수 (4K 화면까지) / 2D 로 그릴 때의 한도
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -49,6 +54,7 @@
     const len = Math.hypot(o.dir[0], o.dir[1]) || 1;
     const DX = o.speed * o.dir[0] / len, DY = o.speed * o.dir[1] / len;   // ← [v1.1] 흐름을 가로 · 세로 속도(px/초)로 나눔
     const TWINKLE = o.twinkle;                              // ← [v1.1]
+    const BLOOM = Math.max(0, Math.min(1, +o.bloom || 0)), SPREAD = 2 + 5 * BLOOM;   // ← [v1.2] 번짐 세기 · 번짐 반지름 배수 (첫 페이지 반짝이와 같은 공식)
     let spanW = 0, spanH = 0;   // 별이 깔리는 밭의 크기. 커지기만 함 — 휴대폰 주소창이 접히고 펴질 때 별 자리가 흔들리지 않게
     const grow = (w, h) => { spanW = Math.max(spanW, w); spanH = Math.max(spanH, h); };
     const countFor = (limit) => Math.min(limit, Math.round(spanW * spanH / AREA));
@@ -81,6 +87,7 @@
           if (r < 0.9) a *= 0.75;
           float ray = r > 1.6 ? r * 4.5 : 0.0;
           vExt = max(r, ray) + 1.0;
+          ${BLOOM > 0 ? `if (r > 0.75) vExt = max(vExt, r * ${SPREAD.toFixed(3)} + 1.0);   // ← [v1.2] 번짐이 들어갈 만큼 점을 크게` : ''}
           vColor = aColor; vP = vec3(a, r, ray);
           gl_Position = vec4(pos.x / uRes.x * 2.0 - 1.0, 1.0 - pos.y / uRes.y * 2.0, 0.0, 1.0);
           gl_PointSize = vExt * 2.0 * uDpr;
@@ -105,6 +112,11 @@
             vec2 s = abs(q); if (s.x < s.y) s = s.yx;
             if (s.x < vP.z) a += vP.x * 0.35 * clamp(min(s.y + 0.5 * p, 0.3) - max(s.y - 0.5 * p, -0.3), 0.0, p) / p;
           }
+          ${BLOOM > 0 ? `if (r > 0.75) {                                                    // ← [v1.2] 번짐: 가운데에서 멀어질수록 옅어짐 (첫 페이지 반짝이와 같은 단계)
+            float t = d / (r * ${SPREAD.toFixed(3)});
+            float h = t < 0.18 ? mix(0.937, 0.67, t / 0.18) : t < 0.48 ? mix(0.67, 0.224, (t - 0.18) / 0.30) : mix(0.224, 0.0, clamp((t - 0.48) / 0.52, 0.0, 1.0));
+            a += vP.x * ${BLOOM.toFixed(3)} * h;
+          }` : ''}
           a = min(a, 1.0);
           gl_FragColor = vec4(vColor * a, a);
         }`;
@@ -124,7 +136,7 @@
       const maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
       let n = 0;
       function resize() {
-        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2, maxPoint / 24);   // 가장 큰 십자 별이 기기 한도를 넘지 않게
+        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2, maxPoint / Math.max(24, Math.ceil(2 * (2.4 * SPREAD * (BLOOM > 0 ? 1 : 0) + 1))));   // 가장 큰 십자 별이 기기 한도를 넘지 않게   // ← [v1.2] 번짐이 더 크면 번짐 기준
         canvas.width = Math.round(w * s); canvas.height = Math.round(h * s); gl.viewport(0, 0, canvas.width, canvas.height);
         grow(w, h); gl.uniform1f(uDpr, s); gl.uniform2f(uRes, w, h); gl.uniform2f(uSpan, spanW, spanH); n = countFor(POOL);
       }
@@ -136,6 +148,15 @@
     function start2d(canvas) {
       const ctx = canvas.getContext('2d'); if (!ctx) return null;
       let width = 0, height = 0, n = 0;
+      const halos = {};   // ← [v1.2] 번짐 그림 (색마다 한 장, 첫 페이지 반짝이의 2D 방식과 같은 단계)
+      function halo(rgb) {
+        if (halos[rgb]) return halos[rgb];
+        const tile = document.createElement('canvas'); tile.width = tile.height = 64;
+        const brush = tile.getContext('2d'), g = brush.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, `rgba(${rgb},0.937)`); g.addColorStop(0.18, `rgba(${rgb},0.67)`); g.addColorStop(0.48, `rgba(${rgb},0.224)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        brush.fillStyle = g; brush.fillRect(0, 0, 64, 64);
+        return (halos[rgb] = tile);
+      }
       function resize() {
         width = canvas.clientWidth; height = canvas.clientHeight;
         const s = Math.min(devicePixelRatio || 1, 2);
@@ -147,9 +168,11 @@
         for (let i = 0; i < n; i++) {
           const q = i * 8, r = data[q + 2], depth = 0.4 + r / 2.4;
           const x = (((data[q] * spanW + time * DX * depth) % spanW) + spanW) % spanW, y = (((data[q + 1] * spanH + time * DY * depth) % spanH) + spanH) % spanH;   // ← [v1.1] 어느 방향이든 0 ~ 밭 크기 안으로
-          if (x > width + 12 || y > height + 12) continue;
+          if (x > width + 12 + (BLOOM > 0 ? 2.4 * SPREAD : 0) || y > height + 12 + (BLOOM > 0 ? 2.4 * SPREAD : 0)) continue;   // ← [v1.2] 번짐이 걸치는 별까지 그림
           let a = 0.5 - 0.5 * Math.sin(time * TWINKLE * data[q + 4] + data[q + 3]); if (r < 0.9) a *= 0.75;
-          ctx.globalAlpha = a; ctx.fillStyle = `rgb(${Math.round(data[q + 5] * 255)},${Math.round(data[q + 6] * 255)},${Math.round(data[q + 7] * 255)})`;
+          const rgb = `${Math.round(data[q + 5] * 255)},${Math.round(data[q + 6] * 255)},${Math.round(data[q + 7] * 255)}`;   // ← [v1.2] 번짐 그림과 같이 쓰려고 색 글자를 따로 둠
+          if (BLOOM > 0 && r > 0.75) { const sp = r * SPREAD; ctx.globalAlpha = a * BLOOM; ctx.drawImage(halo(rgb), x - sp, y - sp, sp * 2, sp * 2); }   // ← [v1.2] 번짐
+          ctx.globalAlpha = a; ctx.fillStyle = `rgb(${rgb})`;   // ← [v1.2]
           if (r < 0.9) { const hs = r * 0.8862; ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2); }   // 아주 작은 점은 같은 넓이의 네모로 (빠름)
           else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
           if (r > 1.6) { const L = r * 4.5; ctx.globalAlpha = a * 0.35; ctx.fillRect(x - L, y - 0.3, L * 2, 0.6); ctx.fillRect(x - 0.3, y - L, 0.6, L * 2); }
