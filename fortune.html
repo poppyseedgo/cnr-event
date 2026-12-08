@@ -4,6 +4,11 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-08  v1.7  사진과 바깥 배경의 밝기 차이로 생기던 얼룩(접시 왼쪽 어두운 띠·오른쪽 밝은 띠)을 없앰. 화면 구성·동작·좌표는 그대로
+     · 원인: 사진 속 천에는 조명(왼쪽 어둡고 오른쪽 밝음)이 들어 있는데 바깥 천 무늬는 밝기가 평평해서, 가장자리를 흐려 붙여도 만나는 자리에 띠가 남음
+     · 사진 2장(oval·oval-empty)의 천 부분만, 가장자리로 갈수록 바깥 무늬의 평균 밝기로 모이게 보정 (같은 보정값을 두 장에 똑같이 적용). 접시·쿠키는 원본 그대로
+     · 조명은 화면 전체에 한 번만: 가운데가 밝고 모서리가 살짝 어두운 막(.stage::after)을 사진과 바깥 무늬 위에 같이 덮음 — 화면 비율이 달라도 조명이 하나로 이어짐
+     · 저장·공유 이미지에도 같은 막을 그림 (글자·쪽지 아래)
  - 2026-12-08  v1.6  화면 배치·글꼴을 Figma 'C&R Event · 메뉴별 화면 디자인' 55:763(포춘 쿠키 v1.4 · 기본) 기준으로 맞춤. 뽑기·저장·공유·문구 상자 동작은 그대로
      · (같은 날 수정) 헤더를 Figma 최신본대로: "C&R EVENT" 는 Instrument Serif, 주 메뉴 알약은 정중앙, 보조 메뉴(사주운세·사진)는 오른쪽. 글꼴 묶음에 Instrument Serif 추가
      · (같은 날 수정) 헤더 배치: 맨 왼쪽 "C&R EVENT" 글자를 다시 넣고 메뉴는 화면 정중앙으로
@@ -135,6 +140,9 @@
 
 
   .stage { position: fixed; inset: 0; overflow: hidden; background: #76281f center top repeat; }   /* ← [v0.9] 사진 바깥은 사진 속 천의 결을 이어 붙인 무늬로 채움 (접시별 그림·크기는 JS 가 지정. 이전: 단색) */
+
+  .stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 62% 75% at 50% 50%, rgba(26, 4, 2, 0) 0%, rgba(26, 4, 2, 0.02) 25%, rgba(26, 4, 2, 0.085) 50%, rgba(26, 4, 2, 0.19) 75%, rgba(26, 4, 2, 0.34) 100%); }   /* ← [v1.7] 화면 전체에 한 번만 입히는 조명 — 가운데 밝고 모서리 살짝 어둡게. 사진·바깥 무늬 위, 안내 글·버튼 아래 */
 
   /* 안내 글과 남은 횟수 */
   .hud { position: absolute; left: 0; right: 0; top: 65px; z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
@@ -589,6 +597,9 @@ async function makeCard(note) {
   c.fillStyle = p.edge; c.fillRect(0, 0, CW, CH);
   c.drawImage(photo, 0, oy, CW, PH * k);
   c.drawImage(whole, p.ck[0] * k, oy + p.ck[1] * k, p.ck[2] * k, p.ck[3] * k);   // ← [v1.5] 사진 속 쿠키 자리에 2배 해상도 쿠키를 덧그림
+  c.save(); c.translate(CW / 2, CH / 2); c.scale(CW * 0.62, CH * 0.75);   // ← [v1.7] 화면과 같은 조명 막 (.stage::after 와 같은 타원·같은 농도)
+  const vg = c.createRadialGradient(0, 0, 0, 0, 0, 1); [[0, 0], [0.25, 0.02], [0.5, 0.085], [0.75, 0.19], [1, 0.34]].forEach(([t, al]) => vg.addColorStop(t, 'rgba(26,4,2,' + al + ')'));   // ← [v1.7]
+  c.fillStyle = vg; c.fillRect(-1, -1, 2, 2); c.restore();   // ← [v1.7] 타원 밖(1 초과)은 마지막 농도로 채워짐 — 사각형은 타원 좌표로 화면 전체를 덮음
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = script; c.fillStyle = '#fff'; c.shadowColor = 'rgba(40,0,3,.45)'; c.shadowBlur = 18; c.fillText('Fortune Cookie', CW / 2, 92);
   c.font = serif;                                            // 쪽지
