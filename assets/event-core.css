@@ -3,6 +3,11 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v1.11  띠 배너를 누르면 뜨는 영상 창(.ev-film) 추가 + 띠 흐름을 스크립트가 직접 돌리도록 변경 (고지 지시 12/09 · event-core.js v1.8 과 한 쌍)
+     · 영상 창: 검은 바탕이 화면 전체를 덮음. 가로 화면은 꽉 채우고, 세로 휴대폰은 영상·버튼을 90도 눕혀 꽉 채움 (고지 선택 C안)
+     · 자막이 잘리지 않게 위아래 잘림은 7%, 세로로 긴 PC 창의 좌우 잘림은 24% 까지만 — 그보다 길쭉한 화면만 검은 여백
+     · 닫기(오른쪽 위)·소리(오른쪽 아래) 버튼은 지름 44px, 송년사 소리 버튼과 같은 모양
+     · 띠: 누를 수 있다는 손가락 표시, ev-gift-flow 키프레임과 CSS 변수(--gift-unit/-dur/-delay)·호버 멈춤 규칙은 삭제 (스크립트로 옮김)
  - 2026-12-08  v1.10  헤더 왼쪽 이름이 "2026 C&R Year-End Celebration" 으로 길어짐 (고지 지시 12/08 · 이전: C&R EVENT) — 글꼴·크기는 그대로
      · 761~960px 창: 이름이 길어진 만큼 로그인 버튼이 화면 밖으로 밀리므로, 이름을 두 줄로 접고 헤더 좌우 여백을 28 → 16px 로 줄임
  - 2026-12-08  v1.9  띠 배너 크기를 80%로 (고지 지시 12/08 — Figma 78:203 값에 0.8 을 곱함)
@@ -53,14 +58,36 @@
 /* ← [v1.1] 헤더 — 전 페이지 공통 (이전: 각 페이지의 <style> 에 복사돼 있던 규칙) */
 /* ← [v1.8] 헤더 위 흐르는 띠 배너 (Figma 78:203). 높이는 --gift-h 한 곳 */
 :root { --gift-h: 39px; }   /* ← [v1.9] 49 → 39 (80%) */
-.ev-gift { position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--gift-h); overflow: hidden; background: #b20000; color: #fff; line-height: normal; white-space: nowrap; }
-.ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; animation: ev-gift-flow var(--gift-dur, 0s) linear var(--gift-delay, 0s) infinite; }   /* 한 묶음 폭(--gift-unit)만큼 오른쪽으로 가면 제자리 — 이음매 없음 */
+.ev-gift { position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--gift-h); overflow: hidden; background: #b20000; color: #fff; line-height: normal; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* ← [v1.11] 누를 수 있는 띠 (누르면 영상 창) */
+.ev-gift:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }   /* ← [v1.11] 키보드로 왔을 때만 테두리 */
+.ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; }   /* ← [v1.11] 흐름은 event-core.js v1.8 이 직접 돌림 (이전: CSS 변수 3개로 돌리던 animation — 다시 잴 때 튀던 원인) */
 .ev-gift-track span { flex: none; padding-right: 32px; font-weight: 400; }   /* ← [v1.9] 문구 사이 40 → 32 */
 .ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 13.6px; }   /* ← [v1.9] 17 → 13.6 */
 .ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 24px; }   /* ← [v1.9] 30 → 24 */
-@keyframes ev-gift-flow { from { transform: translate3d(calc(-1 * var(--gift-unit, 0px)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
-@media (hover: hover) { .ev-gift:hover .ev-gift-track { animation-play-state: paused; } }
 html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 때 띠는 화면과 따로 찍어 제자리에 둠 (헤더와 같은 방식) */
+
+/* ← [v1.11] 띠 배너를 누르면 뜨는 영상 창 — 화면 전체를 덮음 (동작은 event-core.js v1.8) */
+.ev-film { --vh: 100vh; --w: 100vw; --h: var(--vh); position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: contain; }   /* 가장 위 층 (잠김 안내 80 · 짧은 안내 90 보다 위) */
+@supports (height: 100dvh) { .ev-film { --vh: 100dvh; } }   /* 휴대폰 주소창이 접히고 펴져도 보이는 높이에 맞춤 */
+.ev-film[hidden] { display: none; }
+.ev-film-rot { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); transform: translate(-50%, -50%); }   /* 영상과 버튼이 함께 놓이는 틀 — 세로 휴대폰에서는 이 틀을 통째로 눕힘 */
+.ev-film-stage { position: absolute; inset: 0; margin: auto; width: min(var(--w), calc(var(--h) * 2.067)); height: var(--h); overflow: hidden; }   /* 화면에 꽉 채우되 위아래가 7% 넘게 잘리지 않게 (자막 첫 줄이 영상 위에서 10.6% 지점) — 아주 길쭉한 화면만 양 끝에 검은 여백 */
+.ev-film video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.ev-film.is-loading .ev-film-stage::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent); animation: sk-shimmer 1.3s ease-in-out infinite; }   /* 받는 동안: 첫 장면 위로 반짝임 */
+@media (orientation: portrait) { .ev-film-stage { width: var(--w); height: min(var(--h), calc(var(--w) * 1.082)); } }   /* 세로로 긴 PC 창: 눕히지 않고, 좌우가 24% 넘게 잘리지 않는 높이까지만 (자막이 영상 폭의 26~74%) */
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {   /* 세로로 든 휴대폰·태블릿: 영상과 버튼을 90도 눕혀 꽉 채움 (고지 선택 C안) */
+  .ev-film { --w: var(--vh); --h: 100vw; }
+  .ev-film-rot { transform: translate(-50%, -50%) rotate(90deg); }
+  .ev-film-stage { width: min(var(--w), calc(var(--h) * 2.067)); height: var(--h); }
+}
+.ev-film-x, .ev-film-snd { position: absolute; right: 20px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; }
+.ev-film-x { top: 20px; background: #fff; color: #111; }
+.ev-film-snd { bottom: 20px; background: rgba(0, 0, 0, 0.45); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }   /* 송년사 소리 버튼과 같은 모양: 꺼짐 = 검정 + 줄 그어진 스피커 */
+.ev-film-snd.is-on { background: #fff; color: #111; backdrop-filter: none; -webkit-backdrop-filter: none; }   /* 켜짐 = 흰 바탕 + 검정 아이콘 */
+.ev-film-snd .i-on, .ev-film-snd.is-on .i-off { display: none; }
+.ev-film-snd.is-on .i-on { display: block; }
+.ev-film-x:focus-visible, .ev-film-snd:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ev-film.is-loading .ev-film-stage::after { animation: none; } }
 
 .top { position: fixed; inset: var(--gift-h) 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 73px; padding: 16px 28px; font-size: 14px; pointer-events: none; }   /* ← [v1.4] 이름(왼쪽) · 주 메뉴(정중앙, 따로 띄움) · 보조 메뉴 + 계정(오른쪽) */   /* ← [v1.8] 띠 배너 높이만큼 아래로 (이전: 맨 위 0) */
 .top::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
