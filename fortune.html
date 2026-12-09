@@ -4,6 +4,11 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v1.10  휴대폰에서 접시와 포춘 쿠키를 크게 (고지 지시 12/09 — 보낸 휴대폰 화면 크기 기준)
+     · 이전: 접시를 "안내 글 아래 ~ 아래 버튼 위" 사이 높이에 맞춤 → 휴대폰(393×674)에서 접시 폭이 화면의 56% (220×326px)
+     · 지금(폭 760px 미만): 접시가 안내 글 바로 아래(+4px)부터 화면 아래 끝(−8px)까지, 폭은 화면의 85%까지 → 같은 화면에서 306×452px (폭 78% — 높이가 먼저 꽉 참. 화면이 더 길면 85%까지)
+       내 문구 상자 버튼과 뽑은 뒤의 버튼은 접시 아래쪽 위에 겹쳐 놓임 (자리·크기는 그대로)
+     · PC 배치, 쿠키를 누르는 자리·쪼개짐·쪽지·저장 이미지는 그대로 (모두 접시 사진에 대한 비율로 놓이므로 함께 커짐)
  - 2026-12-08  v1.9  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 헤더 왼쪽 이름 · 브라우저 탭 제목(title). 화면·동작 코드는 그대로
  - 2026-12-08  v1.8  헤더 위 흐르는 띠 배너 — 제목 묶음(.hud)을 띠 높이(--gift-h)만큼 아래로. 접시 자리는 제목 아래 기준이라 자동으로 맞춰짐
  - 2026-12-08  v1.7  사진과 바깥 배경의 밝기 차이로 생기던 얼룩(접시 왼쪽 어두운 띠·오른쪽 밝은 띠)을 없앰. 화면 구성·동작·좌표는 그대로
@@ -259,7 +264,7 @@
 <body>
 
 <header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
-  <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v1.9] 사이트 이름 변경 (이전: C&R EVENT) -->
+  <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v1.10] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>
@@ -414,10 +419,11 @@ function place(el, r) {                                      // 사진 좌표 �
 }
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + 8, bottom = acts.getBoundingClientRect().top - 6;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16)
+  const phone = vw < 760;                                            // ← [v1.10] 휴대폰: 접시를 크게 — 아래 버튼 위에서 멈추지 않고 화면 아래 끝까지 씀 (버튼은 접시 위에 겹쳐 놓임)
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + (phone ? 4 : 8), bottom = phone ? vh - 8 : acts.getBoundingClientRect().top - 6;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16) ← [v1.10] 휴대폰은 안내 글 + 4 ~ 화면 끝 − 8
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
-  const wMax = vw * 0.94 / pf;                                       // 접시 폭이 화면 폭의 94%를 넘지 않게
+  const wMax = vw * (phone ? 0.85 : 0.94) / pf;                      // 접시 폭이 화면 폭의 94%를 넘지 않게 ← [v1.10] 휴대폰은 85% (고지가 보낸 화면 기준)
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
