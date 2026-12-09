@@ -4,6 +4,10 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v0.17  "흐르는 사진" → "모아 보기"(masonry) 로 교체 (고지 지시 12/09 — 흐르는 줄은 옆으로 넘기거나 사진을 골라 볼 수 없어서). PC·휴대폰 모두
+     · 사진을 원래 비율대로 세로 단에 쌓음: PC 최대 4단(단 폭 260px 이상), 휴대폰 2단. 페이지를 위아래로 넘겨 보고, 누르면 크게 보기
+     · 되풀이 없음 — 사진마다 한 번씩, 묶음 순서대로. 구분·묶음 필터와 "한 장 보기"는 그대로 적용
+     · 흐르는 줄 관련 스타일·코드(.flow · .lane · 줄 높이 보정 --sub-h · fitSub) 삭제. 보기 버튼 이름 "흐르는 사진" → "모아 보기"
  - 2026-12-09  v0.16  추가 사진 16장 반영 (고지 전달 "추가사진2" 묶음 12/09) — 사진 목록(GROUPS)만 변경, 화면·동작 코드는 그대로
      · 팀 묶음 2개 추가: BS 8 · QM 2 (팀 줄에 가나다·알파벳 순서대로 끼움)
      · PV 3 → 8장 (04~08), RWO 14 → 15장 (15)
@@ -141,13 +145,9 @@
   .cap b { font-family: var(--serif); font-size: 15px; font-weight: 500; line-height: 1.3; word-break: keep-all; }
 
   /* 흐르는 사진 */
-  .flow { margin: 0 calc(50% - 50vw);   /* ← [v0.5] 본문 상자 폭과 상관없이 항상 화면 폭 100% (이전: 0 -28px → 1360px 에 갇힘) */ overflow: hidden; display: grid; gap: 16px; padding: 8px 0 20px; }
-  .lane { display: flex; gap: 16px; width: max-content; animation: lane var(--t) linear infinite; }
-  .lane.rev { animation-direction: reverse; }
-  .lane:hover, .lane:focus-within { animation-play-state: paused; }
-  .lane .ph { width: auto; height: clamp(150px, 24vh, 230px); flex: none; }
-  @media (min-width: 761px) { .lane .ph { height: clamp(150px, calc((100dvh - 400px - var(--gift-h) - var(--sub-h, 0px)) / 3)   /* ← [v0.13] 묶음 줄 높이(--sub-h)만큼 빼서 3줄 유지 */, 360px); } }   /* ← [v0.5] 3줄이 한 화면에 다 보이게 — 400px = 위 여백·제목 256 + 줄 사이·안쪽 여백 60 + 아래 여백 80 + 여유 4 */
-  @keyframes lane { to { transform: translateX(-50%); } }
+  /* ← [v0.17] 모아 보기(masonry) — 흐르는 사진을 대체. 사진을 원래 비율대로 세로 단에 차곡차곡 쌓고, 페이지를 위아래로 넘겨 보며 원하는 사진을 누름 */
+  .masonry { columns: 4 260px; column-gap: 16px; padding: 8px 0 20px; }   /* ← [v0.17] 단 폭 260px 이상, 최대 4단 */
+  .masonry .ph { margin: 0 0 16px; break-inside: avoid; border-radius: 24px; }   /* ← [v0.17] 카드가 작아져 둥글기 32 → 24px */
 
   /* ← [v0.2] 아치 휠: 카드가 큰 원의 윗부분을 따라 늘어섬 */
   .wheel { position: relative; isolation: isolate;   /* ← [v0.4] 카드 겹침 순서가 휠 밖(크게 보기·헤더)과 섞이지 않게 */ width: 100vw; margin: 0 0 0 calc(50% - 50vw); height: clamp(480px, 82vh, 900px); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -186,7 +186,8 @@
   @media (max-width: 760px) {
     .top { padding-bottom: 8px; background: linear-gradient(var(--bg) 70%, transparent); }   /* ← [v0.7] 헤더 뒤로 사진이 비치지 않게 (헤더 스타일 본체는 assets/event-core.css) */
     .wrap { padding: calc(112px + var(--gift-h)) 16px 60px; }   /* ← [띠 배너] 띠 높이만큼 아래로 */
-    .flow { margin: 0 -16px; }
+    .masonry { columns: 2; column-gap: 10px; } .masonry .ph { margin-bottom: 10px; border-radius: 16px; }   /* ← [v0.17] 휴대폰: 2단, 간격·둥글기 줄임 (카드 줄과 같은 16px) */
+    .masonry .cap { bottom: 12px; left: 8px; right: 8px; } .masonry .cap i { font-size: 9px; } .masonry .cap b { font-size: 12px; }   /* ← [v0.17] 좁은 카드에 맞춰 글자 작게 */
     .wheel { height: clamp(420px, 66vh, 600px); } .wcard .cap { bottom: 16px; } .wcard .cap b { font-size: 14px; }   /* ← [v0.8] 휴대폰 카드가 좁아져 글자도 작게 */
     .seg { max-width: 100%; overflow-x: auto; }
     .sub { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }   /* ← [v0.13] 휴대폰: 줄바꿈 없이 옆으로 밀기 */
@@ -195,7 +196,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
-    .lane { animation: none; } .flow { overflow-x: auto; } .shim::after { animation: none; }   /* ← [v0.8] */
+    .shim::after { animation: none; }   /* ← [v0.8] */   /* ← [v0.17] 흐르는 줄 관련 규칙 삭제 */
   }
 </style>
 </head>
@@ -225,7 +226,7 @@
     <div class="seg" role="group" aria-label="보기 방식">
       <span>보기</span>
       <button type="button" data-mode="wheel">아치 휠</button>
-      <button type="button" data-mode="flow">흐르는 사진</button>
+      <button type="button" data-mode="flow">모아 보기</button>   <!-- ← [v0.17] 이름 변경 (이전: 흐르는 사진). 안쪽 값 flow 는 저장된 선택을 살리려고 그대로 -->
     </div>
   </div>
   <div class="seg filter" id="filter" role="group" aria-label="구분">
@@ -317,22 +318,9 @@ function photoBtn(p) {
   b.addEventListener('click', () => openLb(p.g, p.i));
   return b;
 }
-function drawFlow() {
-  const el = document.createElement('div'); el.className = 'flow';
-  const list = []; shown().forEach(g => g.photos.forEach(p => list.push(p)));
-  const LANES = 3;
-  for (let l = 0; l < LANES; l++) {
-    const mine = list.filter((_, i) => i % LANES === l); if (!mine.length) continue;
-    const lane = document.createElement('div'); lane.className = 'lane' + (l % 2 ? ' rev' : '');
-    const laneW = mine.reduce((a, p) => a + p.ratio * 150 + 16, 0);   // ← [v0.8] 한 벌의 최소 폭(줄 높이 최소 150px 기준)
-    const reps = Math.max(1, Math.ceil(window.innerWidth * 1.05 / laneW));   // ← [v0.8] 사진이 적어도 한 벌이 화면 폭을 넘게 되풀이 (줄이 끊겨 보이지 않게)
-    lane.style.setProperty('--t', (mine.length * reps * 7 + l * 9) + 's');   // ← [v0.8] 되풀이한 만큼 한 바퀴 시간도 늘려 속도는 같게
-    for (let k = 0; k < 2 * reps; k++) mine.forEach((p) => {            // 끊김 없이 이어지도록 같은 줄을 두 번 놓음 (← [v0.8] 한 벌 = 되풀이 reps 번)
-      const b = photoBtn(p); if (k) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
-      lane.appendChild(b);
-    });
-    el.appendChild(lane);
-  }
+function drawFlow() {   // ← [v0.17] 흐르는 3줄 → 모아 보기(masonry). 되풀이 없이 사진마다 한 번씩, 묶음 순서대로
+  const el = document.createElement('div'); el.className = 'masonry';
+  shown().forEach(g => g.photos.forEach(p => el.appendChild(photoBtn(p))));
   stage.appendChild(el);
 }
 /* ← [v0.2] 아치 휠 — 사진을 긴 띠로 이어 놓고, 그 띠를 큰 원의 윗부분에 감아 보여 줌 */
@@ -485,12 +473,7 @@ function drawSub() {
     }
   }
   el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === (group || '')));
-  fitSub();
 }
-function fitSub() {   // ← [v0.13] 흐르는 사진 3줄 높이 계산에 쓰는 묶음 줄 높이 (줄 높이 + 줄어든 간격 12px)
-  const el = $('sub'); document.body.style.setProperty('--sub-h', el.hidden ? '0px' : (el.offsetHeight + 12) + 'px');
-}
-window.addEventListener('resize', fitSub);   // ← [v0.13] 창 폭이 바뀌어 묶음 줄이 두 줄이 되면 다시 잼
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; try { localStorage.setItem(MODE_KEY, mode); } catch (_) {} render(); }));
 document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; group = null; render(); }));   // ← [v0.13] 구분을 바꾸면 묶음 선택은 풀림
 
