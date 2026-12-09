@@ -10,7 +10,7 @@
 | `photos.html` | 팀·동호회 사진 (아치 휠 / 흐르는 사진) | 구분(전체·팀·동호회·행사) → 묶음 2단 필터. 실제 사진 153장 연결(`assets/photos/` — 폴더 하나가 묶음 하나: 팀 9·동호회 4·행사 7). 흰 배경, 카드는 맨 아래 흐림(색 없음) 위에 구분·이름. 사진을 바꾸려면 `assets/photos/` 파일과 `photos.html` 의 `GROUPS` 목록을 함께 고침 |
 | `saju.html` | 2027 사주풀이 | 자리만 잡음 (격려 작성 여부는 서버에서 확인) |
 | `login.html` | 로그인 (회사 Microsoft 계정) | 로그인이 필요한 동작을 누르면 이 페이지로 왔다가 원래 페이지로 돌아감 |
-| `assets/` | 송년사 영상 (투명 배경 webm + 사파리용 mp4), 스크롤로 메뉴 넘기기 (`page-snap.js`·`page-snap.css`), 공통 틀 (`event-core.js`·`event-core.css` — 로그인 상태·헤더 계정 자리·서버 함수 호출), 서버 연결 라이브러리 (`vendor/`) | |
+| `assets/` | 송년사 영상 (투명 배경 webm + 사파리용 mp4 — 12/09 Figma after 기준 색 보정본), 스크롤로 메뉴 넘기기 (`page-snap.js`·`page-snap.css`), 공통 틀 (`event-core.js`·`event-core.css` — 로그인 상태·헤더 계정 자리·서버 함수 호출), 서버 연결 라이브러리 (`vendor/`) | |
 
 ## Wall 화면 밖 가리기 (2026-12-09)
 
