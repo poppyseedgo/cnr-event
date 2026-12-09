@@ -4,6 +4,9 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v0.14  사진이 1장뿐인 묶음(CTM5 · RA · 리더스워크샵)을 고르면 되풀이하지 않고 한 장만 가운데에 (고지 지시 12/09)
+     · 아치 휠 · 흐르는 사진 · 휴대폰 카드 줄 모두 같은 "한 장 보기"(drawSolo)로 — 사진 원래 비율 그대로, 누르면 크게 보기
+     · 사진이 2장 이상이면 이전과 똑같이 동작
  - 2026-12-09  v0.13  묶음 필터 추가 — 구분(팀·동호회·행사)을 고르면 그 아래에 묶음 버튼 줄이 나타남 (고지 확정 A안 · 장수 표시 포함)
      · 버튼: "○○ 전체" + 그 구분의 묶음들(장수 표시). 묶음을 누르면 아치 휠·흐르는 사진·휴대폰 카드 줄이 그 묶음 사진만으로 다시 그려짐
      · 구분을 바꾸면 묶음 선택은 풀림. "전체" 구분에서는 묶음 줄 숨김. 버튼은 GROUPS 목록에서 자동으로 만들어짐 (따로 적는 목록 없음)
@@ -101,6 +104,10 @@
   .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #1c1c1a; font-size: 13px; font-weight: 600; white-space: nowrap; }   /* ← [v0.8] */
   .seg button[aria-pressed="true"] { background: #1c1c1a; color: #fff; }   /* ← [v0.8] */
   .filter { margin-bottom: 20px; }
+  /* ← [v0.14] 한 장 보기 — 사진이 1장뿐인 묶음은 되풀이 없이 가운데 한 장 */
+  .solo { display: grid; justify-items: center; gap: 28px; padding: 8px 0 20px; }   /* ← [v0.14] */
+  .solo .ttl { margin: 0; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 3vw, 46px); line-height: 1.25; letter-spacing: -0.02em; }   /* ← [v0.14] 아치 휠·카드 보기의 큰 제목 자리 */
+  .solo .ph { width: min(100%, calc(clamp(260px, 100dvh - 480px - var(--gift-h), 620px) * var(--r)));   /* ← [v0.14] 높이 = 화면에서 위쪽(헤더·버튼·제목 약 480px)을 뺀 나머지 → 한 화면에 다 보임. 화면 폭을 넘으면 폭에 맞춤 (비율은 사진 그대로) */ box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14); }
   /* ← [v0.13] 묶음 버튼 줄 — 구분 버튼 바로 아래 */
   .sub { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 20px; }   /* ← [v0.13] */
   .sub[hidden] { display: none; }   /* ← [v0.13] 전체 구분에서는 숨김 */
@@ -430,7 +437,15 @@ function drawFocus() {
   stopWheel = () => { clearInterval(timer); cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
 }
 const PHONE = window.matchMedia('(max-width: 760px)');         // ← [v0.9] 휴대폰 기준 (스타일의 760px 과 같은 값)
-const DRAW = { wheel: () => (PHONE.matches ? drawFocus : drawWheel)(), flow: drawFlow };   // ← [v0.9] 휴대폰은 아치 휠 자리에 가운데 카드 줄
+/* ← [v0.14] 한 장 보기 — 고른 범위의 사진이 1장이면 어떤 보기 방식이든 이것으로 그림 */
+function drawSolo(p) {
+  const el = document.createElement('div'); el.className = 'solo';
+  if (mode === 'wheel') { const t = document.createElement('p'); t.className = 'ttl'; t.setAttribute('aria-hidden', 'true'); t.textContent = '2026년, 우리가 함께한 순간'; el.appendChild(t); }   // 아치 휠·카드 보기에서는 작은 제목이 숨겨져 있어 큰 제목을 같이 그림
+  const b = photoBtn(p); b.style.setProperty('--r', p.ratio);
+  el.appendChild(b); stage.appendChild(el);
+}
+const onlyOne = () => { const gs = shown(); return gs.length === 1 && gs[0].photos.length === 1 ? gs[0].photos[0] : null; };   // ← [v0.14]
+const DRAW = { wheel: () => { const p = onlyOne(); p ? drawSolo(p) : (PHONE.matches ? drawFocus : drawWheel)(); }, flow: () => { const p = onlyOne(); p ? drawSolo(p) : drawFlow(); } };   // ← [v0.14] 1장이면 한 장 보기   // ← [v0.9] 휴대폰은 아치 휠 자리에 가운데 카드 줄
 function render() {
   if (stopWheel) { stopWheel(); stopWheel = null; }
   document.body.classList.toggle('is-wheel', mode === 'wheel');
