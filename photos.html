@@ -4,6 +4,13 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v0.13  묶음 필터 추가 — 구분(팀·동호회·행사)을 고르면 그 아래에 묶음 버튼 줄이 나타남 (고지 확정 A안 · 장수 표시 포함)
+     · 버튼: "○○ 전체" + 그 구분의 묶음들(장수 표시). 묶음을 누르면 아치 휠·흐르는 사진·휴대폰 카드 줄이 그 묶음 사진만으로 다시 그려짐
+     · 구분을 바꾸면 묶음 선택은 풀림. "전체" 구분에서는 묶음 줄 숨김. 버튼은 GROUPS 목록에서 자동으로 만들어짐 (따로 적는 목록 없음)
+     · 요약 문구가 고른 범위를 말함 (예: "행사 · 창립기념일 · 사진 20장") — 이전: 항상 "팀·동호회 N곳"
+     · 휴대폰: 묶음 줄은 줄바꿈 없이 옆으로 밀어서 고름
+     · 흐르는 사진(PC): 묶음 줄 높이만큼 사진 줄 높이를 줄여 3줄이 계속 한 화면에 보이게 (--sub-h)
+     · 휴대폰 카드 줄: 사진이 1~5장뿐인 묶음도 끊기지 않게 되풀이 벌 수를 사진 수에 맞춤 (이전: 항상 2벌 — 1장짜리 묶음은 옆 카드가 비고 자동 넘김이 멈춤)
  - 2026-12-09  v0.12  추가 사진 65장 반영 (고지 전달 "추가사진" 묶음 12/09) — 사진 목록(GROUPS)만 변경, 화면·동작 코드는 그대로
      · 행사 묶음 5개 추가: 시무식 10 · 창립기념일 20 · 임원워크샵 10 · 리더스워크샵 1 · 원팀챌린지 20
      · 탕탕데이 4 → 8장 (추가분은 05~08 번)
@@ -94,6 +101,13 @@
   .seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #1c1c1a; font-size: 13px; font-weight: 600; white-space: nowrap; }   /* ← [v0.8] */
   .seg button[aria-pressed="true"] { background: #1c1c1a; color: #fff; }   /* ← [v0.8] */
   .filter { margin-bottom: 20px; }
+  /* ← [v0.13] 묶음 버튼 줄 — 구분 버튼 바로 아래 */
+  .sub { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 20px; }   /* ← [v0.13] */
+  .sub[hidden] { display: none; }   /* ← [v0.13] 전체 구분에서는 숨김 */
+  .sub button { flex: none; height: 30px; padding: 0 12px; border: 1px solid #dcdad3; border-radius: 999px; background: #fff; color: #1c1c1a; font-size: 12px; font-weight: 500; white-space: nowrap; }   /* ← [v0.13] */
+  .sub button i { font-style: normal; font-weight: 400; color: #8a8a84; margin-left: 5px; }   /* ← [v0.13] 장수 */
+  .sub button[aria-pressed="true"] { background: #1c1c1a; border-color: #1c1c1a; color: #fff; }   /* ← [v0.13] 구분 버튼과 같은 선택 색 */
+  .sub button[aria-pressed="true"] i { color: #cfcfca; }   /* ← [v0.13] */
 
   /* ← [v0.8] 사진 카드 공통 (흐르는 사진 .ph · 아치 휠 .wcard) — 사진 → 맨 아래 흐림 → 글자 */
   .ph { display: block; width: 100%; border: 0; padding: 0; border-radius: 32px;   /* ← [v0.4] 사진 카드 둥글기 32px */ position: relative; overflow: hidden; color: #1c1c1a; text-align: center; background: #eceae5; }
@@ -117,7 +131,7 @@
   .lane.rev { animation-direction: reverse; }
   .lane:hover, .lane:focus-within { animation-play-state: paused; }
   .lane .ph { width: auto; height: clamp(150px, 24vh, 230px); flex: none; }
-  @media (min-width: 761px) { .lane .ph { height: clamp(150px, calc((100dvh - 400px - var(--gift-h)) / 3), 360px); } }   /* ← [v0.5] 3줄이 한 화면에 다 보이게 — 400px = 위 여백·제목 256 + 줄 사이·안쪽 여백 60 + 아래 여백 80 + 여유 4 */
+  @media (min-width: 761px) { .lane .ph { height: clamp(150px, calc((100dvh - 400px - var(--gift-h) - var(--sub-h, 0px)) / 3)   /* ← [v0.13] 묶음 줄 높이(--sub-h)만큼 빼서 3줄 유지 */, 360px); } }   /* ← [v0.5] 3줄이 한 화면에 다 보이게 — 400px = 위 여백·제목 256 + 줄 사이·안쪽 여백 60 + 아래 여백 80 + 여유 4 */
   @keyframes lane { to { transform: translateX(-50%); } }
 
   /* ← [v0.2] 아치 휠: 카드가 큰 원의 윗부분을 따라 늘어섬 */
@@ -160,6 +174,8 @@
     .flow { margin: 0 -16px; }
     .wheel { height: clamp(420px, 66vh, 600px); } .wcard .cap { bottom: 16px; } .wcard .cap b { font-size: 14px; }   /* ← [v0.8] 휴대폰 카드가 좁아져 글자도 작게 */
     .seg { max-width: 100%; overflow-x: auto; }
+    .sub { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }   /* ← [v0.13] 휴대폰: 줄바꿈 없이 옆으로 밀기 */
+    .sub::-webkit-scrollbar { display: none; }   /* ← [v0.13] */
     .lb { padding: 12px; } .lb .stage { gap: 6px; } .ic { width: 38px; height: 38px; font-size: 17px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -203,6 +219,7 @@
     <button type="button" data-kind="club">동호회</button>
     <button type="button" data-kind="event">행사</button>   <!-- ← [v0.8] 팀·동호회 폴더 밖의 묶음(공채34기 산행·탕탕데이) · [v0.12] 시무식·창립기념일·임원워크샵·리더스워크샵·원팀챌린지 추가 -->
   </div>
+  <div class="sub" id="sub" role="group" aria-label="묶음" hidden></div>   <!-- ← [v0.13] 묶음 버튼 줄 (버튼은 GROUPS 목록에서 자동 생성) -->
   <div id="stage"></div>
 </main>
 
@@ -272,9 +289,9 @@ function fillCard(b, p) {
    ------------------------------------------------------------ */
 const $ = (id) => document.getElementById(id), stage = $('stage');
 const MODE_KEY = 'cnr-event:photos-view';                     // ← [v0.4] 보기 방식 2가지(wheel 기본 / flow)
-let mode = 'wheel', kind = 'all';
+let mode = 'wheel', kind = 'all', group = null;   // ← [v0.13] group = 고른 묶음의 key (없으면 그 구분 전체)
 try { const m = localStorage.getItem(MODE_KEY); if (m === 'flow') mode = m; } catch (_) {}
-const shown = () => GROUPS.filter(g => kind === 'all' || g.kind === kind);
+const shown = () => GROUPS.filter(g => (kind === 'all' || g.kind === kind) && (group === null || g.key === group));   // ← [v0.13] 묶음까지 걸러 봄
 
 function photoBtn(p) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'ph';
@@ -376,7 +393,8 @@ function drawFocus() {
   let list = []; shown().forEach(g => g.photos.forEach(p => list.push(p)));
   list = list.filter((_, i) => i % 3 === 0).concat(list.filter((_, i) => i % 3 === 1), list.filter((_, i) => i % 3 === 2));   // 아치 휠과 같은 순서
   const cards = [];
-  for (let k = 0; k < 2; k++) list.forEach((p) => {            // 끝에서 처음으로 끊김 없이 이어지도록 두 벌
+  const reps = Math.max(2, Math.ceil((list.length + 6) / list.length));   // ← [v0.13] 사진이 적은 묶음도 양옆 카드와 넘길 자리가 있게 (첫 벌 뒤로 6장 이상). 사진 6장부터는 이전과 같은 2벌
+  for (let k = 0; k < reps; k++) list.forEach((p) => {            // 끝에서 처음으로 끊김 없이 이어지도록 여러 벌   // ← [v0.13] 2 → reps
     const b = document.createElement('button'); b.type = 'button'; b.className = 'fcard';
     b.setAttribute('aria-label', p.g.name + ' 사진 ' + (p.i + 1) + ' 크게 보기');
     if (k) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
@@ -420,11 +438,37 @@ function render() {
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   document.querySelector('[data-mode="wheel"]').textContent = PHONE.matches ? '카드' : '아치 휠';   // ← [v0.9] 휴대폰에서는 휠이 아니므로 이름도 바꿈
   document.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+  drawSub();   // ← [v0.13] 묶음 버튼 줄
   const gs = shown(), n = gs.reduce((a, g) => a + g.photos.length, 0);
-  $('sum').textContent = '팀·동호회 ' + gs.length + '곳 · 사진 ' + n + '장';
+  $('sum').textContent = (group ? KIND_LABEL[kind] + ' · ' + gs[0].name : (kind === 'all' ? '전체' : KIND_LABEL[kind]) + ' ' + gs.length + '곳') + ' · 사진 ' + n + '장';   // ← [v0.13] 고른 범위를 말함 (이전: 항상 "팀·동호회 N곳")
 }
+/* ← [v0.13] 묶음 버튼 줄 — 구분이 바뀔 때만 새로 만들고(옆으로 민 위치 유지), 그 밖에는 선택 표시만 바꿈 */
+let subKind = null;
+function drawSub() {
+  const el = $('sub');
+  if (subKind !== kind) {
+    subKind = kind; el.textContent = ''; el.hidden = kind === 'all';
+    if (kind !== 'all') {
+      const gs = GROUPS.filter(g => g.kind === kind);
+      const add = (key, label, count) => {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.group = key; b.textContent = label;
+        const c = document.createElement('i'); c.textContent = count; b.appendChild(c);
+        b.addEventListener('click', () => { group = key || null; render(); });
+        el.appendChild(b);
+      };
+      add('', KIND_LABEL[kind] + ' 전체', gs.reduce((a, g) => a + g.photos.length, 0));
+      gs.forEach(g => add(g.key, g.name, g.photos.length));
+    }
+  }
+  el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === (group || '')));
+  fitSub();
+}
+function fitSub() {   // ← [v0.13] 흐르는 사진 3줄 높이 계산에 쓰는 묶음 줄 높이 (줄 높이 + 줄어든 간격 12px)
+  const el = $('sub'); document.body.style.setProperty('--sub-h', el.hidden ? '0px' : (el.offsetHeight + 12) + 'px');
+}
+window.addEventListener('resize', fitSub);   // ← [v0.13] 창 폭이 바뀌어 묶음 줄이 두 줄이 되면 다시 잼
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; try { localStorage.setItem(MODE_KEY, mode); } catch (_) {} render(); }));
-document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; render(); }));
+document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; group = null; render(); }));   // ← [v0.13] 구분을 바꾸면 묶음 선택은 풀림
 
 /* ------------------------------------------------------------
    3) 크게 보기 — 같은 팀·동호회 안에서 넘겨 봄
