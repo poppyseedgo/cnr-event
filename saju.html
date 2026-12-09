@@ -4,6 +4,10 @@
  cnr-event / saju.html — 2027 정미년 사주운세
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v1.9  결과 화면 가운데 정렬 고침 (고지 요청 12/09)
+     · 원인: 본문(main)이 세로 flex + align-items:center 라 각 화면 칸(section)의 폭이 '안의 글을 한 줄로 늘어놓은 길이'로 정해짐.
+       결과 칸은 종이 안 긴 문장 때문에 종이(최대 520px)보다 넓어지고, 종이는 블록이라 그 넓은 칸의 왼쪽에 붙음 → 제목·버튼은 가운데인데 종이만 왼쪽으로 쏠림 (1440px 화면에서 왼쪽 355 · 오른쪽 565px)
+     · 고침: 화면 칸을 본문 폭 가득(width:100%), 종이는 margin auto 로 가운데. 휴대폰(종이가 화면 폭 가득)은 원래도 맞았고 그대로
  - 2026-12-08  v1.8  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 헤더 왼쪽 이름 · 브라우저 탭 제목(title). 화면·동작 코드는 그대로
  - 2026-12-08  v1.7  헤더 위 흐르는 띠 배너 — 본문 위 여백을 띠 높이(--gift-h)만큼 늘림. 동작 코드는 그대로
  - 2026-12-08  v1.6  밤하늘 별에 번짐 0.47 을 입힘 (고지 확정 12/08, 채팅 비교 미리보기에서 고른 값). 별 색 · 흐름 · 깜빡임 · 빽빽함과 그 밖의 화면 · 동작은 v1.5 와 같음
@@ -103,7 +107,8 @@
   .err { margin: 8px 2px 0; font-size: 13px; color: #ffd9a8; }
 
   /* 결과 — 포춘 쿠키 쪽지와 같은 종이 */
-  .paper { position: relative; width: min(520px, 100%); padding: 38px 34px 30px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); text-align: left; box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.5) inset; }
+  main > section { width: 100%; }   /* ← [v1.9] 화면 칸(section)을 본문 폭 가득 — 글 길이로 폭이 정해져 종이가 왼쪽으로 쏠리던 원인 제거 */
+  .paper { position: relative; width: min(520px, 100%); margin: 0 auto; padding: 38px 34px 30px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); text-align: left; box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.5) inset; }
   .paper::before { content: ""; position: absolute; inset: 9px; border: 1px solid var(--line); pointer-events: none; }
   .pillar { text-align: center; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
   .pillar .cap { margin: 0 0 12px; font-size: 12px; letter-spacing: .2em; color: var(--paper-sub); }
