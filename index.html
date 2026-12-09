@@ -4,6 +4,12 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v2.16  버그 픽스 3건 (고지 지시 12/09). 링·확대 동작 코드는 그대로
+     · 로고 카드(2·3·6·7월)에도 사진 카드와 같은 아래쪽 연핑크 그라데이션 — 9월 카드와 같은 모양. 원인: 로고 카드만 그라데이션 층을 끄고 있었음
+       핑크가 로고를 덮지 않게 로고 위치를 위로(세로 38% → 30%). 카드·확대 화면 모두 적용
+     · 영상 맨 앞의 "시작" 소리 제거 — 첫 문장(2.94초) 직전까지 소리만 무음. 원인: 앞부분은 잘린 적이 없었음(v2.5 는 끝의 "예" 만 제거)
+       assets/ceo-message.webm · mp4 모두 화면은 다시 인코딩하지 않고 그대로, 소리만 다시 저장. 길이·자막(CUES) 시간은 변경 없음
+     · 자막의 "CEO" 이름표 글꼴: Petit Formal Script → Instrument Serif
  - 2026-12-09  v2.15  사진이 없던 6장(1·2·3·8·9·10월)에 브랜드실 사진 반영 (고지 전달 12/09 · 파일명의 월·제목 기준). 링·영상·확대 동작과 스타일은 그대로, NEWS 값만 변경
      · 1월 투자양해각서 체결식 / 8월 회장님 인터뷰 / 9월 메디플렉서스×원메드넷 / 10월 사옥 → 사진 카드(photo), 카드 비율(205:237)로 자름
      · 2월 C&R×Equilab / 3월 C&R 로고 → 로고 카드(logo), 여백만 잘라냄
@@ -220,7 +226,7 @@
   .ctl { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%); }   /* ← [v0.5] 링(z 2)보다 위 */
   /* ← [v2.1] 자막: 링보다 위 층. 글자 크기는 layout() 이 영상 폭에 맞춰 넣어 줌 */
   .cap { position: absolute; left: 50%; top: 50%; z-index: 5; transform: translateX(-50%); text-align: center; color: #fff; line-height: 1.5; white-space: nowrap; pointer-events: none; }
-  .cap .who { display: block; font-family: "Petit Formal Script", cursive; font-size: var(--ceo, 30px); }
+  .cap .who { display: block; font-family: "Instrument Serif", serif; font-size: var(--ceo, 30px); }   /* ← [v2.16] Petit Formal Script → Instrument Serif */
   .cap .line { display: block; font-family: "42dot Sans", "Pretendard Variable", sans-serif; font-weight: 400; font-size: var(--cap, 20px); min-height: 1.5em; }
   .sound, .replay {
     height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
@@ -248,8 +254,8 @@
   .card.no-img, .zoom.no-img { color: #1c1c1a; }            /* ← [v0.6] 밝은 임시 배경에서는 어두운 글자 */
   .card.no-img::after, .zoom.no-img::after { display: none; } /* ← [v0.6] 사진이 없으면 어둡게 덮는 층도 없음 */
   /* ← [v2.7] 로고 카드: 흰 바탕 위에 로고 전체가 보이게 + 어두운 글자, 어둡게 덮는 층 없음 */
-  .card.is-logo, .zoom.is-logo { color: #1c1c1a; background-color: #fff; background-size: 84% auto; background-position: 50% 38%; }
-  .card.is-logo::after, .zoom.is-logo::after, .card.is-poster::after, .zoom.is-poster::after { display: none; }
+  .card.is-logo, .zoom.is-logo { color: #1c1c1a; background-color: #fff; background-size: 84% auto; background-position: 50% 30%; }   /* ← [v2.16] 로고 위치 38% → 30% (아래쪽 핑크에 덮이지 않게) */
+  .card.is-poster::after, .zoom.is-poster::after { display: none; }   /* ← [v2.16] 로고 카드는 목록에서 뺌 — 사진 카드와 같은 연핑크 그라데이션을 씀 */
   /* ← [v2.7] 포스터 카드: 포스터 자체에 글이 있으므로 월·제목을 올리지 않음. 확대하면 포스터 전체(QR 포함)가 잘리지 않게 */
   .card.is-poster .mo, .card.is-poster .tt, .zoom.is-poster .mo, .zoom.is-poster .txt { display: none; }
   .zoom.is-poster { background-color: #141414; background-size: contain; }

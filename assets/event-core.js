@@ -3,6 +3,12 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-09  v1.7  사주운세가 글을 쓴 뒤에도 잠김 화면으로 뜨던 문제 수정 (고지 지시 12/09)
+     · 원인: 크롬·엣지는 메뉴에 손을 대면 그 페이지를 뒤에서 미리 그려 둠(page-snap.js). 글을 쓰기 전에 미리 그려진 사주 페이지가
+       "글 없음 = 잠김" 인 채로 남아 있다가, 글을 쓴 뒤 눌렀을 때 서버 확인 없이 그대로 나옴 → 새로고침해야 풀림
+     · 미리 그리는 동안에는 내 정보 확인을 하지 않고 "확인 중" 으로 두었다가, 실제로 화면에 나오는 순간에 서버에서 받음
+     · 뒤로 가기로 되살아난 페이지도 나타나는 순간 내 정보를 다시 받음
+     · 전 페이지 공통 — 포춘 쿠키 횟수·Wall 쓴 횟수·계정 표시도 같은 방식으로 최신 상태를 받음. 판정(sajuUnlocked)은 그대로
  - 2026-12-08  v1.6  헤더 위 흐르는 띠 배너 추가 (고지 지시 12/08 · Figma 78:203 · 모양은 event-core.css v1.8)
      · 헤더가 있는 페이지(로그인 제외 5곳)에 띠를 만들어 헤더 앞에 넣음. 문구·속도는 GIFT 한 곳
      · 문구 한 묶음의 폭을 재서 화면 폭을 채울 만큼 복제하고, 묶음 폭 ÷ 속도로 한 바퀴 시간을 정함 → 화면 폭·글꼴과 무관하게 늘 30px/초
@@ -346,7 +352,11 @@
   };
   function mountAll() { mountGift(); mountAccount(); }             // ← [v1.6] 띠 배너를 먼저 넣음
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll); else mountAll();   // ← [v1.6] mountAccount → mountAll
-  refresh().then(function () { readyDone(state); });
+  // ← [v1.7] 미리 그려지는 중(prerender)이면 내 정보 확인을 미뤘다가 실제로 화면에 나오는 순간에 받음 (이전: 미리 그릴 때 받은 옛 정보가 그대로 화면에 나옴)
+  function firstCheck() { refresh().then(function () { readyDone(state); }); }   // ← [v1.7] 첫 확인을 함수로 묶음
+  if (document.prerendering) document.addEventListener('prerenderingchange', firstCheck, { once: true });   // ← [v1.7]
+  else firstCheck();                                               // ← [v1.7] 보통의 진입은 이전과 같이 바로 확인
+  window.addEventListener('pageshow', function (e) { if (e.persisted && state.status !== 'loading') refresh(); });   // ← [v1.7] 뒤로 가기로 되살아난 페이지: 내 정보를 다시 받음
   // 다른 탭에서 로그인·로그아웃하면 이 탭도 맞춤
   sb.auth.onAuthStateChange(function (event) {
     if (event === 'SIGNED_OUT' && state.status !== 'anon' && state.status !== 'loading') setState('anon', null);
