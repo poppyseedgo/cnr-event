@@ -11,6 +11,8 @@
      · 해결: 값이 실제로 바뀔 때만 씀 — 시간 글자는 초가 바뀔 때, 테두리 길이는 0.1%(둘레 약 0.2px) 단위가 바뀔 때, 빛 세기는 소수 셋째 자리가 바뀔 때
        빛의 반응 속도(매 장면 분석)와 모양 · 색 · 블러는 그대로
      · 빛 세기 변수는 원형 바탕(.ev-bgm-body)에만 적음 — 버튼 · 테두리 · 볼륨 창은 매 장면 스타일 계산에서 빠짐
+     · 바깥 틀로 옮기는 일(redirect)은 assets/shell-go.js 로 옮김 — 페이지 <head> 맨 앞에서 스타일시트보다 먼저 옮겨, 버려질 페이지가 라이브러리 · 서버 함수를 부르지 않게 (검토 최적화 9)
+       이 파일은 window.CNR_SHELL_GO 를 보고 redirect 로 판단해 아무것도 하지 않음. 옮기는 규칙은 shell-go.js 한 곳 (이전: redirectToShell)
  - 2026-12-10  v3.2  안쪽 페이지에 팝업이 떠 있는 동안 원형 플레이어를 숨김 (고지 지시 12/10 — 검토 버그 1)
      · 원인: v3.0 부터 플레이어는 바깥 틀 문서에 있고 팝업은 안쪽 창 안에 있어, 팝업의 층 번호(35 · 40 · 100)가 아무리 커도 플레이어 위로 올라갈 수 없었음
        → 휴대폰에서 띠 배너 영상 창의 닫기 버튼(96%)·포춘 쿠키 지우기·사진 크게 보기 썸네일·Wall 작성 창 입력칸을 플레이어가 덮음 (실측)
@@ -109,7 +111,7 @@
   var SHELL_API = (function () { try { return (window.top !== window && window.top.cnrBgmShell) || null; } catch (_) { return null; } })();   // ← [v3.0] 바깥 틀이 열어 둔 연결 창구
   var MODE = window.CNR_BGM_SHELL ? 'shell'                                                                   // ← [v3.0] app.html 이 표시를 달아 둠
     : SHELL_API ? 'frame'
-    : (window.top === window && location.protocol !== 'file:') ? 'redirect'
+    : window.CNR_SHELL_GO ? 'redirect'                                                                          // ← [v3.3] shell-go.js 가 이미 틀로 옮기는 중 (이전: 여기서 맨 위 창인지 직접 판단)
     : 'standalone';
   var PAGES = /^(index|fortune|wall|photos|saju)?(\.html)?$/;                                                  // ← [v3.0] 바깥 틀 안에서 여는 페이지 (주소 마지막 조각)
   var needEntry = (MODE === 'shell' || MODE === 'standalone') && (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만
@@ -119,7 +121,7 @@
   window.cnrEntryOpen = MODE === 'redirect' ? function () { return true; }                                   // ← [v3.1] 곧 틀로 옮겨 가는 페이지: 영상을 틀지 않음
     : MODE === 'frame' ? function () { try { return typeof SHELL_API.entryOpen === 'function' && !!SHELL_API.entryOpen(); } catch (_) { return false; } }   // ← [v3.1] 틀에 물어봄 (예전 틀이면 false)
     : function () { return pendingEntry || !!entry || entryUndelivered; };                                   // ← [v3.1] 틀 · 단독 페이지: 지금 이 문서의 입장 화면   ← [v3.2] 입장 신호를 아직 못 받은 안쪽 페이지도 "입장 화면이 떠 있음"으로 보고 신호를 기다리게 함
-  if (MODE === 'redirect') { redirectToShell(); return; }                 // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로
+  if (MODE === 'redirect') return;                                        // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로   ← [v3.3] 옮기는 일은 shell-go.js 가 이미 함 — 여기서는 아무것도 하지 않음
   if (MODE === 'frame') { setupFrame(); return; }                         // ← [v3.0] 틀 안쪽 페이지 → 플레이어 없이 연결만
   var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지
   if (MODE === 'shell') {
@@ -630,13 +632,7 @@
     if (!u || u.origin !== location.origin || !PAGES.test(u.pathname.split('/').pop())) return home;
     return u.pathname + u.search + u.hash;
   }
-  function redirectToShell() {                                           // 메뉴 페이지를 주소로 바로 연 경우 → 그리기 전에 틀로
-    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    var app = (local || /\.html$/.test(location.pathname)) ? 'app.html' : 'app';   // Cloudflare 는 .html 없는 주소로 한 번 돌려보내므로 처음부터 그 형태로
-    document.documentElement.style.visibility = 'hidden';                // 옮기기 전 잠깐 보이는 깜빡임 방지
-    var go = function () { location.replace(app + '?to=' + encodeURIComponent(location.pathname + location.search + location.hash)); };
-    if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();
-  }
+  // ← [v3.3] redirectToShell 삭제 — assets/shell-go.js 로 옮김 (옮기는 규칙은 그 파일 한 곳)
   function syncUrl() {                                                   // 주소창 · 탭 제목을 안쪽 페이지에 맞춤
     if (MODE !== 'shell' || !frameWin) return;
     try {

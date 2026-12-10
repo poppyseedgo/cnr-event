@@ -7,3 +7,23 @@
 # 배경음악: 한 번 받은 음원은 일주일 동안 다시 받지 않음 (같은 이름으로 바꾸면 최대 일주일 뒤 반영 — 급하면 파일 이름을 바꾸고 assets/bgm.js 의 TRACK.src 도 함께)
 /assets/bgm/*
   Cache-Control: public, max-age=604800
+# ── 2026-12-10 검토 최적화 10: 메뉴를 옮길 때마다 같은 파일을 서버에 다시 확인하지 않게 ──
+# 서버 연결 라이브러리: 파일 이름에 판 번호(supabase-2.120.0.js)가 있어 내용이 바뀌지 않음 → 1년 · 바꾸지 않음(immutable). 판을 올리면 새 이름으로 넣고 페이지의 주소도 함께 고칠 것
+/assets/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+# 포춘 쿠키 사진 · 기사 사진 · 아이콘: 일주일 (같은 이름으로 바꾸면 최대 일주일 뒤 반영 — 급하면 파일 이름을 바꾸고 페이지의 주소도 함께)
+/assets/fortune/*
+  Cache-Control: public, max-age=604800
+/assets/news/*
+  Cache-Control: public, max-age=604800
+/assets/icons/*
+  Cache-Control: public, max-age=604800
+# 송년사 영상 · 띠 배너 예고 영상(첫 장면 그림 포함): 일주일 (같은 규칙 — 급하면 파일 이름을 바꾸고 index.html 의 <source> · event-core.js 의 GIFT.film 도 함께)
+/assets/ceo-message.webm
+  Cache-Control: public, max-age=604800
+/assets/ceo-message.mp4
+  Cache-Control: public, max-age=604800
+/assets/gift-film.mp4
+  Cache-Control: public, max-age=604800
+/assets/gift-film-poster.jpg
+  Cache-Control: public, max-age=604800

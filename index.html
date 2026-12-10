@@ -4,6 +4,11 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.25  바깥 틀로 옮기는 판단을 <head> 맨 앞(assets/shell-go.js)으로 (고지 지시 12/10 — 검토 최적화 9)
+     · 이전: 맨 끝 bgm.js 가 옮겨서, 그 전에 글꼴 CSS · 서버 연결 라이브러리(223KB) · event-core.js(서버 함수 호출)까지 받고 실행한 뒤 버려졌음 → 문서 2번 · 서버 호출 2번
+     · 송년사 영상(webm, 투명 배경)을 인물이 있는 가운데만 남겨 다시 인코딩: 1920×1080 20.6MB → 952×1080 11.4MB (전 장면 투명도 합집합 x 484~1383 → 가운데 기준 대칭 x 484~1436)
+       화면 위치·크기는 그대로 — 영상 틀(16:9)은 그대로 두고 object-fit 을 cover → contain 으로 (높이를 맞추면 잘라낸 폭이 원래 자리와 정확히 겹침). 화질 SSIM 0.992 · 투명도 0.9993 (원본 대비)
+       사파리용 mp4(빨강 합성본)는 그대로 — 잘라도 용량이 거의 줄지 않음(12.7 → 12.6MB, 바탕이 단색이라)
  - 2026-12-10  v2.24  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v2.23  송년사는 열 때마다 처음부터 재생 — 새로고침 · 진입(다른 메뉴에서 옴 · 로고로 다시 입장) · 재생 횟수와 무관 (고지 지시 12/10 · 상무님 요청)
      · 원인: v2.0 의 "끝까지 본 적 있음" 기록(localStorage cnr-event:intro-seen)이 이 기기에 영구히 남아, 한 번 끝까지 본 뒤로는 자동 재생 없이 "다시 보기" 버튼만 보였음
@@ -198,6 +203,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026 C&amp;R Year-End Celebration</title>
+<script src="assets/shell-go.js"></script>   <!-- ← [v2.25] 주소로 바로 열면 다른 것을 읽기 전에 바깥 틀로 옮김 — 스타일시트보다 먼저 (이전: 맨 끝 bgm.js 가 옮김) -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -241,7 +247,7 @@
   .player video {
     --fade-start: 62%;          /* 여기까지는 선명 (얼굴·어깨)  ← [v1.5] 60 → 62 */
     --fade-end: 98%;            /* 여기서 완전히 사라짐 */
-    width: 100%; height: 100%; object-fit: cover; display: block;
+    width: 100%; height: 100%; object-fit: contain; display: block;   /* ← [v2.25] cover → contain: 인물 영역만 남긴 webm(952×1080)이 높이에 맞춰 원래 자리(가운데)에 정확히 놓임. 16:9 mp4 는 전과 같이 꽉 참 */
     transform: translateX(1.8%);   /* ← [v1.6] 인물이 영상 중앙보다 1.8% 왼쪽에 있어 링 중심으로 보정 */
     -webkit-mask-image:
       linear-gradient(to bottom, transparent 0%, #000 3%, #000 var(--fade-start), transparent var(--fade-end)),
