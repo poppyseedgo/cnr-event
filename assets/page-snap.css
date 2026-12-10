@@ -3,6 +3,8 @@
  cnr-event / assets/page-snap.css — 스크롤로 다음 메뉴 넘기기: 올라붙는 전환 (page-snap.js 와 한 쌍)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.4  메뉴 알약이 다음 메뉴로 미끄러지던 효과 삭제 (고지 지시 12/11 — 헤더 개편으로 알약이 없어짐, event-core.css v1.13~)
+     · menu-pill 전환 이름과 알약 모양 규칙 삭제. 화면 페이드 · 헤더 제자리 · 스크롤 올라붙기는 그대로
  - 2026-12-07  v1.3  휴대폰에서 화면을 끄는 동안 페이지가 줄어들어 보이고, 그 때문에 올라붙는 전환이 건너뛰어지던 것 수정
      · 원인: 끌 때 body 를 통째로 움직이는데(transform), 그러면 화면에 고정돼 있던 요소(쿠키·영상·카드)가 body 안의 요소로 취급됨
          → 화면 밖으로 걸쳐 있던 부분이 "페이지 폭"으로 계산됨 (390px → 448~465px, 실측) → 휴대폰 브라우저가 그 폭에 맞추려고 화면 전체를 축소
@@ -54,7 +56,6 @@ html.snap-down::view-transition-new(root) { animation-name: snap-in-down; }
 :root { --nav-ms: 350ms; --nav-ease: cubic-bezier(0.2, 0.8, 0.2, 1); }   /* ← [v1.2] 전환 속도 0.35초 — 바꾸려면 여기만 */
 
 html.nav-fade .top { view-transition-name: site-top; }                                  /* ← [v1.2] 헤더는 화면과 따로 찍어 제자리에 둠 */
-html.nav-fade .menu a[aria-current="page"] { view-transition-name: menu-pill; }         /* ← [v1.2] 흰 알약은 따로 찍어 다음 메뉴 자리로 이동 */
 
 html.nav-fade::view-transition { background: var(--bg, #770000); }                      /* ← [v1.2] 겹치는 동안 틈이 흰색으로 보이지 않게 */
 html.nav-fade::view-transition-group(*),
@@ -67,7 +68,3 @@ html.nav-fade::view-transition-new(root) { animation-name: nav-fade-in; animatio
 @keyframes nav-fade-out { to { opacity: 0; } }
 @keyframes nav-fade-in  { from { opacity: 0; transform: translateY(10px); } }
 
-/* 알약: 폭이 바뀌는 동안 글자가 늘어나 보이지 않게 — 흰 바탕은 틀이 그리고, 글자는 원래 크기 그대로 가운데서 겹쳐 바뀜 */
-html.nav-fade::view-transition-group(menu-pill) { background: #fff; border-radius: 999px; overflow: clip; }             /* ← [v1.2] */
-html.nav-fade::view-transition-old(menu-pill),
-html.nav-fade::view-transition-new(menu-pill) { height: 100%; object-fit: none; }                                       /* ← [v1.2] */
