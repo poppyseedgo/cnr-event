@@ -11,6 +11,7 @@
      · 해결: 값이 실제로 바뀔 때만 씀 — 시간 글자는 초가 바뀔 때, 테두리 길이는 0.1%(둘레 약 0.2px) 단위가 바뀔 때, 빛 세기는 소수 셋째 자리가 바뀔 때
        빛의 반응 속도(매 장면 분석)와 모양 · 색 · 블러는 그대로
      · 빛 세기 변수는 원형 바탕(.ev-bgm-body)에만 적음 — 버튼 · 테두리 · 볼륨 창은 매 장면 스타일 계산에서 빠짐
+     · 입장 화면 별 배경 파일 주소 판 번호 ?v=1.3 (night-sky.js v1.3 — 그리는 횟수 초당 60번까지)
      · 바깥 틀로 옮기는 일(redirect)은 assets/shell-go.js 로 옮김 — 페이지 <head> 맨 앞에서 스타일시트보다 먼저 옮겨, 버려질 페이지가 라이브러리 · 서버 함수를 부르지 않게 (검토 최적화 9)
        이 파일은 window.CNR_SHELL_GO 를 보고 redirect 로 판단해 아무것도 하지 않음. 옮기는 규칙은 shell-go.js 한 곳 (이전: redirectToShell)
  - 2026-12-10  v3.2  안쪽 페이지에 팝업이 떠 있는 동안 원형 플레이어를 숨김 (고지 지시 12/10 — 검토 버그 1)
@@ -522,7 +523,7 @@
     if (!entry || entrySkyStop) return;
     var c = entry.querySelector('canvas');
     if (window.cnrNightSky) { entrySkyStop = window.cnrNightSky.start(c, ENTRY_SKY); return; }
-    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.2';   // event-core.js 의 잠금 안내 창과 같은 주소 (한 번 받으면 같이 씀)   ← [v3.2] 판 번호를 붙여 사주 · 로그인 페이지와도 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.3';   // event-core.js 의 잠금 안내 창과 같은 주소 (한 번 받으면 같이 씀)   ← [v3.2] 판 번호를 붙여 사주 · 로그인 페이지와도 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
     s.onload = startEntrySky;                                                  // 못 불러오면 별 없이 빨강 바탕만 보임
     document.head.appendChild(s);
   }

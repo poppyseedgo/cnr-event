@@ -6,6 +6,11 @@
  변경 이력
  - 2026-12-10  v1.14  바깥 틀로 옮기는 판단을 <head> 맨 앞(assets/shell-go.js)으로 (고지 지시 12/10 — 검토 최적화 9)
      · 이전: 맨 끝 bgm.js 가 옮겨서, 그 전에 글꼴 CSS · 서버 연결 라이브러리(223KB) · event-core.js(서버 함수 호출)까지 받고 실행한 뒤 버려졌음 → 문서 2번 · 서버 호출 2번
+     · 접시 사진 크기 고르기 (검토 최적화 11): 폭 1100px 사본(oval-1100 · oval-empty-1100, 약 340KB)을 더해 브라우저가 화면에 필요한 크기만 받음(srcset · sizes)
+       — 화면의 실제 점 수가 1100 이하면(일반 모니터 · 작은 화면) 사본, 넘으면(레티나 · 고해상도 휴대폰) 원본 1600px 그대로 → 어떤 화면에서도 선명함은 그대로
+     · 빈 접시 사진(694KB)은 남은 뽑기가 1번 이하일 때 받음 (이전: 처음부터 — 7번을 다 뽑는 사람만 필요)
+     · 저장·공유 이미지 (검토 최적화 12): 금이 가는 연출(약 1초)이 끝난 뒤에 만듦 + 화면에 이미 그려진 접시 사진을 그대로 쓰고, 쿠키 사진은 한 번만 풀어 둠
+       (이전: 쪽지가 뜨는 순간 원본 사진을 다시 받아 풀면서 만들어 첫 뽑기 때 휴대폰에서 0.33초 멈춤 — 실측, 부스러기 연출 도중)
  - 2026-12-10  v1.13  저장·공유 이미지의 글꼴·이름표를 지금 화면과 맞춤 (고지 지시 12/10 — 검토 버그 3)
      · 제목 "Fortune Cookie": Petit Formal Script → Instrument Serif (화면 제목과 같은 글꼴 — Petit Formal Script 는 사이트 전체에서 Instrument Serif 로 교체됨)
      · 쪽지 아래 이름표: "C & R   E V E N T   ·   2 0 2 6"(Pretendard) → "2026 C&R Year-End Celebration"(Instrument Serif — 12/08 사이트 이름 · 글꼴)
@@ -387,6 +392,7 @@ function loadMine() {                                       // 내 문구를 서
 const PW = 1600, PH = 2010, A = 'assets/fortune/';
 const PLATES = {
   oval:  { photo: A + 'oval.webp',  cookie: A + 'oval-cookie.webp', empty: A + 'oval-empty.webp',  crack: A + 'oval-crack.webp',  edge: '#76281f', cloth: A + 'oval-cloth.webp', clothW: 1024,
+           photoS: A + 'oval-1100.webp', emptyS: A + 'oval-empty-1100.webp', sw: 1100,   // ← [v1.14] 폭 1100px 사본 — srcset 으로 화면에 필요한 크기만 받음 (원본 1600px 와 같은 사진)
            ck: [525, 749, 539, 457], kr: [519, 743, 551, 469], plate: [225, 194, 1147, 1696] }   // ← [v1.1] 2배 해상도 쿠키 사진에 맞춘 자리
 };
 const plate = 'oval';   // ← [v1.0] 타원 접시로 확정 (이전: 타원·원형을 버튼으로 바꿔 보고 브라우저에 기억)
@@ -399,7 +405,7 @@ const stage = $('stage'), scene = $('scene'), whole = $('whole'), crackimg = $('
 const fx = $('fx'), ctx = fx.getContext('2d'), flash = $('flash'), fslip = $('fslip'), acts = $('acts');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function renderHud() { paintHud(); syncDone(); }   // ← [v1.6] 표시를 고친 뒤 다 뽑은 화면도 맞춤
+function renderHud() { paintHud(); if (loggedIn() && mineList && drawsLeft() <= 1) needEmpty(); syncDone(); }   // ← [v1.6] 표시를 고친 뒤 다 뽑은 화면도 맞춤   ← [v1.14] 남은 뽑기 1번 이하면 빈 접시 사진을 미리 받아 둠
 function paintHud() {
   const left = $('hudLeft'), jar = $('jarCount');
   const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
@@ -415,6 +421,7 @@ function doneNow() { return loggedIn() && !!mineList && !mineFail && drawsLeft()
 let doneShown = false;
 function syncDone() {
   const d = doneNow(); if (d === doneShown) return; doneShown = d;
+  if (d) needEmpty();                                         // ← [v1.14] 다 뽑은 화면 — 빈 접시 사진 (보통은 renderHud 가 이미 받아 둠)
   scene.classList.toggle('done', d);
   stage.classList.toggle('fin', d);                          // 제목 아래 안내 줄은 숨기고 접시 위 안내를 보임
   $('doneTitle').textContent = MAX_DRAWS + '번을 모두 뽑았어요';
@@ -439,16 +446,21 @@ function layout() {
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
+  const sz = Math.round(w) + 'px'; $('photo').sizes = sz; if (emptyOn) $('emptyimg').sizes = sz;   // ← [v1.14] 그려지는 폭이 바뀌면 브라우저가 맞는 크기를 다시 고름 (커지면 원본으로)
   stage.style.backgroundSize = (p.clothW * w / PW).toFixed(1) + 'px auto';   // ← [v0.9] 바깥 천 무늬를 사진과 같은 배율로
   const d = Math.min(window.devicePixelRatio || 1, 2);
   fx.width = Math.round(w * d); fx.height = Math.round(h * d);
   ctx.setTransform(fx.width / PW, 0, 0, fx.height / PH, 0, 0);       // 캔버스 좌표 = 사진 좌표
   drawCrumbs();
 }
+// ← [v1.14] 사진 크기 고르기 — 폭 1100px 사본과 원본(1600px)을 함께 알려 주고, 화면에 그려지는 폭(sizes, layout 이 맞춤)에 필요한 것만 받게 함
+function setSrc(img, full, small) { img.sizes = Math.round(parseFloat(scene.style.width) || window.innerWidth) + 'px'; img.srcset = small + ' ' + PLATES[plate].sw + 'w, ' + full + ' ' + PW + 'w'; img.src = full; }
+let emptyOn = false;                                         // ← [v1.14] 빈 접시 사진을 받기 시작했는지
+function needEmpty() { if (emptyOn) return; emptyOn = true; const p = PLATES[plate]; setSrc($('emptyimg'), p.empty, p.emptyS); }   // ← [v1.14] 남은 뽑기가 1번 이하일 때 · 다 뽑은 화면을 그릴 때 받음
 function setPlate() {                                        // ← [v1.0] 사진·자리 지정 (이전: 접시 2종을 바꿔 끼움)
   const p = PLATES[plate];
   stage.style.backgroundColor = p.edge; stage.style.backgroundImage = 'url(' + p.cloth + ')';   // ← [v0.9] 천 무늬
-  $('photo').src = p.photo; $('emptyimg').src = p.empty; crackimg.src = p.crack;   /* ← [v1.6] 빈 접시 */ whole.style.backgroundImage = 'url(' + p.cookie + ')';
+  crackimg.src = p.crack;   /* ← [v1.6] 빈 접시 */   /* ← [v1.14] 접시 사진은 크기 골라 받기 · 빈 접시는 needEmpty() 가 필요할 때 */ whole.style.backgroundImage = 'url(' + p.cookie + ')';
   place(whole, p.ck); place(cookie, p.ck); place(crackimg, p.kr);
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
   flash.style.top = cy;
@@ -456,6 +468,7 @@ function setPlate() {                                        // ← [v1.0] 사�
   fslip.style.top = ((p.ck[1] + p.ck[3] * 0.69) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 69% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
   // ← [v1.6] 버튼 위치 지정 삭제 — 화면 맨 아래 고정 (CSS)
   layout();
+  setSrc($('photo'), p.photo, p.photoS);                    // ← [v1.14] 접시 사진은 화면 폭을 정한 뒤(layout)에 — sizes 가 실제 그려지는 폭으로 들어가야 맞는 크기를 고름
 }
 
 /* 부스러기 — 금이 가는 순간 쿠키 접힌 선에서 사방으로 튀고, 접시 위에서 마찰로 멈춤 */
@@ -532,7 +545,7 @@ function openCookie() {
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
     $('drawText').textContent = d.body;
     $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
-    setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
+    setActs(false); shown = { seq: d.seq, body: d.body }; timers.push(setTimeout(prepareCard, 1000 * q));   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠   ← [v1.14] 금 가는 연출 · 부스러기(약 1초)가 끝난 뒤에 (버튼은 0.9초 뒤 나타남 — 누르기 전에 먼저 눌러도 cardAction 이 만들어 씀)
     if (shake) shake.cancel();
     scene.classList.add('open');                             // 금 간 쿠키로 바뀌고 쪽지가 떠오름 (CSS)
     if (q) {
@@ -611,7 +624,7 @@ function wrapLines(c, text, maxW) {                          // 띄어쓰기 단
 async function makeCard(note) {
   const p = PLATES[plate], CW = 1080, CH = 1350, k = CW / PW, oy = (CH - PH * k) / 2;   // 사진을 폭에 맞추고 위아래 가운데
   const serif = '500 44px "Noto Serif KR", serif', small = '400 30px "Instrument Serif", serif', script = '400 88px "Instrument Serif", serif';   // ← [v1.13] 제목 Petit Formal Script 76px → Instrument Serif 88px · 이름표 Pretendard 22px → Instrument Serif 30px
-  const [photo, whole] = await Promise.all([loadImg(p.photo), loadImg(p.cookie),   // ← [v1.5] 온전한 쿠키 (이전: 금 간 쿠키)
+  const [photo, whole] = await Promise.all([shownPhoto(), cookieImg(),   // ← [v1.5] 온전한 쿠키 (이전: 금 간 쿠키)   ← [v1.14] 화면에 이미 그려진 접시 사진 · 한 번 풀어 둔 쿠키 사진 (이전: 매번 원본을 새로 받아 풀었음)
     document.fonts ? Promise.all([document.fonts.load(serif, note.body), document.fonts.load(script, 'Fortune Cookie'), document.fonts.load(small, '2026 C&R Year-End Celebration')]).catch(() => {}) : null]);   // ← [v1.13] 이름표 글자로 글꼴을 미리 받음 (이전: 'C&R EVENT 2026')
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const c = cv.getContext('2d');
   c.fillStyle = p.edge; c.fillRect(0, 0, CW, CH);
@@ -638,6 +651,10 @@ async function makeCard(note) {
   if (!blob) throw new Error('CARD');
   return new File([blob], 'fortune-cookie-' + note.seq + '.jpg', { type: 'image/jpeg' });
 }
+// ← [v1.14] 저장 이미지 재료 — 접시 사진은 화면의 <img>(이미 받아 풀어 둔 것, 사본이든 원본이든)를 그대로, 쿠키 사진은 처음 한 번만 받아 풀어 둠
+function shownPhoto() { const img = $('photo'); return (img.complete && img.naturalWidth ? Promise.resolve() : new Promise((r) => img.addEventListener('load', r, { once: true }))).then(() => img.decode ? img.decode().catch(() => {}) : null).then(() => img); }
+let cookieP = null;
+function cookieImg() { if (!cookieP) cookieP = loadImg(PLATES[plate].cookie).then((i) => (i.decode ? i.decode().catch(() => {}) : null).then(() => i)); cookieP.catch(() => { cookieP = null; }); return cookieP; }
 let cardP = null;                                            // 지금 쪽지의 이미지(만드는 중이면 그 약속)
 function prepareCard() { const n = shown; cardP = n ? makeCard(n) : null; if (cardP) cardP.catch(() => {}); return cardP; }
 function downloadFile(file) {

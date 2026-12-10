@@ -9,6 +9,8 @@
      · 송년사 영상(webm, 투명 배경)을 인물이 있는 가운데만 남겨 다시 인코딩: 1920×1080 20.6MB → 952×1080 11.4MB (전 장면 투명도 합집합 x 484~1383 → 가운데 기준 대칭 x 484~1436)
        화면 위치·크기는 그대로 — 영상 틀(16:9)은 그대로 두고 object-fit 을 cover → contain 으로 (높이를 맞추면 잘라낸 폭이 원래 자리와 정확히 겹침). 화질 SSIM 0.992 · 투명도 0.9993 (원본 대비)
        사파리용 mp4(빨강 합성본)는 그대로 — 잘라도 용량이 거의 줄지 않음(12.7 → 12.6MB, 바탕이 단색이라)
+     · 월 카드 링: 멈춰 있을 때(마우스를 올림 · 확대 중 · 움직임 줄이기)는 카드 11장의 위치를 매 장면 다시 쓰지 않음 (검토 사소한 것) — 도는 동안은 그대로
+       속도가 0 에 아주 가까워지면 0 으로, 앞으로 나오는 정도(face)가 목표에 아주 가까워지면 목표값으로 맞춤(차이 0.001 — 눈으로 구분 안 됨)
  - 2026-12-10  v2.24  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v2.23  송년사는 열 때마다 처음부터 재생 — 새로고침 · 진입(다른 메뉴에서 옴 · 로고로 다시 입장) · 재생 횟수와 무관 (고지 지시 12/10 · 상무님 요청)
      · 원인: v2.0 의 "끝까지 본 적 있음" 기록(localStorage cnr-event:intro-seen)이 이 기기에 영구히 남아, 한 번 끝까지 본 뒤로는 자동 재생 없이 "다시 보기" 버튼만 보였음
@@ -554,6 +556,7 @@ const center = document.getElementById('center');
 const ctl = document.getElementById('ctl');
 const cap = document.getElementById('cap'), capLine = document.getElementById('capLine');   // ← [v2.1]
 let rx = 0, ry = 0, cy = 0, cardScale = 1;
+let layoutVer = 0, drawnVer = -1;                           // ← [v2.25] 크기 계산 횟수 · 카드 위치를 마지막으로 쓴 때의 횟수 (멈춰 있을 때 다시 쓸지 판단)
 
 /* ← [v0.8] 기준 화면. 이 크기에서의 구도(카드 크기·링·영상)를 정해 두고,
             실제 화면에는 통째로 같은 배율(u)을 곱해 맞춘다 → 어느 화면에서나 카드와 간격의 비율이 같음 */
@@ -618,6 +621,7 @@ function layout() {
   ctl.style.top = 'calc(50% + ' + (cy + Math.max(playerH * 0.39, capBottom + 34)).toFixed(1) + 'px)';   // 버튼은 자막과 겹치지 않게 그 아래
   ctl.style.left = cap.style.left;                                             // ← [v2.19] 버튼 가로 위치를 자막과 같은 값으로 (이전: 화면 정중앙 50% → 자막보다 왼쪽으로 어긋남)
   buildArc();                                                // ← [v1.1] 반지름이 바뀌면 둘레 표도 다시 계산
+  layoutVer++;                                               // ← [v2.25] 크기가 바뀌었으니 멈춰 있어도 카드 위치를 한 번 다시 씀
 }
 /* ← [v1.1] 타원 둘레를 따라 "거리 → 각도" 표를 만들어 두고, 카드를 둘레 길이 기준으로 균등하게 놓는다 */
 const ARC_N = 720;
@@ -656,7 +660,12 @@ function frame(now) {
   // 카드를 선택했거나(확대 중) 마우스를 올려두면 멈춤
   const target = (hovered || opened || calm.matches) ? 0 : SPIN_SPEED;
   speed += (target - speed) * Math.min(1, dt * 12);
+  if (target === 0 && speed < 1e-4) speed = 0;               // ← [v2.25] 멈출 때는 아주 작은 값에서 0 으로 맞춤 (끝없이 조금씩 도는 계산 방지)
   spin += speed * dt;
+  let still = speed === 0 && drawnVer === layoutVer;         // ← [v2.25] 돌지 않고 크기도 그대로 — 아래에서 앞으로 나오는 카드도 없으면 이번 장은 쓰지 않음
+  for (const c of cards) { const want = (c === hovered) ? 1 : 0; if (Math.abs(want - c.face) > 1e-3) { still = false; break; } }   // ← [v2.25]
+  if (still) { for (const c of cards) c.face = (c === hovered) ? 1 : 0; requestAnimationFrame(frame); return; }   // ← [v2.25] 목표값으로 맞추고 쉼 (다음 장에 다시 확인)
+  drawnVer = layoutVer;                                       // ← [v2.25]
 
   const n = cards.length;
   const tiltCos = Math.cos(RING_TILT * RAD), tiltSin = Math.sin(RING_TILT * RAD);   // ← [v1.0]

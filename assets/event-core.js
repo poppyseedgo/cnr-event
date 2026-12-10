@@ -6,7 +6,7 @@
  - 2026-12-10  v1.9  검토 버그 2 · 사소한 것 (고지 지시 12/10)
      · 약속된 오류 코드에 FORTUNE_NOT_FOUND(이미 지워진 문구) 추가 — 서버 fortune_delete 가 보내는 코드인데 목록에 없어 UNKNOWN 으로 바뀌었음
        → 포춘 쿠키 문구 상자에서 이미 지워진 문구를 지우면 "지우지 못했어요"가 뜨고 상자에 그 문구가 남아 보이던 문제 (fortune.html 은 이미 이 코드를 처리하고 있음)
-     · 잠금 안내 창의 별 그리는 파일 주소에 판 번호(?v=1.2) — 사주 · 로그인 페이지와 같은 주소라 한 번만 받음
+     · 잠금 안내 창의 별 그리는 파일 주소에 판 번호(?v=1.3 — night-sky.js v1.3) — 사주 · 로그인 페이지와 같은 주소라 한 번만 받음
  - 2026-12-09  v1.8  띠 배너를 누르면 화면 전체를 덮는 영상 창 + 띠 배너가 깜빡이며 튀던 문제 수정 (고지 지시 12/09 · 모양은 event-core.css v1.11)
      · 영상 창: 띠를 누르면(키보드 Enter 포함) 검은 바탕이 화면 전체를 덮고 예고 영상이 소리를 켠 채 재생. 닫기 버튼·Esc 로 닫음. 끝나면 마지막 장면에 멈춤
        - 가로 화면은 화면에 꽉 차게, 세로 휴대폰은 영상을 90도 눕혀 꽉 차게 (고지 선택 C안). 영상 파일은 띠를 처음 누를 때 받음
@@ -398,7 +398,7 @@
     if (window.cnrNightSky) { skyStop = window.cnrNightSky.start(gate.querySelector('.ev-gate-sky canvas')); return; }
     if (skyLoading) return;
     skyLoading = true;                                             // 별 그리는 파일은 창이 처음 열릴 때 한 번만 불러옴 (사주 페이지는 이미 갖고 있음)
-    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.2';   // ← [v1.9] 판 번호 — 사주 · 로그인 페이지 · bgm.js 입장 화면과 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.3';   // ← [v1.9] 판 번호 — 사주 · 로그인 페이지 · bgm.js 입장 화면과 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
     s.onload = startSky; s.onerror = function () { skyLoading = false; };   // 못 불러오면 별 없이 밤하늘 바탕만 보임
     document.head.appendChild(s);
   }

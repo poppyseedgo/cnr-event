@@ -6,6 +6,7 @@
  변경 이력
  - 2026-12-10  v1.12  바깥 틀로 옮기는 판단을 <head> 맨 앞(assets/shell-go.js)으로 (고지 지시 12/10 — 검토 최적화 9)
      · 이전: 맨 끝 bgm.js 가 옮겨서, 그 전에 글꼴 CSS · 서버 연결 라이브러리(223KB) · event-core.js(서버 함수 호출)까지 받고 실행한 뒤 버려졌음 → 문서 2번 · 서버 호출 2번
+     · 별 배경 파일 주소 판 번호 ?v=1.2 → ?v=1.3 (night-sky.js v1.3 — 그리는 횟수 초당 60번까지, 모습은 그대로 · 검토 최적화 13)
  - 2026-12-10  v1.11  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v1.10  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v1.9  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 본문 아래 여백을 플레이어 높이(--ev-bgm-top)만큼 확보해 마지막 버튼이 가려지지 않게. 동작 코드는 그대로
@@ -432,7 +433,7 @@ ev.onChange(() => { if (ev.state.status !== 'ok') { loaded = false; mine = null;
 ev.ready.then(() => { ev.takeIntent(); render(); });
 render();
 </script>
-<script src="assets/night-sky.js?v=1.2"></script>   <!-- ← [v1.5] 밤하늘 그리기 (공통 파일로 옮김) -->   <!-- ← [v1.6] 주소에 판 번호 — 브라우저에 남은 예전 파일을 쓰지 않게 -->
+<script src="assets/night-sky.js?v=1.3"></script>   <!-- ← [v1.5] 밤하늘 그리기 (공통 파일로 옮김) -->   <!-- ← [v1.6] 주소에 판 번호 — 브라우저에 남은 예전 파일을 쓰지 않게 -->   <!-- ← [v1.12] 판 번호 1.2 → 1.3 (night-sky.js v1.3) -->
 <script>window.cnrNightSky.start(document.getElementById('stars'), { bloom: 0.47 });   // ← [v1.5] 페이지 배경에 밤하늘 시작   // ← [v1.6] 번짐 0.47</script>
 </body>
 </html>

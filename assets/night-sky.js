@@ -3,6 +3,10 @@
  cnr-event / assets/night-sky.js — 밤하늘 배경: 별이 오른쪽 아래로 흐르며 깜빡임
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.3  그리는 횟수를 초당 60번까지로 (고지 지시 12/10 — 검토 최적화 13). 보이는 모습 · 흐름 속도 · 깜빡임은 그대로
+     · 이전: 화면이 새로 그려질 때마다(120Hz 휴대폰 · 모니터는 초당 120번) 별 전체(1440×900 기준 약 1.2만 개, 번짐 포함)를 다시 그림 — 헤드리스 측정에서 사주 페이지 CPU 가 가장 높았음(80~92%)
+     · 지금: 직전 그림에서 1/60초가 지나지 않았으면 이번 장은 건너뜀 → 60Hz 화면은 전과 같고, 120Hz 화면은 그리는 양이 절반. 시간은 실제 흐른 만큼 더하므로 속도는 같음
+     · 이 파일을 부르는 주소의 판 번호를 ?v=1.3 으로 (saju.html · login.html · bgm.js · event-core.js)
  - 2026-12-08  v1.2  번짐(별 주변으로 퍼지는 빛)을 쓰는 곳에서 고를 수 있게 — 사주 페이지 배경에 번짐 0.47 을 입히기 위해 (고지 확정 12/08, 채팅 비교 미리보기에서 고른 값)
      · start(canvas, 옵션)에 bloom(번짐, 0 ~ 1) 추가. 공식은 첫 페이지 반짝이와 같음: 반지름 0.75 이상인 별만, 번짐 반지름 = 별 반지름 × (2 + 5 × 번짐)
      · bloom 을 주지 않으면 0 = v1.1 과 같은 화면 — 로그인 화면 · 잠금 안내 창은 그대로
@@ -62,7 +66,8 @@
     // 공통 시계 (첫 페이지 반짝이와 같은 방식): 크기가 바뀌면 다시 맞춤. 탭이 가려지면 멈춤, 움직임 줄이기면 정지 화면 한 장
     function run(canvas, resize, draw) {
       let frame = 0, last = 0, time = 0;
-      function tick(now) { const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; draw(time); frame = requestAnimationFrame(tick); }
+      const GAP = 1000 / 60 - 2;                            // ← [v1.3] 그림 사이 최소 간격(ms) — 초당 60번까지 (2ms 는 화면 갱신 시각의 흔들림 여유)
+      function tick(now) { frame = requestAnimationFrame(tick); if (last && now - last < GAP) return; const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; draw(time); }   // ← [v1.3] 1/60초가 안 지났으면 건너뜀 (120Hz 화면에서 두 장에 한 번). 다음 장 예약을 먼저 함
       function update() { cancelAnimationFrame(frame); last = 0; if (!calm.matches && !document.hidden) frame = requestAnimationFrame(tick); }
       const ro = new ResizeObserver(() => { resize(); draw(time); }); ro.observe(canvas);
       document.addEventListener('visibilitychange', update);

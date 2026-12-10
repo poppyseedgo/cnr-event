@@ -4,6 +4,7 @@
  cnr-event / app.html — 바깥 틀: 배경음악(입장 화면 · 원형 플레이어)을 맡고, 메뉴 페이지는 안쪽 창에서 바뀜
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.2  안쪽 창의 allowfullscreen 속성 삭제 — allow="fullscreen" 과 겹쳐 콘솔 경고("Allow attribute will take precedence")만 남기던 것 (동작 같음 · 검토 사소한 것)
  - 2026-12-10  v1.1  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v1.0  최초 작성 (고지 승인 12/10 · 동료 문의 "페이지 이동하면 노래가 멈춤" 근본 해결)
      · 메뉴마다 별도 페이지라 이동할 때 음악이 사라지던 구조를 바꿈 — 이 틀은 처음 한 번만 열리고, 안쪽 창(#evView)만 메뉴 페이지로 바뀜
@@ -32,6 +33,6 @@
 <script src="assets/bgm.js"></script>
 </head>
 <body>
-<iframe id="evView" title="2026 C&amp;R Year-End Celebration" allow="autoplay; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
+<iframe id="evView" title="2026 C&amp;R Year-End Celebration" allow="autoplay; fullscreen; clipboard-write; web-share"></iframe>   <!-- ← [v1.2] allowfullscreen 속성 삭제 — allow 의 fullscreen 과 겹쳐 콘솔 경고만 남김 (동작 같음). web-share 는 휴대폰 공유하기에 필요해 둠 -->
 </body>
 </html>

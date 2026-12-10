@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v0.24  아치 휠: 멈춰 있을 때(마우스를 카드에 올림 · 크게 보기 중 · 움직임 줄이기)는 카드 위치를 매 장면 다시 쓰지 않음 — 흐르는 동안은 그대로 (고지 지시 12/10 — 검토 사소한 것)
  - 2026-12-10  v0.23  바깥 틀로 옮기는 판단을 <head> 맨 앞(assets/shell-go.js)으로 (고지 지시 12/10 — 검토 최적화 9)
      · 이전: 맨 끝 bgm.js 가 옮겨서, 그 전에 글꼴 CSS · 서버 연결 라이브러리(223KB) · event-core.js(서버 함수 호출)까지 받고 실행한 뒤 버려졌음 → 문서 2번 · 서버 호출 2번
  - 2026-12-10  v0.22  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
@@ -414,9 +415,10 @@ function drawWheel() {
   function tick(now) {
     const dt = Math.min(50, now - last); last = now;
     if (px === null) {
+      const off0 = off;                                       // ← [v0.24]
       if (Math.abs(v) > 0.02) { off += v * dt; v *= Math.pow(0.95, dt / 16); }   // 놓은 뒤 미끄러짐
       else if (!hold && !calm.matches && $('lb').hidden) off -= 0.035 * dt;      // 평소에는 천천히 흐름
-      place();
+      if (off !== off0) place();                              // ← [v0.24] 움직였을 때만 (이전: 멈춰 있어도 매 장면 카드 위치를 다시 씀)
     }
     raf = requestAnimationFrame(tick);
   }
