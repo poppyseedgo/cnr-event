@@ -3,6 +3,7 @@
  cnr-event / assets/ribbon-nav.js — 헤더 리본 내비 (넓은 화면)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.2  리본을 위로 (고지 지시 12/10) — 띠 배너 바로 아래, 가장 높은 물결이 배너 밑으로 8px(RIBBON.tuck) 들어감. 띠 배너가 리본 위에 보임(ribbon-nav.css)
  - 2026-12-10  v1.1  글자·리본 축소 (고지 지시 12/10 "너무 커") — 글자 20 → 16px, 리본 두께 76 → 56. 물결 모양·속도는 그대로
  - 2026-12-10  v1.0  헤더를 흰 리본 한 줄로 (고지 지시 12/10 — 채팅 시안 v5.5 "SVG 한 줄 리본" 기준)
      · 헤더의 이름(.top > b)과 메뉴 링크 5개는 그대로 두고, 이 파일이 그 뒤에 흰 리본(SVG 굵은 선)을 깔고 링크를 리본 위로 옮김
@@ -28,6 +29,7 @@
     acctGap: 24,      // 마지막 메뉴와 계정 자리 사이
     minGap: 28,       // 단어 사이 최소 간격 — 이보다 좁으면 리본을 끔
     step: 8,          // 리본 선을 잇는 점 간격(px)
+    tuck: 8,          // ← [v1.2] 리본이 위 띠 배너 밑으로 들어가는 깊이(px) — 클수록 위로 붙음
     headerH: 73       // 기존 헤더 높이(event-core.css .top min-height) — 리본이 이보다 내려온 만큼 페이지를 밀어냄
   };
   var NS = 'http://www.w3.org/2000/svg';
@@ -38,6 +40,7 @@
     var s = x / W;
     return Y0 + RIBBON.amp1 * Math.sin(RIBBON.k1 * s + RIBBON.w1 * t) + RIBBON.amp2 * Math.sin(RIBBON.k2 * s + RIBBON.w2 * t);
   }
+  function baseY() { return RIBBON.thick / 2 + RIBBON.amp1 + RIBBON.amp2 - RIBBON.tuck; }   // ← [v1.2]
   function now() { return still ? 0 : Date.now() / 1000 * RIBBON.speed; }
 
   function draw() {
@@ -58,7 +61,7 @@
     on = v;
     document.documentElement.classList.toggle('ev-ribbon', v);    // 모양은 ribbon-nav.css 가 이 표시를 보고 바꿈
     if (!v) { cancelAnimationFrame(raf); raf = 0; for (var i = 0; i < items.length; i++) items[i].el.style.transform = ''; }
-    var push = v ? Math.max(0, Math.ceil(RIBBON.thick + 2 * (RIBBON.amp1 + RIBBON.amp2) + 2 - RIBBON.headerH)) : 0;   // 리본 맨 아래 - 기존 헤더 높이
+    var push = v ? Math.max(0, Math.ceil(baseY() + RIBBON.thick / 2 + RIBBON.amp1 + RIBBON.amp2 - RIBBON.headerH)) : 0;   // 리본 맨 아래 - 기존 헤더 높이   ← [v1.2] 기준선 함수 사용
     document.documentElement.style.setProperty('--ev-ribbon-push', push + 'px');
   }
 
@@ -66,7 +69,7 @@
     if (!top) return;
     setOn(true);                                                   // 리본 모양으로 바꾼 상태에서 단어 폭을 잼
     W = top.clientWidth;
-    Y0 = RIBBON.thick / 2 + RIBBON.amp1 + RIBBON.amp2 + 2;         // 리본이 헤더 위쪽(띠 배너)으로 넘치지 않는 가장 높은 기준선
+    Y0 = baseY();                                                  // ← [v1.2] 리본 가장 높은 곳이 띠 배너 밑으로 tuck 만큼 들어가는 기준선 (이전: 띠 배너에 닿지 않는 높이 +2)
     var sum = 0, i;
     for (i = 0; i < items.length; i++) { items[i].w = items[i].el.offsetWidth; items[i].h = items[i].el.offsetHeight; sum += items[i].w; }
     var right = W - RIBBON.side - (acct ? acct.offsetWidth + RIBBON.acctGap : 0);
