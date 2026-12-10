@@ -3,6 +3,14 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v3.2  송년사로 열리면 매번 입장 화면 (고지 결정 12/10 · A안 — 새로고침 때 아이폰·사파리에서도 송년사 소리가 나게)
+     · 원인: 입장 화면은 탭에서 처음 열 때만 떴음(이 탭 "입장함" 기록). 같은 탭에서 새로고침하면 입장 클릭 없이 송년사가 시작돼,
+       브라우저가 소리 자동재생을 막는 사파리 · 아이폰에서는 무음으로 시작하고 화면을 한 번 눌러야 소리가 났음 (브라우저 정책이라 사이트에서 풀 수 없음)
+     · 바깥 틀이 새로 열릴 때(새로고침 · 주소로 진입 · 새 탭) 안쪽 창에 열 페이지가 송년사(첫 페이지)면 "입장함" 기록과 상관없이 입장 화면을 띄움
+       → 입장 클릭 = 사용자 동작이라 모든 브라우저에서 송년사가 소리 켠 채 처음부터 재생
+     · 이때 배경음악도 새로 시작 — 이 탭의 이어 틀기 기록(재생 위치 · 직접 멈춤)을 지움. 로고로 다시 입장할 때(v2.1)와 같은 규칙
+     · 다른 메뉴(포춘 쿠키 · Wall · 사진 · 사주)를 새로고침하면 지금처럼 입장 화면 없이 그 페이지 그대로 (탭에서 처음 열 때만 입장 화면)
+     · 틀 안에서 메뉴로 송년사에 옮겨 오는 경우는 새로 열리는 것이 아니라 입장 화면 없음 (그대로)
  - 2026-12-10  v3.1  송년사는 소리 켜고 · 배경음악은 송년사 동안 멈춤 → 다른 메뉴에서 저절로 시작해 끊기지 않게 (고지 지시 12/10)
      · 원인 1: 입장 클릭 때 틀이 송년사 영상을 무음 그대로 다시 틀었음(영상 소리는 페이지가 정하는데, 페이지에 입장을 알릴 길이 없었음)
        → 입장 클릭 안에서 안쪽 페이지에 "입장함"(cnr:entered)을 먼저 보냄. 송년사가 같은 클릭 안에서 소리 켠 영상을 틀어 모든 브라우저에서 소리가 남
@@ -94,16 +102,19 @@
     : (window.top === window && location.protocol !== 'file:') ? 'redirect'
     : 'standalone';
   var PAGES = /^(index|fortune|wall|photos|saju)?(\.html)?$/;                                                  // ← [v3.0] 바깥 틀 안에서 여는 페이지 (주소 마지막 조각)
-  var needEntry = (MODE === 'shell' || MODE === 'standalone') && (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만
+  var HOME_PAGE = /^(index)?(\.html)?$/;                                                                     // ← [v3.2] 첫 페이지(송년사) — 주소 마지막 조각
+  var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지   ← [v3.2] 입장 화면 판단에 쓰려고 위로 옮김 (이전: 아래 setup 자리)
+  var homeOpen = shellTo !== null && HOME_PAGE.test(shellTo.split(/[?#]/)[0].split('/').pop());   // ← [v3.2] 틀이 새로 열리며 송년사를 여는 중 (새로고침 · 주소로 진입 · 새 탭)
+  var needEntry = (MODE === 'shell' || MODE === 'standalone') && (homeOpen || (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })());   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만   ← [v3.2] 송년사로 열리면 기록과 상관없이
   if (needEntry) document.documentElement.classList.add('ev-entry-on');   // ← [v2.0] bgm.css 가 뒤 페이지를 감춤
+  if (homeOpen) { try { sessionStorage.removeItem(STATE_KEY); } catch (_) {} }   // ← [v3.2] 입장 = 새로 시작: 배경음악 이어 틀기 기록(위치 · 직접 멈춤)을 지움 — 로고로 다시 입장(v2.1)과 같은 규칙
   var pendingEntry = needEntry;                                           // ← [v3.1] 입장 화면이 곧 뜨거나 떠 있음 (mount 전에도 true — 단독 페이지는 페이지 스크립트가 mount 보다 먼저 돎)
   window.cnrEntryOpen = MODE === 'redirect' ? function () { return true; }                                   // ← [v3.1] 곧 틀로 옮겨 가는 페이지: 영상을 틀지 않음
     : MODE === 'frame' ? function () { try { return typeof SHELL_API.entryOpen === 'function' && !!SHELL_API.entryOpen(); } catch (_) { return false; } }   // ← [v3.1] 틀에 물어봄 (예전 틀이면 false)
     : function () { return pendingEntry || !!entry; };                                                       // ← [v3.1] 틀 · 단독 페이지: 지금 이 문서의 입장 화면
   if (MODE === 'redirect') { redirectToShell(); return; }                 // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로
   if (MODE === 'frame') { setupFrame(); return; }                         // ← [v3.0] 틀 안쪽 페이지 → 플레이어 없이 연결만
-  var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지
-  if (MODE === 'shell') {
+  if (MODE === 'shell') {                                                 // ← [v3.2] shellTo 는 위(입장 화면 판단)에서 이미 구함
     window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl, entryOpen: window.cnrEntryOpen };   // ← [v3.0] 안쪽 페이지가 부르는 창구   ← [v3.1] entryOpen: 입장 화면이 떠 있는지
     try { history.replaceState(null, '', shellTo); } catch (_) {}         // ← [v3.0] 주소창을 처음부터 안쪽 페이지 주소로 (app?to=… 가 남지 않게)
   }
