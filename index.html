@@ -4,6 +4,15 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.22  송년사 영상은 소리 켠 채 자동 재생이 기본 (고지 지시 12/10 · 이전: 무음 자동 재생 + 소리 버튼). 배경음악 쪽은 assets/bgm.js v3.1
+     · <video> 의 autoplay · muted 속성 삭제 — 재생 시작과 소리는 스크립트(playIntro) 한 곳에서 정함
+     · 입장 화면이 떠 있으면(window.cnrEntryOpen) 영상을 틀지 않고, 입장 클릭 신호(cnr:entered) 안에서 소리 켠 채 처음부터 틂 → 모든 브라우저에서 소리가 남
+       입장 화면 없이 열린 경우(다른 메뉴에서 넘어옴)는 바로 소리 켠 채 틂
+     · 브라우저가 소리 자동재생을 막으면(사파리 · 아이폰에서 입장 화면 없이 넘어온 경우) 무음으로 틀고, 화면을 처음 누르는 순간 소리를 켬
+       링크(메뉴 이동)와 소리 버튼은 제외 — 링크는 넘어가는 동안 소리가 새지 않게, 소리 버튼은 버튼 동작에 맡김
+     · 직원이 소리 버튼으로 끄면 이 탭에서는 송년사를 다시 열어도 무음. 입장(처음 · 로고로 다시)하면 기록을 지우고 소리 켬
+     · "송년사 다시 보기" 도 소리 켠 채 처음부터 (이 탭에서 직접 끈 적이 있으면 무음)
+     · 소리 버튼 모양(v2.18)은 그대로 — 처음 보이는 상태가 켜짐(흰 바탕 · 소리 나는 스피커)으로 바뀜
  - 2026-12-10  v2.21  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v2.20  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 송년사 소리를 켜면 배경음악은 잠시 멈췄다가 소리를 끄거나 영상이 끝나면 이어 틂(bgm.js 가 판단). 화면·동작 코드는 그대로
  - 2026-12-09  v2.19  소리 버튼을 자막 가운데에 맞춤 (고지 지시 12/09). 버튼 모양·동작은 그대로
@@ -380,7 +389,7 @@
     <div class="player" id="player">
       <!-- ← [v1.9] 위에서부터 재생 가능한 첫 번째 파일을 씀: webm(투명 배경) → 안 되면 mp4(빨강 배경 합성본).
            사파리·아이폰은 아래 스크립트가 webm 을 빼고 mp4 만 쓰게 함 -->
-      <video id="video" autoplay muted playsinline preload="auto">
+      <video id="video" playsinline preload="auto">   <!-- ← [v2.22] autoplay · muted 삭제 — 시작과 소리는 스크립트(playIntro)가 정함 -->
         <source src="assets/ceo-message.webm" type="video/webm">
         <source src="assets/ceo-message.mp4" type="video/mp4">
       </video>
@@ -393,7 +402,7 @@
   <div class="cap" id="cap" hidden><span class="who" aria-hidden="true">CEO</span><span class="line" id="capLine"></span></div>
   <div class="ctl" id="ctl">
     <!-- ← [v2.18] 아이콘 전용 버튼. i-off = 줄 그어진 스피커(소리 꺼짐), i-on = 소리 나는 스피커(소리 켜짐). 글씨는 삭제하고 aria-label 로 대신함 -->
-    <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="소리 켜기">
+    <button class="sound is-on" id="sound" type="button" aria-pressed="true" aria-label="소리 끄기">   <!-- ← [v2.22] 처음 상태 = 켜짐 (영상이 소리 켠 채 시작) -->
       <svg class="i-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M3 3l18 18"/></svg>
       <svg class="i-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
     </button>
@@ -724,7 +733,7 @@ zoomBack.addEventListener('click', (e) => { if (e.target === zoomBack) closeZoom
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeZoom(); });
 
 /* ------------------------------------------------------------
-   6) 영상 — 무음 자동 재생, "소리 ON", 다시 보기
+   6) 영상 — 소리 켠 자동 재생, 소리 버튼, 다시 보기   (← [v2.22] 이전: 무음 자동 재생)
    ------------------------------------------------------------ */
 const video = document.getElementById('video');
 // ← [v1.9] 사파리 계열(아이폰의 모든 브라우저 포함)은 webm 의 투명 배경을 그리지 못해 인물 뒤가 검게 나옴
@@ -743,10 +752,40 @@ function setSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');   // ← [v2.18] 글씨 대신 화면 낭독기용 이름 (이전: 버튼 글씨 "소리 OFF"/"소리 ON")
 }
+const MUTE_KEY = 'cnr-event:ceo-muted';                     // ← [v2.22] 이 탭에서 직원이 소리 버튼으로 끈 기록 (입장하면 지움)
+function userMuted() { try { return sessionStorage.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } }   // ← [v2.22]
 soundBtn.addEventListener('click', () => {
-  setSound(video.muted);
+  const on = video.muted;
+  setSound(on);
+  try { if (on) sessionStorage.removeItem(MUTE_KEY); else sessionStorage.setItem(MUTE_KEY, '1'); } catch (_) {}   // ← [v2.22] 직접 끔 / 켬 기록
   if (video.paused && !video.ended) video.play().catch(() => {});
 });
+// ← [v2.22] 브라우저가 소리 자동재생을 막았을 때: 화면을 처음 누르는 순간 소리를 켬
+//          링크(메뉴 이동 — 넘어가는 동안 소리가 새지 않게)와 소리 버튼(버튼 동작에 맡김)은 제외
+let tapArmed = false;
+function armTapSound() {
+  if (tapArmed) return;
+  tapArmed = true;
+  document.addEventListener('click', function onTap(e) {
+    if (e.target.closest && e.target.closest('a[href], #sound')) return;
+    document.removeEventListener('click', onTap, true);
+    tapArmed = false;
+    if (video.muted && !userMuted() && !video.paused && !video.ended) setSound(true);
+  }, true);
+}
+// ← [v2.22] 처음부터 소리 켠 채 재생 (이 탭에서 직접 끈 적이 있으면 무음) — 자동 시작 · 입장 · 다시 보기가 모두 여기로
+function playIntro() {
+  ctl.classList.remove('ended');
+  setSound(!userMuted());
+  try { video.currentTime = 0; } catch (_) {}
+  const p = video.play();
+  if (p && p.catch) p.catch((err) => {
+    if (!err || err.name !== 'NotAllowedError' || video.muted) return;   // 영상 파일 문제 등은 그대로 둠 ("불러오지 못했습니다" 처리)
+    setSound(false);                                                    // 소리 자동재생이 막힘 → 무음으로 틀고 첫 누름에 소리
+    video.play().catch(() => {});
+    armTapSound();
+  });
+}
 // ← [v1.5] <source> 를 쓰면 실패 신호가 마지막 source 에서 나므로 거기에 연결
 const lastSource = video.querySelector('source:last-of-type');
 lastSource.addEventListener('error', () => player.classList.add('no-video'));
@@ -812,15 +851,17 @@ video.addEventListener('ended', () => {
   ctl.classList.add('ended');                               // ← [v0.5] 버튼 상자 기준으로 변경
   try { localStorage.setItem('cnr-event:intro-seen', '1'); } catch (_) {}  // 재방문 판단용
 });
-document.getElementById('replay').addEventListener('click', () => {
-  ctl.classList.remove('ended');
-  video.currentTime = 0;
-  video.play().catch(() => {});
-});
+document.getElementById('replay').addEventListener('click', playIntro);   // ← [v2.22] 소리 켠 채 처음부터 (이전: 무음 · 켜짐 상태 그대로)
 // ← [v2.0] 재방문(끝까지 본 적 있음)이면 자동 재생하지 않고 "다시 보기" 버튼부터
 let introSeen = false; try { introSeen = localStorage.getItem('cnr-event:intro-seen') === '1'; } catch (_) {}
-if (introSeen) { video.removeAttribute('autoplay'); video.pause(); ctl.classList.add('ended'); }
-else video.play().catch(() => {});                          // 일부 브라우저는 자동 재생을 늦게 허용하므로 한 번 더 시도
+if (introSeen) ctl.classList.add('ended');                  // ← [v2.22] autoplay 속성이 없어져 멈춤 처리는 필요 없음
+else if (!(window.cnrEntryOpen && window.cnrEntryOpen())) playIntro();   // ← [v2.22] 입장 화면이 떠 있으면 입장 클릭(cnr:entered)에서 시작 (이전: 무음으로 바로 시작)
+// ← [v2.22] 입장(처음 · 로고로 다시) = 새로 시작: 직접 끈 기록을 지우고, 끝까지 본 상태("다시 보기")가 아니면 소리 켠 채 처음부터
+//          입장 클릭 안에서 불리므로 사파리 · 아이폰에서도 소리가 남
+addEventListener('cnr:entered', () => {
+  try { sessionStorage.removeItem(MUTE_KEY); } catch (_) {}
+  if (!ctl.classList.contains('ended')) playIntro();
+});
 </script>
 <script>
 /* ← [v2.3] 반짝이 배경 — WebGL 로 그림: 별의 위치·크기·박자를 그래픽카드에 한 번 올려 두고, 매 장마다 "지금 시간" 값 하나만 넘김.

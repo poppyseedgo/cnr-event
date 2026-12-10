@@ -3,6 +3,16 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v3.1  송년사는 소리 켜고 · 배경음악은 송년사 동안 멈춤 → 다른 메뉴에서 저절로 시작해 끊기지 않게 (고지 지시 12/10)
+     · 원인 1: 입장 클릭 때 틀이 송년사 영상을 무음 그대로 다시 틀었음(영상 소리는 페이지가 정하는데, 페이지에 입장을 알릴 길이 없었음)
+       → 입장 클릭 안에서 안쪽 페이지에 "입장함"(cnr:entered)을 먼저 보냄. 송년사가 같은 클릭 안에서 소리 켠 영상을 틀어 모든 브라우저에서 소리가 남
+       → 페이지가 입장 화면이 떠 있는지 물을 수 있게 window.cnrEntryOpen() 을 둠 (떠 있으면 영상을 틀지 않고 입장 클릭을 기다림)
+     · 원인 2: 송년사 소리 때문에 입장 때 음악을 아예 틀지 않으면, 사파리 · 휴대폰은 나중에 메뉴를 옮겨도 음악을 스스로 틀 허락이 없음(허락은 누른 순간에만 받음)
+       → 입장 클릭 안에서 음원을 소리 0 으로 한 번 재생 시도(unlock)해 허락을 받아 둠. 송년사 소리가 나면 곧바로 멈추고, 다른 메뉴로 옮기면 저절로 시작
+     · 원인 3: 멈췄던 음악을 다시 틀 때 소리 크기를 직전 값(1)에서 시작해, 로고로 다시 입장할 때 음악이 0.25초쯤 새어 나왔음
+       → 멈춰 있던 음악은 늘 소리 0 에서 키움(hush). 이미 0 이면 멈출 때도 기다리지 않고 바로 멈춤
+     · 소리 겹침 규칙(송년사 · 영상 창 소리가 나는 동안 음악 멈춤, 끝나거나 끄면 이어 틂)은 그대로
+     · 함께 고침: 안쪽 창이 페이지를 바꾸는 찰나(새 문서에 아직 <html> 이 없음)에 플레이어 위치 계산이 돌면 "null 의 style" 오류가 났음 → 빈 문서는 건너뜀
  - 2026-12-10  v3.0  메뉴를 옮겨도 음악이 끊기지 않게 — 바깥 틀(app.html) 구조 (고지 승인 12/10 · 동료 문의 "페이지 이동하면 노래가 멈춤")
      · 원인: 메뉴마다 별도 페이지라 이동할 때 페이지가 통째로 새로 열리며 음악도 사라짐. 새 페이지에서 다시 틀려면 브라우저 허락이 필요한데
        크롬·엣지는 앞 페이지 클릭을 이어받아 허락(짧게 끊김), 사파리·휴대폰은 페이지마다 클릭을 다시 요구 → 멈춤
@@ -86,11 +96,15 @@
   var PAGES = /^(index|fortune|wall|photos|saju)?(\.html)?$/;                                                  // ← [v3.0] 바깥 틀 안에서 여는 페이지 (주소 마지막 조각)
   var needEntry = (MODE === 'shell' || MODE === 'standalone') && (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만
   if (needEntry) document.documentElement.classList.add('ev-entry-on');   // ← [v2.0] bgm.css 가 뒤 페이지를 감춤
+  var pendingEntry = needEntry;                                           // ← [v3.1] 입장 화면이 곧 뜨거나 떠 있음 (mount 전에도 true — 단독 페이지는 페이지 스크립트가 mount 보다 먼저 돎)
+  window.cnrEntryOpen = MODE === 'redirect' ? function () { return true; }                                   // ← [v3.1] 곧 틀로 옮겨 가는 페이지: 영상을 틀지 않음
+    : MODE === 'frame' ? function () { try { return typeof SHELL_API.entryOpen === 'function' && !!SHELL_API.entryOpen(); } catch (_) { return false; } }   // ← [v3.1] 틀에 물어봄 (예전 틀이면 false)
+    : function () { return pendingEntry || !!entry; };                                                       // ← [v3.1] 틀 · 단독 페이지: 지금 이 문서의 입장 화면
   if (MODE === 'redirect') { redirectToShell(); return; }                 // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로
   if (MODE === 'frame') { setupFrame(); return; }                         // ← [v3.0] 틀 안쪽 페이지 → 플레이어 없이 연결만
   var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지
   if (MODE === 'shell') {
-    window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl };   // ← [v3.0] 안쪽 페이지가 부르는 창구
+    window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl, entryOpen: window.cnrEntryOpen };   // ← [v3.0] 안쪽 페이지가 부르는 창구   ← [v3.1] entryOpen: 입장 화면이 떠 있는지
     try { history.replaceState(null, '', shellTo); } catch (_) {}         // ← [v3.0] 주소창을 처음부터 안쪽 페이지 주소로 (app?to=… 가 남지 않게)
   }
 
@@ -170,6 +184,11 @@
     node.gain.setValueAtTime(node.gain.value, t);
     node.gain.linearRampToValueAtTime(to, t + sec);
   }
+  function hush() {                                                       // ← [v3.1] 멈춤용 페이드를 즉시 0 으로 (다음 재생이 늘 0 에서 키워지게)
+    var t = ctx.currentTime;
+    fadeG.gain.cancelScheduledValues(t);
+    fadeG.gain.setValueAtTime(0, t);
+  }
 
   /* ------------------------------------------------------------
      5) 재생 상태 맞추기 — 실제로 소리를 낼지는 여기 한 곳에서 정함 (want && !ducked)
@@ -177,6 +196,15 @@
   var job = 0, gestureArmed = false, gestureGo = null;   // ← [v3.0] gestureGo: 안쪽 페이지가 바뀌면 새 문서에도 같은 듣기를 붙임
   var GESTURES = ['click', 'keydown', 'touchend'];   // ← [v1.1] 브라우저가 "사용자가 손댔다"로 인정하는 동작 (이전: pointerdown — 누르는 순간 틀면 같은 클릭의 송년사 소리 켜기보다 먼저 소리가 새어 나옴)
   function shouldSound() { return want && !ducked && !document.prerendering && !entry; }   // ← [v2.1] 입장 화면이 떠 있는 동안은 소리 없음
+  var playP = null;                                                       // ← [v3.1] 마지막으로 건 au.play() 의 결과
+  function unlock() {                                                     // ← [v3.1] 입장 클릭 안에서만 부름: 지금 틀지 않더라도(송년사 소리) 음원을 소리 0 으로 한 번 재생 시도
+    var web = ensureCtx();                                                //   사파리 · 휴대폰은 누른 순간 재생을 건 음원만 나중에 스스로 틀 수 있음 → 다른 메뉴로 옮기면 저절로 시작
+    if (web) { hush(); if (ctx.state !== 'running') ctx.resume().catch(function () {}); }
+    else au.volume = 0;                                                   // Web Audio 가 없는 브라우저: 소리 0 (틀 때 start 가 볼륨을 되돌림)
+    if (!au.paused) return;
+    playP = au.play();
+    if (playP && playP.catch) playP.catch(function () {});               // 바로 멈추면(송년사 소리) "중단됨"으로 끝남 — 허락은 이미 받음
+  }
 
   function sync() {
     var my = ++job;
@@ -185,8 +213,9 @@
 
   function start(my) {
     var web = ensureCtx();
+    if (web && au.paused) hush();                                         // ← [v3.1] 멈춰 있던 음악은 소리 0 에서 시작 (이전: 직전 크기 1 그대로 시작해 로고로 다시 입장할 때 0.25초쯤 새어 나옴)
     var resumed = web && ctx.state !== 'running' ? ctx.resume().catch(function () {}) : Promise.resolve();
-    var played = au.paused ? au.play() : Promise.resolve();
+    var played = au.paused ? (playP = au.play()) : (playP || Promise.resolve());   // ← [v3.1] 입장 클릭에서 이미 재생을 건 경우(unlock) 그 결과를 기다림 (이전: 바로 성공으로 봄)
     Promise.all([resumed, played]).then(function () {
       if (my !== job) return;
       if (web && ctx.state !== 'running') throw new Error('suspended');   // 소리 길이 막혀 있으면 재생해도 무음 → 막힌 것으로 처리
@@ -203,7 +232,7 @@
 
   function stop(my) {
     if (au.paused) { paintPlay(); return; }
-    if (ctx && ctx.state === 'running') {
+    if (ctx && ctx.state === 'running' && fadeG.gain.value > 0.001) {    // ← [v3.1] 이미 소리 0 이면(unlock 직후) 줄일 것 없이 바로 멈춤
       ramp(fadeG, 0, FADE);
       setTimeout(function () { if (my === job) { au.pause(); paintPlay(); saveState(); } }, FADE * 1000 + 20);
     } else { au.pause(); paintPlay(); saveState(); }
@@ -361,7 +390,7 @@
       bottom = Math.max(bottom, vh - r.top + GAP);
     }
     el.style.setProperty('--bgm-bottom', Math.round(bottom) + 'px');
-    docs().forEach(function (d) { d.documentElement.style.setProperty('--ev-bgm-top', Math.round(bottom + el.offsetHeight) + 'px'); });   // ← [v3.0] 안쪽 페이지의 토스트 · 사주 여백도 따라가게
+    docs().forEach(function (d) { if (d.documentElement) d.documentElement.style.setProperty('--ev-bgm-top', Math.round(bottom + el.offsetHeight) + 'px'); });   // ← [v3.0] 안쪽 페이지의 토스트 · 사주 여백도 따라가게   ← [v3.1] 안쪽 창이 페이지를 바꾸는 찰나의 빈 문서는 건너뜀 (그 페이지가 열리면 attachFrame 이 다시 맞춤 — 시험 중 "null 의 style" 오류 2회 확인)
   }
   function watchAvoid() {
     avoidRO.disconnect();
@@ -480,10 +509,14 @@
     docs().forEach(function (d) { d.removeEventListener('play', holdVideo, true); });   // ← [v3.0] 틀 + 안쪽 페이지
     var box = entry;                                                     // ← [v2.1] 입장 화면을 먼저 내림 표시 — shouldSound 가 entry 를 보므로 재생보다 앞에 둠
     entry = null;                                                        // ← [v2.1] (이전: 재생 뒤에 내림)
-    want = true;                                                         // 입장 클릭 = 사용자 동작 → 이 순간 재생 (모든 브라우저)
-    saveState(); checkDuck(); sync();
-    heldVideos.forEach(function (v) { try { v.currentTime = 0; } catch (_) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    pendingEntry = false;                                                // ← [v3.1]
+    var pw = (MODE === 'shell' && frameWin) ? frameWin : window;         // ← [v3.1] ① 페이지에 "입장함"을 먼저 — 송년사가 이 클릭 안에서 소리 켠 영상을 처음부터 틂
+    try { pw.dispatchEvent(new pw.Event('cnr:entered')); } catch (_) {}  //            (이전: 아래 ③ 에서 틀이 무음 그대로 다시 틂)
+    heldVideos.forEach(function (v) { try { v.currentTime = 0; } catch (_) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); });   // ② 멈춰 둔 다른 영상 (송년사는 ① 에서 이미 틂 — 겹쳐 불러도 같은 결과)
     heldVideos = [];
+    want = true;                                                         // ③ 입장 클릭 = 사용자 동작 → 배경음악
+    unlock();                                                            // ← [v3.1] 지금 틀지 않더라도(송년사 소리) 허락을 받아 둠 → 다른 메뉴에서 저절로 시작
+    saveState(); checkDuck(); sync();                                    // ← [v3.1] 영상보다 뒤에 판단 — 송년사 소리가 나면 음악은 소리 0 인 채로 바로 멈춤 (이전: 영상보다 먼저 판단)
     document.documentElement.classList.remove('ev-entry-on');            // 뒤 페이지가 비치며 겹쳐 사라짐
     box.classList.add('out');
     setTimeout(function () {
