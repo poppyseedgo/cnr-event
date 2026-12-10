@@ -8,6 +8,7 @@
      · 제목 "Fortune Cookie": Petit Formal Script → Instrument Serif (화면 제목과 같은 글꼴 — Petit Formal Script 는 사이트 전체에서 Instrument Serif 로 교체됨)
      · 쪽지 아래 이름표: "C & R   E V E N T   ·   2 0 2 6"(Pretendard) → "2026 C&R Year-End Celebration"(Instrument Serif — 12/08 사이트 이름 · 글꼴)
      · 글꼴 묶음 주소에서 Petit Formal Script 를 뺌 (전 페이지 같은 주소)
+     · 쪽지 아래 버튼 줄(.acts)에 data-bgm-avoid — 휴대폰에서 원형 플레이어가 '지우기' · '한 번 더 뽑기' 를 가리던 것(실측 31% · 13%) → 버튼이 보일 때 플레이어가 그 위로 비켜 감 (검토 버그 1 후속)
  - 2026-12-10  v1.12  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v1.11  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 문구 상자 버튼(.jar)에 data-bgm-avoid — 휴대폰처럼 가로로 겹치면 플레이어가 그 위로 비켜 감. 화면·동작 코드는 그대로
  - 2026-12-09  v1.10  휴대폰에서 접시와 포춘 쿠키를 크게 (고지 지시 12/09 — 보낸 휴대폰 화면 크기 기준)
@@ -307,7 +308,7 @@
     <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
     <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
   </div>
-  <div class="acts" id="acts">   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->
+  <div class="acts" id="acts" data-bgm-avoid>   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->   <!-- ← [v1.13] 배경음악 플레이어가 겹치면 이 위로 비켜 감 — 쪽지가 떠서 버튼이 보일 때만 (bgm.js v3.2: 투명할 때는 비켜 가지 않음) -->
     <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
     <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
     <button class="btn" id="againBtn" type="button"></button>

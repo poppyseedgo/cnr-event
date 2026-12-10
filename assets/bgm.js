@@ -11,6 +11,8 @@
      · 감추는 동안에는 빛·타임라인 그리기도 쉼 (보이지 않으므로)
      · 입장 클릭이 안쪽 페이지가 다 열리기 전이면 "입장함" 신호를 그 페이지가 열린 뒤에 전달 (검토 사소한 것 — 이전: 신호가 사라져 직접 끈 소리 기록이 지워지지 않음)
      · 별 그리는 파일 주소에 판 번호를 붙임(사주 · 로그인과 같은 주소 → 한 번만 받음)
+     · 비켜 가기: 투명하거나(opacity 0) 감춰진(visibility hidden) 요소는 비켜 가지 않음 + 그 요소의 표시가 바뀌면(class · style · hidden · 전환 끝) 다시 계산
+       → 평소에는 투명하게 깔려 있다가 쪽지가 뜨면 나타나는 포춘 쿠키 버튼 줄(.acts)에도 data-bgm-avoid 를 붙일 수 있게 됨 (휴대폰에서 '지우기' 31% 가려짐 — 실측)
  - 2026-12-10  v3.1  송년사는 소리 켜고 · 배경음악은 송년사 동안 멈춤 → 다른 메뉴에서 저절로 시작해 끊기지 않게 (고지 지시 12/10)
      · 원인 1: 입장 클릭 때 틀이 송년사 영상을 무음 그대로 다시 틀었음(영상 소리는 페이지가 정하는데, 페이지에 입장을 알릴 길이 없었음)
        → 입장 클릭 안에서 안쪽 페이지에 "입장함"(cnr:entered)을 먼저 보냄. 송년사가 같은 클릭 안에서 소리 켠 영상을 틀어 모든 브라우저에서 소리가 남
@@ -404,16 +406,28 @@
     for (var i = 0; i < list.length; i++) {
       var r = list[i].getBoundingClientRect();
       if (!r.width || !r.height) continue;                         // 숨겨진 요소
+      var cs = list[i].ownerDocument.defaultView.getComputedStyle(list[i]);   // ← [v3.2] 그 요소가 속한 문서(틀 또는 안쪽 페이지) 기준
+      if (+cs.opacity === 0 || cs.visibility === 'hidden') continue;   // ← [v3.2] 투명하게 깔려 있거나 감춰진 요소 (예: 쪽지가 뜨기 전 포춘 쿠키 버튼 줄)
       if (r.right <= left || r.left >= right) continue;            // 가로로 안 겹침
       bottom = Math.max(bottom, vh - r.top + GAP);
     }
     el.style.setProperty('--bgm-bottom', Math.round(bottom) + 'px');
     docs().forEach(function (d) { if (d.documentElement) d.documentElement.style.setProperty('--ev-bgm-top', Math.round(bottom + el.offsetHeight) + 'px'); });   // ← [v3.0] 안쪽 페이지의 토스트 · 사주 여백도 따라가게   ← [v3.1] 안쪽 창이 페이지를 바꾸는 찰나의 빈 문서는 건너뜀 (그 페이지가 열리면 attachFrame 이 다시 맞춤 — 시험 중 "null 의 style" 오류 2회 확인)
   }
+  // ← [v3.2] 비켜 갈 요소의 표시가 바뀌면(나타남 · 사라짐) 다시 계산 — 크기 감시(ResizeObserver)는 투명도 변화를 알려 주지 않음
+  //   class · style · hidden 이 바뀐 순간과 전환(transition)이 끝난 순간에 계산 (전환 중간 값이 아니라 끝난 모습 기준)
+  function watchShown(d, cb) {
+    var mo = new MutationObserver(cb);
+    d.querySelectorAll('[data-bgm-avoid]').forEach(function (n) { mo.observe(n, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); });
+    d.addEventListener('transitionend', function (e) { if (e.target && e.target.matches && e.target.matches('[data-bgm-avoid]')) cb(); }, true);
+    return mo;
+  }
+  var shownMO = null;
   function watchAvoid() {
     avoidRO.disconnect();
     avoidRO.observe(el);
     document.querySelectorAll('[data-bgm-avoid]').forEach(function (n) { avoidRO.observe(n); });
+    if (!shownMO) shownMO = watchShown(document, place);               // ← [v3.2] 틀 · 단독 페이지 자기 문서
     place();
   }
 
@@ -654,6 +668,7 @@
     var modalSoon = function () { if (!modalRaf) modalRaf = requestAnimationFrame(modalCheck); };
     var ready = function () {
       document.querySelectorAll('[data-bgm-avoid]').forEach(function (n) { ro.observe(n); });
+      watchShown(document, report);                                       // ← [v3.2] 나타나고 사라질 때도 틀에 알림
       report();
       bindLogo(function () { try { SHELL_API.backToEntry(); } catch (_) {} });
       try { SHELL_API.syncUrl(); } catch (_) {}
