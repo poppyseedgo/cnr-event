@@ -3,6 +3,8 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.21  띠 배너 글자 크기 — Figma 'C&R Event · 메뉴별 화면 디자인' 121:653(GIFT BANNER - 1) 기준 (고지 지시 12/11)
+     · 한글 Pretendard 13.6 → 14px · 영문 Instrument Serif 24 → 27px, 자간 1%. 띠 높이(--gift-h 39)·간격·흐름 속도는 그대로
  - 2026-12-11  v1.20  헤더 아래 선(data-line) 0.5 → 0.75px, 불투명도 70 → 37% (고지 지시 12/11)
  - 2026-12-11  v1.19  헤더 아래 선(data-line) 1px → 0.5px, 흰색 불투명도 70% (고지 지시 12/11)
  - 2026-12-11  v1.18  헤더 data-line 표시 추가 — 아래 흰 선 1px (고지 지시 12/11, 포춘 쿠키 페이지)
@@ -80,8 +82,8 @@
 .ev-gift:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }   /* ← [v1.11] 키보드로 왔을 때만 테두리 */
 .ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; }   /* ← [v1.11] 흐름은 event-core.js v1.8 이 직접 돌림 (이전: CSS 변수 3개로 돌리던 animation — 다시 잴 때 튀던 원인) */
 .ev-gift-track span { flex: none; padding-right: 32px; font-weight: 400; }   /* ← [v1.9] 문구 사이 40 → 32 */
-.ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 13.6px; }   /* ← [v1.9] 17 → 13.6 */
-.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 24px; }   /* ← [v1.9] 30 → 24 */
+.ev-gift-track .ko { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 14px; }   /* ← [v1.9] 17 → 13.6   ← [v1.21] 13.6 → 14 (Figma 121:653) */
+.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 27px; letter-spacing: 0.01em; }   /* ← [v1.9] 30 → 24   ← [v1.21] 24 → 27 · 자간 1% (Figma 121:653) */
 html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 때 띠는 화면과 따로 찍어 제자리에 둠 (헤더와 같은 방식) */
 
 /* ← [v1.11] 띠 배너를 누르면 뜨는 영상 창 — 화면 전체를 덮음 (동작은 event-core.js v1.8) */
