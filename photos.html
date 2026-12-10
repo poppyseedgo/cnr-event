@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v0.24  헤더 리본 내비 걷어냄 → 흰색 헤더 (고지 지시 12/10 · 모양은 assets/event-core.css v1.13) — ribbon-nav.js·css 연결 삭제, 위쪽 여백의 --ev-ribbon-push 되돌림. 헤더 바탕은 검은(data-tone="dark"). 화면·동작 코드는 그대로
  - 2026-12-10  v0.23  헤더 리본 내비 연결 (고지 지시 12/10 · 본체는 assets/ribbon-nav.js·ribbon-nav.css v1.0) — 넓은 화면에서 헤더가 흰 리본 한 줄로 바뀜. 헤더 마크업·동작 코드는 그대로. 위쪽 여백 한 줄에 --ev-ribbon-push 를 더함(리본에 가리지 않게)
  - 2026-12-10  v0.22  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v0.21  휴대폰은 보기 고르기 없이 타일 하나로 (고지 지시 12/10)
@@ -113,8 +114,6 @@
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.6] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.6] 로그인 상태·서버 함수 호출 -->
-<link rel="stylesheet" href="assets/ribbon-nav.css">   <!-- ← [v0.23] 헤더 리본 내비 모양 -->
-<script src="assets/ribbon-nav.js" defer></script>   <!-- ← [v0.23] 헤더 리본 내비 동작 -->
 <link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v0.18] 하단 플로팅 배경음악 플레이어 모양 -->
 <script src="assets/bgm.js"></script>   <!-- ← [v0.18] 배경음악 플레이어 동작   ← [v0.20] defer 제거 — 입장 화면이 뒤 페이지를 그리기 전에 감춤 -->
 <style>
@@ -132,7 +131,7 @@
   :focus-visible { outline: 3px solid #1c1c1a; outline-offset: 3px; }   /* ← [v0.8] 흰 배경에서 보이게 */
 
 
-  .wrap { padding: calc(96px + var(--gift-h) + var(--ev-ribbon-push, 0px)) 28px 80px; max-width: 1360px; margin: 0 auto; }   /* ← [띠 배너] 띠 높이만큼 아래로 */   /* ← [v0.23] 리본 내비가 헤더보다 내려온 만큼(--ev-ribbon-push) 함께 내림 */
+  .wrap { padding: calc(96px + var(--gift-h)) 28px 80px; max-width: 1360px; margin: 0 auto; }   /* ← [띠 배너] 띠 높이만큼 아래로 */
   .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
   h1 { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 34px); line-height: 1.3; }
   .head p { margin: 0; font-size: 15px; color: var(--ink-sub); }
@@ -219,7 +218,7 @@
 </head>
 <body class="tone-light">   <!-- ← [v0.8] 흰 배경용 헤더 (assets/event-core.css v1.6) -->
 
-<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+<header class="top" data-tone="dark">   <!-- ← [v1.13 헤더] 헤더 바탕 검은 (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v0.11] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
