@@ -4,7 +4,8 @@
  cnr-event / saju.html — 2027 정미년 사주운세
 ------------------------------------------------------------
  변경 이력
- - 2026-12-10  v1.11  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
+ - 2026-12-10  v1.12  결과 종이(.paper) 가운데 정렬 고정 (고지 지시 12/10) — 결과 상자(#result) 폭이 제목 "○○○ 님의 2027년" 폭에 맞춰 520 보다 넓어지면 종이가 왼쪽에 붙던 문제. margin-inline:auto 추가, 그 밖의 화면·동작은 그대로
+- 2026-12-10  v1.11  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v1.10  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v1.9  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 본문 아래 여백을 플레이어 높이(--ev-bgm-top)만큼 확보해 마지막 버튼이 가려지지 않게. 동작 코드는 그대로
  - 2026-12-08  v1.8  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 헤더 왼쪽 이름 · 브라우저 탭 제목(title). 화면·동작 코드는 그대로
@@ -108,7 +109,7 @@
   .err { margin: 8px 2px 0; font-size: 13px; color: #ffd9a8; }
 
   /* 결과 — 포춘 쿠키 쪽지와 같은 종이 */
-  .paper { position: relative; width: min(520px, 100%); padding: 38px 34px 30px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); text-align: left; box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.5) inset; }
+  .paper { position: relative; width: min(520px, 100%); margin-inline: auto; padding: 38px 34px 30px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); text-align: left; box-shadow: 0 30px 60px -20px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.5) inset; }   /* ← [v1.12] margin-inline:auto — 결과 상자 폭은 제목(이름 길이·화면 폭)에 따라 520 보다 넓어지므로 종이를 상자 가운데에 고정 */
   .paper::before { content: ""; position: absolute; inset: 9px; border: 1px solid var(--line); pointer-events: none; }
   .pillar { text-align: center; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
   .pillar .cap { margin: 0 0 12px; font-size: 12px; letter-spacing: .2em; color: var(--paper-sub); }
