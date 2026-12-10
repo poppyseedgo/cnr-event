@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v0.18  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 화면·동작 코드는 그대로
  - 2026-12-09  v0.17  행사 묶음 순서 변경 (고지 지시 12/09) — 사진 목록(GROUPS)의 행사 줄 순서만 변경, 이름·사진·화면·동작 코드는 그대로
      · 시무식 → 리더스워크샵 → 임원워크샵 → 원팀챌린지 → 창립기념일 → 공채34기 산행 → 탕탕데이 (이전: 공채34기 산행 · 탕탕데이 · 시무식 · 창립기념일 · 임원워크샵 · 리더스워크샵 · 원팀챌린지)
      · 묶음 버튼 줄과 "전체"·"행사 전체" 보기의 사진 차례가 이 순서를 따름 (버튼은 GROUPS 에서 자동 생성)
@@ -91,6 +92,8 @@
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.6] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.6] 로그인 상태·서버 함수 호출 -->
+<link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v0.18] 하단 플로팅 배경음악 플레이어 모양 -->
+<script src="assets/bgm.js" defer></script>   <!-- ← [v0.18] 하단 플로팅 배경음악 플레이어 동작 (A안) -->
 <style>
   /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root {

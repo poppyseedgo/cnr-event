@@ -1,3 +1,6 @@
 # 팀·동호회 사진: 한 번 받은 사진은 일주일 동안 다시 받지 않음 (파일을 같은 이름으로 바꾸면 최대 일주일 뒤 반영 — 급하면 파일 이름을 바꿀 것)
 /assets/photos/*
   Cache-Control: public, max-age=604800
+# 배경음악: 한 번 받은 음원은 일주일 동안 다시 받지 않음 (같은 이름으로 바꾸면 최대 일주일 뒤 반영 — 급하면 파일 이름을 바꾸고 assets/bgm.js 의 TRACK.src 도 함께)
+/assets/bgm/*
+  Cache-Control: public, max-age=604800

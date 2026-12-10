@@ -4,6 +4,7 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v0.33  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 아래 버튼줄(.dock)에 data-bgm-avoid — 플레이어가 '격려 한마디 남기기' 줄 위로 비켜 감. 화면·동작 코드는 그대로
  - 2026-12-09  v0.32  휴대폰에서 모양을 바꿀 때 화면이 뒤로 빠졌다 다시 다가오며 출렁이던 것 수정 (고지 보고 12/09 — "하트 트랜지션이 이상함")
      · 원인: v0.31 에서 휴대폰의 멈추는 배율을 0.70 → 0.15(트리) · 0.115(하트)로 낮췄는데, 모양 바꾸기는 여전히 "전체 보기(0.066)로 물러남 → 1.15초 뒤 다시 확대" 두 단계
              멈추는 배율과 전체 보기의 차이가 작아져, 두 단계가 연출이 아니라 짧게 뒤로 갔다 앞으로 오는 출렁임(위치도 위아래로 50px 왕복)으로 보임
@@ -236,6 +237,8 @@
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.15] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.15] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.15] 로그인 상태·서버 함수 호출 -->
+<link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v0.33] 하단 플로팅 배경음악 플레이어 모양 -->
+<script src="assets/bgm.js" defer></script>   <!-- ← [v0.33] 하단 플로팅 배경음악 플레이어 동작 (A안) -->
 <style>
   /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   .top::before { display: none; }   /* ← [v0.30] Wall 에서만 헤더 뒤 전체 흐림을 끔 (고지 지시 12/09) — 헤더 뒤로 메모가 계속 움직여 흐림을 매 프레임 다시 계산하게 됨. 흐림 본체는 assets/event-core.css v1.5 (다른 페이지는 그대로) */
@@ -481,7 +484,7 @@
   <div class="cmp" role="group" aria-label="모양 바꾸기"><span>모양</span><button type="button" id="shapeTree">A 트리</button><button type="button" id="shapeHeart">B 하트</button></div>
 </div>
 
-<div class="dock">
+<div class="dock" data-bgm-avoid>   <!-- ← [v0.33] 배경음악 플레이어가 이 줄 위로 비켜 감 -->
   <div class="chips">
     <button class="chip" id="toMeBtn" type="button" hidden></button>   <!-- ← [v0.15] 글을 받기 전에는 숨김 -->
     <button class="chip" id="mineBtn" type="button" hidden>내가 쓴 글 보기</button>
