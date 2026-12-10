@@ -1,59 +1,104 @@
 /*
 ============================================================
- cnr-event / assets/bgm.css — 하단 플로팅 배경음악 플레이어 (A안 · 알약) 모양
+ cnr-event / assets/bgm.css — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 모양
 ------------------------------------------------------------
  변경 이력
- - 2026-12-10  v1.0  최초 작성 (고지 지시 12/10 — 채팅 프로토타입 A/B/C 중 A안 확정)
-     · 하단 가운데 검은 알약: 재생 버튼 · 곡명 · 시간 · 볼륨 버튼
-     · 바닥의 색 블러 4개가 소리의 저음·중음·고음(--bgm-lo/mid/hi, 0~1 — bgm.js 가 매 장 넣음)에 맞춰 커지고 진해짐
-     · 테두리 전체가 타임라인 — 둘레를 100 으로 잡고 재생률(%)만큼 그라데이션 선이 차오름 (선은 bgm.js 가 SVG 로 그림)
-     · 층: 페이지 화면·Wall 아래 버튼줄(10)·포춘 쿠키 문구 상자 버튼(30) 위, 문구 상자(35)·확대 카드·사진 크게 보기(40)·안내 창(45~)·영상 창(100) 아래
+ - 2026-12-10  v2.0  입장 화면 + 원형 플레이어 (고지 지시 12/10 — 채팅 미리보기 확정 · bgm.js v2.0 과 한 쌍)
+     · 플레이어: 하단 가운데 알약(340×72) → 오른쪽 아래 원형 72px (고지 선택). 바탕은 반투명 유리 — 바탕 60% · 뒤 블러 16px
+       색은 미리보기 기본(A안): 바탕 #0A0A0B · 블러 #5B63FF(저음) · #FF5A4D(중음) · #FFC34D(중·고음) · #7FD88A(고음) · 바깥 빛 #FF785A — 바꿀 때는 .ev-bgm 의 변수만
+       가운데 = 재생/일시정지 · 테두리 = 타임라인(12시에서 시계 방향) · 왼쪽 위 작은 스피커 = 곡명 · 시간 · 볼륨 창(플레이어 위로 뜸)
+     · 입장 화면(.ev-entry): Figma 'C&R Event · 메뉴별 화면 디자인' 98:2(데스크톱 1440×900) · 98:216(모바일 390×844) 값 그대로
+       - 제목 Instrument Serif 120px(모바일 60px) · 줄 높이 100% · #FFF6EE — "2026" 과 대문자 "C&R / YEAR-END / CELEBRATION" 두 묶음, 사이 30px(모바일 22px)
+       - 환영 문구 Pretendard 12px · 줄 높이 26.4px · 흰색 / 입장하기 244×52 흰 1px 테두리 · 각진 모서리 · 글자 16px / 묶음 사이 40px
+       - 다른 화면 크기는 프레임 비율(--k)로 키우고 줄임. 위치는 Figma 처럼 가운데보다 15.5px(모바일 11.5px) 위
+       - 배경 #770000 + 별(그리는 코드는 bgm.js · night-sky.js) · 입장하면 0.6초 동안 사라짐
+     · 층: 입장 화면 96 — 띠 배너·헤더(20)·잠금 안내(80)·짧은 안내(90) 위, 영상 창(100) 아래
+ - 2026-12-10  v1.0  최초 작성 (A안 · 알약) — 하단 가운데 검은 알약, 바닥 색 블러 4개, 테두리 타임라인, 볼륨 창
  ------------------------------------------------------------
  짝 파일: assets/bgm.js (동작) — 헤더가 있는 5개 페이지가 같이 불러옴
 ============================================================
 */
+
+/* ── 원형 플레이어 ── */
 .ev-bgm { --bgm-lo: 0; --bgm-mid: 0; --bgm-hi: 0;
-  position: fixed; left: 50%; bottom: var(--bgm-bottom, 20px); z-index: 34;
-  width: min(340px, calc(100vw - 32px)); height: 72px; transform: translateX(-50%);
+  --s: 72px;                                                     /* 지름 */
+  --orb-bg: #0a0a0b; --orb-a: 60%; --orb-blur: 16px;             /* 바탕색 · 바탕 진하기 · 뒤 블러 */
+  --b1: #5b63ff; --b2: #ff5a4d; --b3: #ffc34d; --b4: #7fd88a; --halo: #ff785a;   /* 블러 4개(저음 → 고음) · 바깥 빛 */
+  position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: var(--bgm-bottom, 20px); z-index: 34;
+  width: var(--s); height: var(--s);
   color: #fff; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   view-transition-name: ev-bgm;                                   /* 페이지를 옮기는 화면 전환 중에도 제자리에 그대로 */
   transition: bottom 0.3s cubic-bezier(.2, .8, .2, 1); }
-.ev-bgm[hidden] { display: none; }
 .ev-bgm button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ev-bgm button:focus-visible, .ev-bgm input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
-.ev-bgm-body { position: absolute; inset: 0; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 12px; border-radius: 36px; background: #0a0a0b; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
-.ev-bgm-glow { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.ev-bgm-glow i { position: absolute; border-radius: 50%; filter: blur(22px); will-change: transform, opacity; }
-.ev-bgm-glow i:nth-child(1) { width: 120px; height: 80px; left: -10px;  bottom: -46px; background: #5b63ff; opacity: calc(.35 + var(--bgm-lo) * .65);  transform: scale(calc(.8 + var(--bgm-lo) * .7)); }    /* 저음 — 파랑 */
-.ev-bgm-glow i:nth-child(2) { width: 140px; height: 80px; left: 24%;    bottom: -50px; background: #ff5a4d; opacity: calc(.3 + var(--bgm-mid) * .7);  transform: scale(calc(.8 + var(--bgm-mid) * .7)); }   /* 중음 — 빨강 */
-.ev-bgm-glow i:nth-child(3) { width: 140px; height: 80px; left: 50%;    bottom: -50px; background: #ffc34d; opacity: calc(.25 + var(--bgm-mid) * .6); transform: scale(calc(.8 + var(--bgm-hi) * .8)); }    /* 중·고음 — 노랑 */
-.ev-bgm-glow i:nth-child(4) { width: 110px; height: 70px; right: -20px; bottom: -44px; background: #7fd88a; opacity: calc(.2 + var(--bgm-hi) * .8);  transform: scale(calc(.8 + var(--bgm-hi) * .8)); }    /* 고음 — 초록 */
+.ev-bgm-body { position: absolute; inset: 0; border-radius: 50%;
+  background: color-mix(in srgb, var(--orb-bg) var(--orb-a), transparent);
+  backdrop-filter: blur(var(--orb-blur)); -webkit-backdrop-filter: blur(var(--orb-blur));
+  box-shadow: 0 0 calc(10px + var(--bgm-lo) * 22px) color-mix(in srgb, var(--halo) calc(18% + var(--bgm-lo) * 35%), transparent), 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.08s; }
+.ev-bgm-glow { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; pointer-events: none; }
+.ev-bgm-glow i { position: absolute; border-radius: 50%; filter: blur(calc(var(--s) * 0.2)); will-change: transform, opacity; }
+.ev-bgm-glow i:nth-child(1) { width: 60%; height: 55%; left: -14%; bottom: -24%; background: var(--b1); opacity: calc(.4 + var(--bgm-lo) * .6);   transform: scale(calc(.8 + var(--bgm-lo) * .7)); }
+.ev-bgm-glow i:nth-child(2) { width: 60%; height: 55%; left: 16%;  bottom: -28%; background: var(--b2); opacity: calc(.35 + var(--bgm-mid) * .65); transform: scale(calc(.8 + var(--bgm-mid) * .7)); }
+.ev-bgm-glow i:nth-child(3) { width: 60%; height: 55%; left: 40%;  bottom: -26%; background: var(--b3); opacity: calc(.3 + var(--bgm-mid) * .6);   transform: scale(calc(.8 + var(--bgm-hi) * .8)); }
+.ev-bgm-glow i:nth-child(4) { width: 50%; height: 50%; right: -16%; bottom: -18%; background: var(--b4); opacity: calc(.25 + var(--bgm-hi) * .75); transform: scale(calc(.8 + var(--bgm-hi) * .8)); }
 
 .ev-bgm-ico { display: block; width: 18px; height: 18px; fill: currentColor; }
-.ev-bgm-play { position: relative; z-index: 2; flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.55) !important; display: grid; place-items: center; }
-.ev-bgm-meta { position: relative; flex: 1; min-width: 0; display: grid; gap: 2px; }
-.ev-bgm-ttl { font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev-bgm-tm { font-size: 12px; line-height: 1.3; opacity: 0.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ev-bgm-vbtn { position: relative; z-index: 2; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.ev-bgm-play { position: absolute !important; inset: 16%; z-index: 2; border-radius: 50%; display: grid; place-items: center; }
+.ev-bgm-play .ev-bgm-ico { width: 38%; height: 38%; }
 
 /* 테두리 타임라인 (SVG 는 bgm.js 가 만듦) */
 .ev-bgm-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ev-bgm-ring .trk { stroke: rgba(255, 255, 255, 0.14); }
+.ev-bgm-ring .trk { stroke: rgba(255, 255, 255, 0.16); }
 .ev-bgm-ring .hit { pointer-events: stroke; cursor: pointer; touch-action: none; }
 
-/* 볼륨 창 — 볼륨 버튼을 누르면 알약 위로 뜸 */
-.ev-bgm-pop { position: absolute; right: 0; bottom: 84px; z-index: 2; display: flex; align-items: center; padding: 12px 16px; border-radius: 20px; background: rgba(14, 14, 16, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+/* 왼쪽 위 작은 스피커 → 곡명 · 시간 · 볼륨 창 */
+.ev-bgm-vbtn { position: absolute !important; left: -8px; top: -8px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(14, 14, 16, 0.88) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; }
+.ev-bgm-vbtn::before { content: ""; position: absolute; inset: -9px; }   /* 누르는 영역 44px */
+.ev-bgm-vbtn .ev-bgm-ico { width: 13px; height: 13px; }
+.ev-bgm-pop { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 3; width: 230px; padding: 12px 14px 14px; border-radius: 18px;
+  background: rgba(14, 14, 16, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
 .ev-bgm.vopen .ev-bgm-pop { opacity: 1; transform: none; pointer-events: auto; }
-.ev-bgm-pop input { width: 150px; height: 20px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; touch-action: none; }
+.ev-bgm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.ev-bgm-ttl { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-bgm-tm { font-size: 12px; opacity: 0.75; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ev-bgm-vol { display: flex; align-items: center; gap: 10px; }
+.ev-bgm-vol .ev-bgm-ico { flex: none; width: 15px; height: 15px; opacity: 0.8; }
+.ev-bgm-pop input { flex: 1; width: 100%; height: 20px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; touch-action: none; }
 .ev-bgm-pop input::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff var(--v, 70%), rgba(255, 255, 255, 0.22) 0); }
 .ev-bgm-pop input::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff var(--v, 70%), rgba(255, 255, 255, 0.22) 0); }
 .ev-bgm-pop input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; border: 0; }
 .ev-bgm-pop input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
 
+/* ── 입장 화면 (Figma 98:2 · 98:216) ── */
+html.ev-entry-on, html.ev-entry-on body { background: #770000 !important; overflow: hidden; }   /* 입장 전: 뒤 페이지 바탕도 빨강 (깜빡임 방지) */
+html.ev-entry-on body > :not(.ev-entry) { visibility: hidden !important; }                       /* 입장 전: 뒤 페이지 감춤 (띠 배너 · 헤더 · 플레이어 포함) */
+.ev-entry { --k: min(calc(100vw / 1440px), calc(100vh / 900px)); --lift: -31px;                /* --k: 화면 ÷ Figma 프레임 · --lift: Figma 에서 묶음이 가운데보다 15.5px 위 → 위 여백을 그 두 배만큼 줄임 */
+  position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 24px; overflow: hidden;
+  background: #770000; color: #fff6ee; text-align: center; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+  transition: opacity 0.6s ease, visibility 0.6s; }
+@media (orientation: portrait) { .ev-entry { --k: min(calc(100vw / 390px), calc(100vh / 844px)); --lift: -23px; } }   /* 세로 화면: 모바일 프레임 기준 · 11.5px 위 */
+.ev-entry.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.ev-entry-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ev-entry-sky canvas { position: absolute; left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 32px); }   /* login.html 과 같음 — 십자 별이 가장자리에서 끊기지 않게 */
+.ev-entry-panel { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(40px * var(--k)); margin-top: calc(var(--lift) * var(--k)); transition: transform 0.6s ease; }
+.ev-entry.out .ev-entry-panel { transform: translateY(-12px); }
+.ev-entry h1 { margin: 0; display: flex; flex-direction: column; align-items: center; gap: calc(30px * var(--k));
+  font: 400 calc(120px * var(--k)) / 1 "Instrument Serif", serif; color: #fff6ee; white-space: nowrap; }
+.ev-entry h1 .up { text-transform: uppercase; }
+.ev-entry p { margin: 0; font-size: max(12px, calc(12px * var(--k))); line-height: 2.2; color: #fff; word-break: keep-all; }
+.ev-entry-btn { display: inline-flex; align-items: center; justify-content: center; width: 244px; height: 52px; margin: 0; padding: 0;
+  border: 1px solid #fff; border-radius: 0; background: transparent; color: #fff; font: 400 16px "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;
+  cursor: pointer; transition: background 0.2s; -webkit-tap-highlight-color: transparent; }
+.ev-entry-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.ev-entry-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (orientation: portrait) { .ev-entry h1 { font-size: calc(60px * var(--k)); gap: calc(22px * var(--k)); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .ev-bgm { transition: none; }
+  .ev-bgm, .ev-bgm-pop, .ev-entry, .ev-entry-panel { transition: none; }
   .ev-bgm-glow i { transform: none !important; }
-  .ev-bgm-pop { transition: none; }
 }

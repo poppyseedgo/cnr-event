@@ -1,8 +1,17 @@
 /*
 ============================================================
- cnr-event / assets/bgm.js — 하단 플로팅 배경음악 플레이어 (A안 · 알약) 동작
+ cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.0  입장 화면 + 원형 플레이어 (고지 지시 12/10 — 채팅 미리보기 확정, 입장 화면은 Figma 'C&R Event · 메뉴별 화면 디자인' 98:2 데스크톱 · 98:216 모바일)
+     · 입장 화면: 탭에서 처음 연 페이지에만 뜸(이 탭에 "입장함" 기록). 로그인 화면과 같은 별 배경(assets/night-sky.js, 같은 값) 위에 제목 · 환영 문구 · "입장하기"
+       - "입장하기"를 누르는 클릭이 브라우저가 인정하는 사용자 동작이라, 그 순간 배경음악을 틂 → 첫 화면에서는 모든 브라우저(사파리 · 휴대폰 포함)에서 확실히 재생
+       - 입장 화면이 덮고 있는 동안: 뒤 페이지는 감춤(깜빡임 방지 — 이 파일은 <head> 에서 바로 읽음) · 자동으로 시작하려는 영상(송년사)은 멈춰 두었다가 입장할 때 처음부터 재생
+         · 메뉴 넘기기(page-snap.js)는 aria-modal 창이 떠 있으면 스스로 멈춤 · 입장 뒤 "화면이 다 나타남" 신호(cnr:pageshown)를 다시 보내 Wall 진입 연출이 입장 뒤에 보이게
+       - 크기: Figma 프레임(가로 화면 1440×900 · 세로 화면 390×844) 비율 그대로 키우고 줄임 — 모양은 bgm.css
+     · 플레이어: 알약 → 오른쪽 아래 원형(72px). 가운데 = 재생/일시정지, 테두리 = 타임라인(12시에서 시계 방향), 왼쪽 위 작은 스피커 = 곡명 · 시간 · 볼륨 창
+       - 바탕은 반투명 유리(바탕 60% · 뒤 블러 16px), 색은 미리보기 기본(A안) — 값은 bgm.css 한 곳
+     · 아래 버튼 비켜 가기: 플레이어 실제 위치(오른쪽 끝) 기준으로 겹침 판단 (이전: 가운데 알약 기준 계산)
  - 2026-12-10  v1.2  자동재생이 안 되던 문제 수정 (고지 보고 12/10 — "음악이 자동 재생 안 됨")
      · 원인: v1.0(기본 꺼짐)은 페이지를 떠날 때마다 탭에 want:false 를 적었고, v1.1 은 그 기록을 "직원이 직접 멈춤"으로 읽음
        → v1.0 때 열어 둔 탭은 멈춘 적이 없는데도 자동재생·첫 클릭 재생이 모두 꺼져 있었음
@@ -29,7 +38,7 @@
      · 크롬·엣지가 뒤에서 미리 그려 둔 페이지(page-snap.js)에서는 소리를 내지 않고, 실제로 화면에 나오는 순간 이어 틂
  ------------------------------------------------------------
  짝 파일: assets/bgm.css (모양) · 음원: assets/bgm/christmas-village.mp3 (원본 320kbps 3.6MB → 128kbps 1.4MB 변환)
- 쓰는 법 : 헤더가 있는 페이지 <head> 에 <link rel="stylesheet" href="assets/bgm.css"> + <script src="assets/bgm.js" defer></script>
+ 쓰는 법 : 헤더가 있는 페이지 <head> 에 <link rel="stylesheet" href="assets/bgm.css"> + <script src="assets/bgm.js"></script>  (v2.0: defer 없이 — 입장 화면 전 깜빡임 방지)
            아래쪽에 고정된 버튼 묶음에는 data-bgm-avoid 를 붙이면 플레이어가 그 위로 비켜 감
 ============================================================
 */
@@ -45,10 +54,18 @@
   var STATE_VER = 2;                          // ← [v1.2] 기록 형식 번호 — 이 번호가 없는 기록(v1.0·v1.1)의 "재생 안 함"은 직접 멈춘 것인지 알 수 없어 무시함
   var VOL_KEY = 'cnr-event:bgm-vol';          // 이 기기: 볼륨
   var BASE_BOTTOM = 20, GAP = 12;             // 화면 아래 여백 · 비켜 갈 요소와의 간격 (px)
-  var SW = 3;                                 // 테두리 선 굵기
+  var SW = 2.5;                               // 테두리 선 굵기   // ← [v2.0] 원형 72px 에 맞춰 3 → 2.5
   var FADE = 0.25;                            // 멈춤·이어 틀기 때 소리를 줄이고 키우는 시간 (초)
   var NS = 'http://www.w3.org/2000/svg';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ------------------------------------------------------------
+     1-1) 입장 화면 여부 — <head> 에서 바로 판단해 뒤 페이지를 감춤 (몸통이 그려지기 전)   // ← [v2.0]
+     ------------------------------------------------------------ */
+  var ENTRY_KEY = 'cnr-event:entered';                                   // ← [v2.0] 이 탭에서 입장했는지
+  var ENTRY_SKY = { colors: ['#ffffff', '#ffe8ec', '#ffd6dc', '#ffb3c1', '#ff8fa6'], dir: [0, 1], density: 0.8, speed: 50, twinkle: 3.5, bloom: 0.34 };   // ← [v2.0] login.html 과 같은 별 값
+  var needEntry = (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이
+  if (needEntry) document.documentElement.classList.add('ev-entry-on');   // ← [v2.0] bgm.css 가 뒤 페이지를 감춤
 
   /* ------------------------------------------------------------
      2) 화면 만들기
@@ -64,13 +81,13 @@
       '<symbol id="ev-bgm-i-vol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM15.5 8.2a5 5 0 0 1 0 7.6l-1.1-1.2a3.4 3.4 0 0 0 0-5.2zM17.9 5.6a8.6 8.6 0 0 1 0 12.8l-1.1-1.1a7 7 0 0 0 0-10.6z"/></symbol>' +
       '<symbol id="ev-bgm-i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM15 9.4l1.1-1.1 2.4 2.4 2.4-2.4 1.1 1.1-2.4 2.4 2.4 2.4-1.1 1.1-2.4-2.4-2.4 2.4-1.1-1.1 2.4-2.4z"/></symbol>' +
     '</svg>' +
-    '<div class="ev-bgm-body">' +
-      '<div class="ev-bgm-glow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
-      '<button class="ev-bgm-play" type="button" aria-label="배경음악 재생"><svg class="ev-bgm-ico"><use href="#ev-bgm-i-play"/></svg></button>' +
-      '<div class="ev-bgm-meta"><span class="ev-bgm-ttl"></span><span class="ev-bgm-tm"><span class="cur">0:00</span> / <span class="dur">0:00</span></span></div>' +
-      '<button class="ev-bgm-vbtn" type="button" aria-label="볼륨" aria-expanded="false"><svg class="ev-bgm-ico"><use href="#ev-bgm-i-vol"/></svg></button>' +
-    '</div>' +
-    '<div class="ev-bgm-pop"><input type="range" min="0" max="100" step="1" aria-label="배경음악 볼륨"></div>';
+    '<div class="ev-bgm-body"><div class="ev-bgm-glow" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>' +   // ← [v2.0] 원형 바탕 + 빛
+    '<button class="ev-bgm-play" type="button" aria-label="배경음악 재생"><svg class="ev-bgm-ico"><use href="#ev-bgm-i-play"/></svg></button>' +   // ← [v2.0] 가운데 재생 버튼
+    '<button class="ev-bgm-vbtn" type="button" aria-label="곡 정보 · 볼륨" aria-expanded="false"><svg class="ev-bgm-ico"><use href="#ev-bgm-i-vol"/></svg></button>' +   // ← [v2.0] 왼쪽 위 작은 스피커
+    '<div class="ev-bgm-pop">' +   // ← [v2.0] 곡명 · 시간 · 볼륨 창 (이전: 볼륨만, 곡명 · 시간은 알약 안)
+      '<div class="ev-bgm-row"><b class="ev-bgm-ttl"></b><span class="ev-bgm-tm"><span class="cur">0:00</span> / <span class="dur">0:00</span></span></div>' +
+      '<div class="ev-bgm-vol"><svg class="ev-bgm-ico" aria-hidden="true"><use href="#ev-bgm-i-vol"/></svg><input type="range" min="0" max="100" step="1" aria-label="배경음악 볼륨"></div>' +
+    '</div>';
   el.querySelector('.ev-bgm-ttl').textContent = TRACK.title;
 
   var au = new Audio();
@@ -301,7 +318,7 @@
      ------------------------------------------------------------ */
   var avoidRO = new ResizeObserver(place);
   function place() {
-    var vh = window.innerHeight, w = el.offsetWidth, left = (window.innerWidth - w) / 2, right = left + w, bottom = BASE_BOTTOM;
+    var vh = window.innerHeight, er = el.getBoundingClientRect(), left = er.left, right = er.right, bottom = BASE_BOTTOM;   // ← [v2.0] 실제 위치 기준 (원형 · 오른쪽 끝)
     var list = document.querySelectorAll('[data-bgm-avoid]');
     for (var i = 0; i < list.length; i++) {
       var r = list[i].getBoundingClientRect();
@@ -381,12 +398,73 @@
   });
   window.addEventListener('resize', place);
 
+  /* ------------------------------------------------------------
+     12) 입장 화면 (Figma 98:2 · 98:216)   // ← [v2.0]
+     ------------------------------------------------------------ */
+  var entry = null, entrySkyStop = null, heldVideos = [];
+  function holdVideo(e) {                                                // 입장 전 자동으로 시작하려는 영상은 멈춰 둠
+    var v = e.target;
+    if (!entry || !v || v.tagName !== 'VIDEO') return;
+    v.pause();
+    if (heldVideos.indexOf(v) < 0) heldVideos.push(v);
+  }
+  function startEntrySky() {
+    if (!entry || entrySkyStop) return;
+    var c = entry.querySelector('canvas');
+    if (window.cnrNightSky) { entrySkyStop = window.cnrNightSky.start(c, ENTRY_SKY); return; }
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js';   // event-core.js 의 잠금 안내 창과 같은 주소 (한 번 받으면 같이 씀)
+    s.onload = startEntrySky;                                                  // 못 불러오면 별 없이 빨강 바탕만 보임
+    document.head.appendChild(s);
+  }
+  function openEntry() {
+    entry = document.createElement('div');
+    entry.className = 'ev-entry';
+    entry.setAttribute('role', 'dialog');
+    entry.setAttribute('aria-modal', 'true');                            // page-snap.js 가 이 창이 떠 있는 동안 메뉴 넘기기를 멈춤
+    entry.setAttribute('aria-labelledby', 'evEntryTitle');
+    entry.innerHTML =
+      '<div class="ev-entry-sky" aria-hidden="true"><canvas></canvas></div>' +
+      '<div class="ev-entry-panel">' +
+        '<h1 id="evEntryTitle"><span>2026</span><span class="up">C&amp;R<br>Year-End<br>Celebration</span></h1>' +
+        '<p>2026 씨엔알리서치 송년회에 오신 것을 환영합니다.</p>' +
+        '<button class="ev-entry-btn" type="button">입장하기</button>' +
+      '</div>';
+    document.body.appendChild(entry);
+    document.querySelectorAll('video').forEach(function (v) { if (!v.paused) holdVideo({ target: v }); });
+    document.addEventListener('play', holdVideo, true);
+    entry.querySelector('.ev-entry-btn').addEventListener('click', enter);
+    ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach(function (n) {   // 뒤 페이지(Wall 이동 등)로 넘기지 않음
+      entry.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    startEntrySky();
+  }
+  function enter() {
+    if (!entry) return;
+    write(sessionStorage, ENTRY_KEY, '1');
+    document.removeEventListener('play', holdVideo, true);
+    want = true;                                                         // 입장 클릭 = 사용자 동작 → 이 순간 재생 (모든 브라우저)
+    saveState(); checkDuck(); sync();
+    heldVideos.forEach(function (v) { try { v.currentTime = 0; } catch (_) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    heldVideos = [];
+    var box = entry;
+    entry = null;
+    document.documentElement.classList.remove('ev-entry-on');            // 뒤 페이지가 비치며 겹쳐 사라짐
+    box.classList.add('out');
+    setTimeout(function () {
+      if (entrySkyStop) { entrySkyStop(); entrySkyStop = null; }
+      box.remove();
+      window.cnrPageShown = (window.cnrPageShown || 0) + 1;              // 진입 연출(Wall)을 입장 뒤에 다시 보여 줌 — page-snap.js 와 같은 신호
+      window.dispatchEvent(new Event('cnr:pageshown'));
+    }, 650);
+  }
+
   function mount() {
     document.body.appendChild(el);
     paintVol(); paintPlay(); restore();
     new ResizeObserver(layoutRing).observe(el); layoutRing();
     watchAvoid();
     wake();
+    if (needEntry) { openEntry(); return; }                            // ← [v2.0] 입장 화면이 있으면 재생은 "입장하기" 클릭에서 시작
     var begin = function () { checkDuck(); if (want) sync(); };
     if (document.prerendering) document.addEventListener('prerenderingchange', begin, { once: true }); else begin();
   }

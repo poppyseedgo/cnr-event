@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.12  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v1.11  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 문구 상자 버튼(.jar)에 data-bgm-avoid — 휴대폰처럼 가로로 겹치면 플레이어가 그 위로 비켜 감. 화면·동작 코드는 그대로
  - 2026-12-09  v1.10  휴대폰에서 접시와 포춘 쿠키를 크게 (고지 지시 12/09 — 보낸 휴대폰 화면 크기 기준)
      · 이전: 접시를 "안내 글 아래 ~ 아래 버튼 위" 사이 높이에 맞춤 → 휴대폰(393×674)에서 접시 폭이 화면의 56% (220×326px)
@@ -129,7 +130,7 @@
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.7] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.7] 로그인 상태·서버 함수 호출 -->
 <link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v1.11] 하단 플로팅 배경음악 플레이어 모양 -->
-<script src="assets/bgm.js" defer></script>   <!-- ← [v1.11] 하단 플로팅 배경음악 플레이어 동작 (A안) -->
+<script src="assets/bgm.js"></script>   <!-- ← [v1.11] 배경음악 플레이어 동작   ← [v1.12] defer 제거 — 입장 화면이 뒤 페이지를 그리기 전에 감춤 -->
 <style>
   /* ← [헤더 개편] 헤더(.top · .menu) 스타일은 assets/event-core.css 로 옮김 */
   :root {
