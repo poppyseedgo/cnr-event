@@ -3,6 +3,14 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v3.3  재생 중 매 장면 하던 화면 계산을 줄임 — 보이는 모습은 그대로 (고지 지시 12/10 — 검토 최적화 7)
+     · 원인(실측, 포춘 쿠키 PC 5초): 재생 중 레이아웃 244회 · 메인 스레드 992ms / 일시정지 0회 · 4ms
+       - 매 장면 시간 글자(textContent)를 같은 값이라도 새로 써서(볼륨 창이 닫혀 있어도) 매번 레이아웃이 다시 돌았음
+       - 빛 세기 CSS 변수 3개 · 테두리 길이도 값이 그대로여도 매 장면 다시 씀
+       - 바깥 틀과 안쪽 페이지(같은 출처)는 메인 스레드를 함께 써서 Wall · 쿠키 연출과 시간을 나눠 씀
+     · 해결: 값이 실제로 바뀔 때만 씀 — 시간 글자는 초가 바뀔 때, 테두리 길이는 0.1%(둘레 약 0.2px) 단위가 바뀔 때, 빛 세기는 소수 셋째 자리가 바뀔 때
+       빛의 반응 속도(매 장면 분석)와 모양 · 색 · 블러는 그대로
+     · 빛 세기 변수는 원형 바탕(.ev-bgm-body)에만 적음 — 버튼 · 테두리 · 볼륨 창은 매 장면 스타일 계산에서 빠짐
  - 2026-12-10  v3.2  안쪽 페이지에 팝업이 떠 있는 동안 원형 플레이어를 숨김 (고지 지시 12/10 — 검토 버그 1)
      · 원인: v3.0 부터 플레이어는 바깥 틀 문서에 있고 팝업은 안쪽 창 안에 있어, 팝업의 층 번호(35 · 40 · 100)가 아무리 커도 플레이어 위로 올라갈 수 없었음
        → 휴대폰에서 띠 배너 영상 창의 닫기 버튼(96%)·포춘 쿠키 지우기·사진 크게 보기 썸네일·Wall 작성 창 입력칸을 플레이어가 덮음 (실측)
@@ -342,11 +350,14 @@
     var L = hit.getTotalLength(); pts = [];
     for (var k = 0; k <= 240; k++) { var p = hit.getPointAtLength(L * k / 240); pts.push([p.x, p.y, k / 240]); }
   }
+  var shownDash = '', shownSec = -1;                                      // ← [v3.3] 마지막으로 그린 테두리 길이 · 시간(초) — 바뀔 때만 다시 씀
   function paintTime() {
     var d = au.duration;
     var pct = d ? au.currentTime / d * 100 : (resumeAt !== null && lastDur ? resumeAt / lastDur * 100 : 0);
-    prg.setAttribute('stroke-dasharray', pct.toFixed(2) + ' 100');
-    curEl.textContent = fmt(d ? au.currentTime : (resumeAt || 0));
+    var dash = pct.toFixed(1) + ' 100';                                   // ← [v3.3] 0.1% 단위 (둘레 226px 의 0.2px — 눈으로 구분 안 됨. 이전: 0.01% 단위로 매 장면 바뀜)
+    if (dash !== shownDash) { shownDash = dash; prg.setAttribute('stroke-dasharray', dash); }   // ← [v3.3] 바뀔 때만
+    var sec = Math.max(0, Math.floor(d ? au.currentTime : (resumeAt || 0)));   // ← [v3.3]
+    if (sec !== shownSec) { shownSec = sec; curEl.textContent = fmt(sec); }   // ← [v3.3] 초가 바뀔 때만 (이전: 매 장면 같은 글자를 새로 써서 레이아웃이 매번 다시 돎)
   }
 
   var dragging = false;
@@ -365,6 +376,7 @@
 
   // 소리 세기 → CSS 변수. 멈춰 있으면 0 으로 천천히 가라앉음
   var lv = { lo: 0, mid: 0, hi: 0 }, raf = 0, lastSave = 0;
+  var shownLv = { lo: '', mid: '', hi: '' };                             // ← [v3.3] 마지막으로 적은 빛 세기 (CSS 변수)
   function band(a, b) { var s = 0; for (var i = a; i < b; i++) s += bins[i]; return s / ((b - a) * 255); }
   function norm(v, floor) { return Math.min(1, Math.max(0, (v - floor) / (1 - floor))); }
   function tick(now) {
@@ -379,7 +391,8 @@
     for (var k in lv) {
       lv[k] += (t[k] - lv[k]) * (t[k] > lv[k] ? 0.45 : 0.12);
       if (Math.abs(lv[k] - t[k]) > 0.002) moving = true; else lv[k] = t[k];
-      el.style.setProperty('--bgm-' + k, lv[k].toFixed(3));
+      var vs = lv[k].toFixed(3);                                          // ← [v3.3]
+      if (vs !== shownLv[k]) { shownLv[k] = vs; body.style.setProperty('--bgm-' + k, vs); }   // ← [v3.3] 값이 바뀔 때만 (이전: 매 장면 같은 값도 다시 씀) · 원형 바탕(.ev-bgm-body)에만 적음 — 빛을 쓰는 것은 바탕과 그 안의 빛 4개뿐이라, 버튼 · 테두리 · 볼륨 창까지 스타일을 다시 계산하지 않게 (이전: 플레이어 전체 el)
     }
     paintTime();
     if (!au.paused && now - lastSave > 1000) { lastSave = now; saveState(); }
