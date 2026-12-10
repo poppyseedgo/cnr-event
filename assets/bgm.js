@@ -3,6 +3,16 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v3.0  메뉴를 옮겨도 음악이 끊기지 않게 — 바깥 틀(app.html) 구조 (고지 승인 12/10 · 동료 문의 "페이지 이동하면 노래가 멈춤")
+     · 원인: 메뉴마다 별도 페이지라 이동할 때 페이지가 통째로 새로 열리며 음악도 사라짐. 새 페이지에서 다시 틀려면 브라우저 허락이 필요한데
+       크롬·엣지는 앞 페이지 클릭을 이어받아 허락(짧게 끊김), 사파리·휴대폰은 페이지마다 클릭을 다시 요구 → 멈춤
+     · 해결: 바깥 틀(app.html)이 입장 화면 · 원형 플레이어 · 음악을 맡고, 메뉴 페이지는 틀 안쪽 창(iframe)에서만 바뀜 → 틀이 남아 있어 정지 버튼 전까지 계속 재생
+     · 이 파일이 세 가지로 동작 (맨 위에서 판단)
+       - shell(바깥 틀): 입장 화면 · 플레이어 · 음악. 주소창은 안쪽 페이지 주소로 맞춤(새로고침 · 공유 그대로) · 제목도 안쪽 페이지 제목으로
+       - frame(틀 안쪽 페이지): 플레이어를 만들지 않고 틀에 연결만 함 — 소리 겹침 판단(송년사 소리 · 영상 창) · 아래 버튼 비켜 가기 · 로고 → 입장 화면 · 첫 클릭 재생을 틀에 알려 줌
+       - redirect(메뉴 페이지를 주소로 바로 연 경우): 그리기 전에 바로 바깥 틀로 옮김 (app?to=원래 주소)
+       - standalone(다른 사이트 안에 끼워진 경우 · 파일로 연 경우): v2.1 그대로 (페이지마다 플레이어)
+     · 회사 로그인은 틀 안에서 열 수 없어 login.html 이 스스로 틀 밖으로 나감 → 로그인할 때만 음악이 한 번 멈춤
  - 2026-12-10  v2.1  헤더 왼쪽 로고("2026 C&R Year-End Celebration")를 누르면 입장 화면으로 (고지 지시 12/10 — 추천안 확정: 첫 페이지로 이동 + 음악 처음부터)
      · 어느 페이지에서 누르든 첫 페이지(CEO 송년사)로 이동한 뒤 입장 화면을 띄움. 첫 페이지에서 누르면 이동 없이 그 자리에서 입장 화면을 다시 덮음
      · 입장 화면이 떠 있는 동안 배경음악은 멈춤(shouldSound 한 곳에서 판단) → 다시 입장하면 곡 처음부터 · 송년사 영상도 처음부터(v2.0 과 같은 규칙)
@@ -68,8 +78,21 @@
      ------------------------------------------------------------ */
   var ENTRY_KEY = 'cnr-event:entered';                                   // ← [v2.0] 이 탭에서 입장했는지
   var ENTRY_SKY = { colors: ['#ffffff', '#ffe8ec', '#ffd6dc', '#ffb3c1', '#ff8fa6'], dir: [0, 1], density: 0.8, speed: 50, twinkle: 3.5, bloom: 0.34 };   // ← [v2.0] login.html 과 같은 별 값
-  var needEntry = (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이
+  var SHELL_API = (function () { try { return (window.top !== window && window.top.cnrBgmShell) || null; } catch (_) { return null; } })();   // ← [v3.0] 바깥 틀이 열어 둔 연결 창구
+  var MODE = window.CNR_BGM_SHELL ? 'shell'                                                                   // ← [v3.0] app.html 이 표시를 달아 둠
+    : SHELL_API ? 'frame'
+    : (window.top === window && location.protocol !== 'file:') ? 'redirect'
+    : 'standalone';
+  var PAGES = /^(index|fortune|wall|photos|saju)?(\.html)?$/;                                                  // ← [v3.0] 바깥 틀 안에서 여는 페이지 (주소 마지막 조각)
+  var needEntry = (MODE === 'shell' || MODE === 'standalone') && (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만
   if (needEntry) document.documentElement.classList.add('ev-entry-on');   // ← [v2.0] bgm.css 가 뒤 페이지를 감춤
+  if (MODE === 'redirect') { redirectToShell(); return; }                 // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로
+  if (MODE === 'frame') { setupFrame(); return; }                         // ← [v3.0] 틀 안쪽 페이지 → 플레이어 없이 연결만
+  var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지
+  if (MODE === 'shell') {
+    window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl };   // ← [v3.0] 안쪽 페이지가 부르는 창구
+    try { history.replaceState(null, '', shellTo); } catch (_) {}         // ← [v3.0] 주소창을 처음부터 안쪽 페이지 주소로 (app?to=… 가 남지 않게)
+  }
 
   /* ------------------------------------------------------------
      2) 화면 만들기
@@ -151,7 +174,7 @@
   /* ------------------------------------------------------------
      5) 재생 상태 맞추기 — 실제로 소리를 낼지는 여기 한 곳에서 정함 (want && !ducked)
      ------------------------------------------------------------ */
-  var job = 0, gestureArmed = false;
+  var job = 0, gestureArmed = false, gestureGo = null;   // ← [v3.0] gestureGo: 안쪽 페이지가 바뀌면 새 문서에도 같은 듣기를 붙임
   var GESTURES = ['click', 'keydown', 'touchend'];   // ← [v1.1] 브라우저가 "사용자가 손댔다"로 인정하는 동작 (이전: pointerdown — 누르는 순간 틀면 같은 클릭의 송년사 소리 켜기보다 먼저 소리가 새어 나옴)
   function shouldSound() { return want && !ducked && !document.prerendering && !entry; }   // ← [v2.1] 입장 화면이 떠 있는 동안은 소리 없음
 
@@ -189,13 +212,13 @@
   function armGesture() {
     if (gestureArmed) return;
     gestureArmed = true;
-    var go = function (e) {
+    var go = gestureGo = function (e) {
       if (playBtn.contains(e.target)) return;    // ← [v1.1] 재생 버튼을 처음 누른 경우는 버튼 동작에 맡김 (여기서 먼저 틀면 버튼이 곧바로 멈춰 버림)
       gestureArmed = false;
-      GESTURES.forEach(function (n) { document.removeEventListener(n, go, true); });
+      docs().forEach(function (d) { GESTURES.forEach(function (n) { d.removeEventListener(n, go, true); }); });   // ← [v3.0] 틀·안쪽 페이지 모두
       if (shouldSound()) sync();
     };
-    GESTURES.forEach(function (n) { document.addEventListener(n, go, true); });
+    docs().forEach(function (d) { GESTURES.forEach(function (n) { d.addEventListener(n, go, true); }); });   // ← [v3.0] 안쪽 페이지를 누른 클릭도 재생 허락으로 씀
   }
 
   /* ------------------------------------------------------------
@@ -203,10 +226,13 @@
         미디어 이벤트는 위로 올라오지 않아서 문서 전체에서 "잡는 단계"로 들음
      ------------------------------------------------------------ */
   function otherAudible() {
-    var list = document.querySelectorAll('video, audio');
-    for (var i = 0; i < list.length; i++) {
-      var m = list[i];
-      if (m !== au && !m.paused && !m.ended && !m.muted && m.volume > 0) return true;
+    var ds = docs();                                                     // ← [v3.0] 틀 + 안쪽 페이지(송년사 영상 · 영상 창)
+    for (var j = 0; j < ds.length; j++) {
+      var list = ds[j].querySelectorAll('video, audio');
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m !== au && !m.paused && !m.ended && !m.muted && m.volume > 0) return true;
+      }
     }
     return false;
   }
@@ -216,9 +242,12 @@
     var next = o && !duckOverride;
     if (next !== ducked) { ducked = next; sync(); }
   }
-  ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (n) {
-    document.addEventListener(n, function (e) { if (e.target !== au) checkDuck(); }, true);
-  });
+  function hookMedia(d) {                                                // ← [v3.0] 문서 하나에 소리 변화 듣기를 붙임 (안쪽 페이지가 바뀔 때마다 새 문서에)
+    ['play', 'playing', 'pause', 'ended', 'volumechange', 'emptied'].forEach(function (n) {
+      d.addEventListener(n, function (e) { if (e.target !== au) checkDuck(); }, true);
+    });
+  }
+  hookMedia(document);
 
   /* ------------------------------------------------------------
      7) 그리기: 버튼 · 시간 · 볼륨 · 테두리 타임라인 · 빛
@@ -323,7 +352,8 @@
   var avoidRO = new ResizeObserver(place);
   function place() {
     var vh = window.innerHeight, er = el.getBoundingClientRect(), left = er.left, right = er.right, bottom = BASE_BOTTOM;   // ← [v2.0] 실제 위치 기준 (원형 · 오른쪽 끝)
-    var list = document.querySelectorAll('[data-bgm-avoid]');
+    var list = [];                                                       // ← [v3.0] 틀 + 안쪽 페이지 (안쪽 창이 화면 전체라 좌표가 같음)
+    docs().forEach(function (d) { list.push.apply(list, d.querySelectorAll('[data-bgm-avoid]')); });
     for (var i = 0; i < list.length; i++) {
       var r = list[i].getBoundingClientRect();
       if (!r.width || !r.height) continue;                         // 숨겨진 요소
@@ -331,7 +361,7 @@
       bottom = Math.max(bottom, vh - r.top + GAP);
     }
     el.style.setProperty('--bgm-bottom', Math.round(bottom) + 'px');
-    document.documentElement.style.setProperty('--ev-bgm-top', Math.round(bottom + el.offsetHeight) + 'px');
+    docs().forEach(function (d) { d.documentElement.style.setProperty('--ev-bgm-top', Math.round(bottom + el.offsetHeight) + 'px'); });   // ← [v3.0] 안쪽 페이지의 토스트 · 사주 여백도 따라가게
   }
   function watchAvoid() {
     avoidRO.disconnect();
@@ -434,8 +464,10 @@
         '<button class="ev-entry-btn" type="button">입장하기</button>' +
       '</div>';
     document.body.appendChild(entry);
-    document.querySelectorAll('video').forEach(function (v) { if (!v.paused) holdVideo({ target: v }); });
-    document.addEventListener('play', holdVideo, true);
+    docs().forEach(function (d) {                                        // ← [v3.0] 틀 + 안쪽 페이지의 영상
+      d.querySelectorAll('video').forEach(function (v) { if (!v.paused) holdVideo({ target: v }); });
+      d.addEventListener('play', holdVideo, true);
+    });
     entry.querySelector('.ev-entry-btn').addEventListener('click', enter);
     ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach(function (n) {   // 뒤 페이지(Wall 이동 등)로 넘기지 않음
       entry.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
@@ -445,7 +477,7 @@
   function enter() {
     if (!entry) return;
     write(sessionStorage, ENTRY_KEY, '1');
-    document.removeEventListener('play', holdVideo, true);
+    docs().forEach(function (d) { d.removeEventListener('play', holdVideo, true); });   // ← [v3.0] 틀 + 안쪽 페이지
     var box = entry;                                                     // ← [v2.1] 입장 화면을 먼저 내림 표시 — shouldSound 가 entry 를 보므로 재생보다 앞에 둠
     entry = null;                                                        // ← [v2.1] (이전: 재생 뒤에 내림)
     want = true;                                                         // 입장 클릭 = 사용자 동작 → 이 순간 재생 (모든 브라우저)
@@ -457,19 +489,23 @@
     setTimeout(function () {
       if (entrySkyStop) { entrySkyStop(); entrySkyStop = null; }
       box.remove();
-      window.cnrPageShown = (window.cnrPageShown || 0) + 1;              // 진입 연출(Wall)을 입장 뒤에 다시 보여 줌 — page-snap.js 와 같은 신호
-      window.dispatchEvent(new Event('cnr:pageshown'));
+      var w = (MODE === 'shell' && frameWin) ? frameWin : window;        // ← [v3.0] 신호는 안쪽 페이지에 (Wall 진입 연출)
+      try {
+        w.cnrPageShown = (w.cnrPageShown || 0) + 1;                      // 진입 연출(Wall)을 입장 뒤에 다시 보여 줌 — page-snap.js 와 같은 신호
+        w.dispatchEvent(new w.Event('cnr:pageshown'));
+        if (w !== window) w.focus();                                     // ← [v3.0] 키보드(↑↓ 메뉴 넘기기)가 바로 안쪽 페이지로
+      } catch (_) {}
     }, 650);
   }
 
   /* ------------------------------------------------------------
      13) 헤더 로고 → 입장 화면   // ← [v2.1]
      ------------------------------------------------------------ */
-  function homeHref() {                                                  // 첫 페이지 주소 — page-snap.js 가 정리한 메뉴 링크를 그대로 씀 (.html 있는/없는 주소 형태가 페이지마다 맞춰져 있음)
-    var a = document.querySelector('.menu a[href="./"], .menu a[href="index.html"], .menu a[href="/"]');
+  function homeHref(d) {                                                 // 첫 페이지 주소 — page-snap.js 가 정리한 메뉴 링크를 그대로 씀 (.html 있는/없는 주소 형태가 페이지마다 맞춰져 있음)   // ← [v3.0] 어느 문서의 메뉴인지 받음
+    var a = d && d.querySelector('.menu a[href="./"], .menu a[href="index.html"], .menu a[href="/"]');
     return a ? a.getAttribute('href') : 'index.html';
   }
-  function onHomePage() { var f = location.pathname.split('/').pop().replace(/\.html$/, ''); return f === '' || f === 'index'; }
+  function onHomePage(w) { var f = w.location.pathname.split('/').pop().replace(/\.html$/, ''); return f === '' || f === 'index'; }   // ← [v3.0] 어느 창의 주소인지 받음
   function backToEntry() {
     if (entry) return;
     try { sessionStorage.removeItem(ENTRY_KEY); } catch (_) {}
@@ -478,24 +514,93 @@
     try { au.currentTime = 0; } catch (_) {}                             // 곡 처음부터
     resumeAt = null; saveState(); paintPlay(); paintTime();
     el.classList.remove('vopen');
-    if (!onHomePage()) { location.href = homeHref(); return; }           // 다른 페이지 → 첫 페이지로 이동 (도착하면 입장 화면이 뜸)
+    var hw = (MODE === 'shell' && frameWin) ? frameWin : window;         // ← [v3.0] 틀에서는 안쪽 창 기준
+    try {
+      if (!onHomePage(hw)) {
+        if (hw === window) { location.href = homeHref(document); return; }   // 다른 페이지 → 첫 페이지로 이동 (도착하면 입장 화면이 뜸)
+        hw.location.href = homeHref(hw.document);                        // ← [v3.0] 틀: 안쪽 창만 첫 페이지로 (음악 틀은 그대로) — 이어서 입장 화면을 바로 덮음
+      }
+    } catch (_) {}
     document.documentElement.classList.add('ev-entry-on');              // 첫 페이지 → 그 자리에서 다시 덮음
     openEntry();
   }
-  function bindLogo() {
+  function bindLogo(handler) {                                           // ← [v3.0] 누르면 할 일을 받음 (틀 안쪽 페이지는 틀에 부탁)
     var logo = document.querySelector('.top > b');
     if (!logo) return;                                                   // 헤더가 없는 페이지
     logo.classList.add('ev-home');
     logo.setAttribute('role', 'button');
     logo.setAttribute('tabindex', '0');
     logo.setAttribute('aria-label', '입장 화면으로 돌아가기');
-    logo.addEventListener('click', backToEntry);
-    logo.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); backToEntry(); } });
+    logo.addEventListener('click', function () { handler(); });          // ← [v3.0]
+    logo.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });   // ← [v3.0]
+  }
+
+  /* ------------------------------------------------------------
+     14) 바깥 틀 · 안쪽 페이지 · 바로 연 페이지   // ← [v3.0]
+     ------------------------------------------------------------ */
+  var frameEl = null, frameWin = null;                                   // 틀의 안쪽 창 (contentWindow 는 안쪽 페이지가 바뀌어도 같은 창을 가리킴)
+  function fdoc() { try { return frameWin ? frameWin.document : null; } catch (_) { return null; } }
+  function docs() { var d = [document], f = fdoc(); if (f && f !== document) d.push(f); return d; }   // 소리 · 영상 · 클릭 · 비켜 가기를 볼 문서들
+  function shellTarget() {                                               // app?to=원래 주소 → 안쪽 창에 열 페이지 (정해진 메뉴 페이지만, 아니면 첫 페이지)
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var home = local ? '/index.html' : '/';
+    var u = null;
+    try { var q = new URLSearchParams(location.search).get('to'); if (q) u = new URL(q, location.href); } catch (_) {}
+    if (!u || u.origin !== location.origin || !PAGES.test(u.pathname.split('/').pop())) return home;
+    return u.pathname + u.search + u.hash;
+  }
+  function redirectToShell() {                                           // 메뉴 페이지를 주소로 바로 연 경우 → 그리기 전에 틀로
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var app = (local || /\.html$/.test(location.pathname)) ? 'app.html' : 'app';   // Cloudflare 는 .html 없는 주소로 한 번 돌려보내므로 처음부터 그 형태로
+    document.documentElement.style.visibility = 'hidden';                // 옮기기 전 잠깐 보이는 깜빡임 방지
+    var go = function () { location.replace(app + '?to=' + encodeURIComponent(location.pathname + location.search + location.hash)); };
+    if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();
+  }
+  function syncUrl() {                                                   // 주소창 · 탭 제목을 안쪽 페이지에 맞춤
+    if (MODE !== 'shell' || !frameWin) return;
+    try {
+      var l = frameWin.location;
+      if (l.origin !== location.origin || !PAGES.test(l.pathname.split('/').pop())) return;
+      var url = l.pathname + l.search + l.hash;
+      if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
+      if (frameWin.document.title) document.title = frameWin.document.title;
+    } catch (_) {}
+  }
+  function attachFrame(win) {                                            // 안쪽 페이지가 열릴 때마다(그 페이지 <head> 에서) 부름
+    frameWin = frameEl ? frameEl.contentWindow : win;
+    var d; try { d = win.document; } catch (_) { return; }
+    hookMedia(d);                                                        // 송년사 소리 · 영상 창과 겹치지 않게
+    if (entry) d.addEventListener('play', holdVideo, true);              // 입장 화면이 떠 있으면 이 페이지 영상도 멈춰 둠
+    if (gestureArmed && gestureGo) GESTURES.forEach(function (n) { d.addEventListener(n, gestureGo, true); });   // 첫 클릭 재생
+    d.addEventListener('pointerdown', function () { el.classList.remove('vopen'); volBtn.setAttribute('aria-expanded', 'false'); });   // 안쪽을 누르면 볼륨 창 닫기
+    d.addEventListener('DOMContentLoaded', function () { syncUrl(); place(); if (!entry) { try { win.focus(); } catch (_) {} } });
+    syncUrl(); checkDuck();
+  }
+  function setupFrame() {                                                // 틀 안쪽 페이지: 플레이어 없이 연결만
+    try { SHELL_API.attachFrame(window); } catch (_) {}
+    var report = function () { try { SHELL_API.place(); } catch (_) {} };
+    var ro = new ResizeObserver(report);
+    var ready = function () {
+      document.querySelectorAll('[data-bgm-avoid]').forEach(function (n) { ro.observe(n); });
+      report();
+      bindLogo(function () { try { SHELL_API.backToEntry(); } catch (_) {} });
+      try { SHELL_API.syncUrl(); } catch (_) {}
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+    window.addEventListener('resize', report);
+    window.addEventListener('hashchange', function () { try { SHELL_API.syncUrl(); } catch (_) {} });
   }
 
   function mount() {
     document.body.appendChild(el);
-    bindLogo();                                                          // ← [v2.1]
+    if (MODE === 'shell') {                                              // ← [v3.0] 틀: 안쪽 창에 페이지를 엶
+      frameEl = document.getElementById('evView');
+      if (frameEl) {
+        frameWin = frameEl.contentWindow;
+        frameEl.addEventListener('load', function () { syncUrl(); place(); checkDuck(); });
+        frameEl.src = shellTo;
+      }
+    } else bindLogo(backToEntry);                                        // ← [v2.1]  ← [v3.0] 단독 페이지만 (틀에서는 안쪽 페이지가 로고를 가짐)
     paintVol(); paintPlay(); restore();
     new ResizeObserver(layoutRing).observe(el); layoutRing();
     watchAvoid();
