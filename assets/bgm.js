@@ -3,6 +3,14 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v3.2  안쪽 페이지에 팝업이 떠 있는 동안 원형 플레이어를 숨김 (고지 지시 12/10 — 검토 버그 1)
+     · 원인: v3.0 부터 플레이어는 바깥 틀 문서에 있고 팝업은 안쪽 창 안에 있어, 팝업의 층 번호(35 · 40 · 100)가 아무리 커도 플레이어 위로 올라갈 수 없었음
+       → 휴대폰에서 띠 배너 영상 창의 닫기 버튼(96%)·포춘 쿠키 지우기·사진 크게 보기 썸네일·Wall 작성 창 입력칸을 플레이어가 덮음 (실측)
+     · 해결: 안쪽 페이지(frame)가 aria-modal 창이 화면에 떠 있는지 살펴 틀에 알림 → 틀은 그동안 플레이어를 감춤(누를 수도 없음). 원래 층 규칙(플레이어 34 < 팝업)과 같은 결과
+       판정은 page-snap.js 의 팝업 판정과 같은 기준([aria-modal="true"] 이 화면에 그려져 있는지). 음악은 그대로 재생
+     · 감추는 동안에는 빛·타임라인 그리기도 쉼 (보이지 않으므로)
+     · 입장 클릭이 안쪽 페이지가 다 열리기 전이면 "입장함" 신호를 그 페이지가 열린 뒤에 전달 (검토 사소한 것 — 이전: 신호가 사라져 직접 끈 소리 기록이 지워지지 않음)
+     · 별 그리는 파일 주소에 판 번호를 붙임(사주 · 로그인과 같은 주소 → 한 번만 받음)
  - 2026-12-10  v3.1  송년사는 소리 켜고 · 배경음악은 송년사 동안 멈춤 → 다른 메뉴에서 저절로 시작해 끊기지 않게 (고지 지시 12/10)
      · 원인 1: 입장 클릭 때 틀이 송년사 영상을 무음 그대로 다시 틀었음(영상 소리는 페이지가 정하는데, 페이지에 입장을 알릴 길이 없었음)
        → 입장 클릭 안에서 안쪽 페이지에 "입장함"(cnr:entered)을 먼저 보냄. 송년사가 같은 클릭 안에서 소리 켠 영상을 틀어 모든 브라우저에서 소리가 남
@@ -97,14 +105,15 @@
   var needEntry = (MODE === 'shell' || MODE === 'standalone') && (function () { try { return !sessionStorage.getItem(ENTRY_KEY); } catch (_) { return false; } })();   // ← [v2.0] 저장소를 못 쓰면 입장 화면 없이   ← [v3.0] 입장 화면은 틀(또는 단독 페이지)에서만
   if (needEntry) document.documentElement.classList.add('ev-entry-on');   // ← [v2.0] bgm.css 가 뒤 페이지를 감춤
   var pendingEntry = needEntry;                                           // ← [v3.1] 입장 화면이 곧 뜨거나 떠 있음 (mount 전에도 true — 단독 페이지는 페이지 스크립트가 mount 보다 먼저 돎)
+  var entryUndelivered = false;                                           // ← [v3.2] 입장 클릭 때 안쪽 페이지가 아직 열리는 중이었음 → 그 페이지가 다 열리면 "입장함"을 보냄
   window.cnrEntryOpen = MODE === 'redirect' ? function () { return true; }                                   // ← [v3.1] 곧 틀로 옮겨 가는 페이지: 영상을 틀지 않음
     : MODE === 'frame' ? function () { try { return typeof SHELL_API.entryOpen === 'function' && !!SHELL_API.entryOpen(); } catch (_) { return false; } }   // ← [v3.1] 틀에 물어봄 (예전 틀이면 false)
-    : function () { return pendingEntry || !!entry; };                                                       // ← [v3.1] 틀 · 단독 페이지: 지금 이 문서의 입장 화면
+    : function () { return pendingEntry || !!entry || entryUndelivered; };                                   // ← [v3.1] 틀 · 단독 페이지: 지금 이 문서의 입장 화면   ← [v3.2] 입장 신호를 아직 못 받은 안쪽 페이지도 "입장 화면이 떠 있음"으로 보고 신호를 기다리게 함
   if (MODE === 'redirect') { redirectToShell(); return; }                 // ← [v3.0] 메뉴 페이지를 바로 연 경우 → 바깥 틀로
   if (MODE === 'frame') { setupFrame(); return; }                         // ← [v3.0] 틀 안쪽 페이지 → 플레이어 없이 연결만
   var shellTo = MODE === 'shell' ? shellTarget() : null;                  // ← [v3.0] 틀 안쪽 창에 처음 열 페이지
   if (MODE === 'shell') {
-    window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl, entryOpen: window.cnrEntryOpen };   // ← [v3.0] 안쪽 페이지가 부르는 창구   ← [v3.1] entryOpen: 입장 화면이 떠 있는지
+    window.cnrBgmShell = { attachFrame: attachFrame, place: function () { place(); }, backToEntry: function () { backToEntry(); }, syncUrl: syncUrl, entryOpen: window.cnrEntryOpen, modal: function (on) { setUnder(on); } };   // ← [v3.0] 안쪽 페이지가 부르는 창구   ← [v3.1] entryOpen: 입장 화면이 떠 있는지   ← [v3.2] modal: 안쪽 페이지에 팝업이 떠 있는지
     try { history.replaceState(null, '', shellTo); } catch (_) {}         // ← [v3.0] 주소창을 처음부터 안쪽 페이지 주소로 (app?to=… 가 남지 않게)
   }
 
@@ -358,6 +367,7 @@
   function norm(v, floor) { return Math.min(1, Math.max(0, (v - floor) / (1 - floor))); }
   function tick(now) {
     raf = 0;
+    if (under) { if (!au.paused && now - lastSave > 1000) { lastSave = now; saveState(); } if (!au.paused) raf = requestAnimationFrame(tick); return; }   // ← [v3.2] 감춰진 동안은 그리지 않음 (재생 위치 기록만) — 다시 보이면 setUnder 가 깨움
     var t = { lo: 0, mid: 0, hi: 0 };
     if (an && !au.paused && !reduce.matches) {
       an.getByteFrequencyData(bins);           // 칸 하나 ≈ 172Hz — 저음 0~690Hz · 중음 ~4.1kHz · 고음 ~13.8kHz
@@ -374,6 +384,14 @@
     if (!au.paused || moving) raf = requestAnimationFrame(tick);   // 멈추고 빛이 다 가라앉으면 그리기도 쉼
   }
   function wake() { if (!raf) raf = requestAnimationFrame(tick); }
+  // ← [v3.2] 안쪽 페이지에 팝업이 떠 있는 동안 플레이어를 감춤 (모양·전환은 bgm.css 의 .ev-bgm-under). 음악은 그대로
+  var under = false;
+  function setUnder(on) {
+    on = !!on; if (on === under) return; under = on;
+    el.classList.toggle('ev-bgm-under', on);
+    if (on) { el.classList.remove('vopen'); volBtn.setAttribute('aria-expanded', 'false'); if (el.contains(document.activeElement)) document.activeElement.blur(); }   // 열려 있던 볼륨 창은 닫음
+    else wake();                                                          // 다시 보이면 빛·타임라인을 지금 값으로
+  }
 
   /* ------------------------------------------------------------
      8) 아래쪽 버튼 비켜 가기 — data-bgm-avoid 요소와 가로로 겹치면 그 위로
@@ -475,7 +493,7 @@
     if (!entry || entrySkyStop) return;
     var c = entry.querySelector('canvas');
     if (window.cnrNightSky) { entrySkyStop = window.cnrNightSky.start(c, ENTRY_SKY); return; }
-    var s = document.createElement('script'); s.src = 'assets/night-sky.js';   // event-core.js 의 잠금 안내 창과 같은 주소 (한 번 받으면 같이 씀)
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.2';   // event-core.js 의 잠금 안내 창과 같은 주소 (한 번 받으면 같이 씀)   ← [v3.2] 판 번호를 붙여 사주 · 로그인 페이지와도 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
     s.onload = startEntrySky;                                                  // 못 불러오면 별 없이 빨강 바탕만 보임
     document.head.appendChild(s);
   }
@@ -511,7 +529,8 @@
     entry = null;                                                        // ← [v2.1] (이전: 재생 뒤에 내림)
     pendingEntry = false;                                                // ← [v3.1]
     var pw = (MODE === 'shell' && frameWin) ? frameWin : window;         // ← [v3.1] ① 페이지에 "입장함"을 먼저 — 송년사가 이 클릭 안에서 소리 켠 영상을 처음부터 틂
-    try { pw.dispatchEvent(new pw.Event('cnr:entered')); } catch (_) {}  //            (이전: 아래 ③ 에서 틀이 무음 그대로 다시 틂)
+    if (MODE === 'shell' && !frameReady) entryUndelivered = true;        // ← [v3.2] 안쪽 페이지가 아직 열리는 중 → 다 열리면(attachFrame 의 DOMContentLoaded) 보냄 (이전: 신호가 그대로 사라짐)
+    else { try { pw.dispatchEvent(new pw.Event('cnr:entered')); } catch (_) {} }   //            (이전: 아래 ③ 에서 틀이 무음 그대로 다시 틂)   ← [v3.2] 안쪽 페이지가 열려 있을 때만 바로 보냄
     heldVideos.forEach(function (v) { try { v.currentTime = 0; } catch (_) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); });   // ② 멈춰 둔 다른 영상 (송년사는 ① 에서 이미 틂 — 겹쳐 불러도 같은 결과)
     heldVideos = [];
     want = true;                                                         // ③ 입장 클릭 = 사용자 동작 → 배경음악
@@ -551,6 +570,7 @@
     try {
       if (!onHomePage(hw)) {
         if (hw === window) { location.href = homeHref(document); return; }   // 다른 페이지 → 첫 페이지로 이동 (도착하면 입장 화면이 뜸)
+        frameReady = false;                                              // ← [v3.2] 지금 페이지는 곧 떠남 — 입장 신호는 새 첫 페이지가 열린 뒤에 보내야 함
         hw.location.href = homeHref(hw.document);                        // ← [v3.0] 틀: 안쪽 창만 첫 페이지로 (음악 틀은 그대로) — 이어서 입장 화면을 바로 덮음
       }
     } catch (_) {}
@@ -572,6 +592,7 @@
      14) 바깥 틀 · 안쪽 페이지 · 바로 연 페이지   // ← [v3.0]
      ------------------------------------------------------------ */
   var frameEl = null, frameWin = null;                                   // 틀의 안쪽 창 (contentWindow 는 안쪽 페이지가 바뀌어도 같은 창을 가리킴)
+  var frameReady = false;                                                // ← [v3.2] 지금 안쪽 페이지가 다 열렸는지(DOMContentLoaded) — 입장 신호를 바로 보낼 수 있는지
   function fdoc() { try { return frameWin ? frameWin.document : null; } catch (_) { return null; } }
   function docs() { var d = [document], f = fdoc(); if (f && f !== document) d.push(f); return d; }   // 소리 · 영상 · 클릭 · 비켜 가기를 볼 문서들
   function shellTarget() {                                               // app?to=원래 주소 → 안쪽 창에 열 페이지 (정해진 메뉴 페이지만, 아니면 첫 페이지)
@@ -601,23 +622,45 @@
   }
   function attachFrame(win) {                                            // 안쪽 페이지가 열릴 때마다(그 페이지 <head> 에서) 부름
     frameWin = frameEl ? frameEl.contentWindow : win;
+    frameReady = false; setUnder(false);                                 // ← [v3.2] 새 페이지: 아직 열리는 중 · 팝업 없음 (앞 페이지에서 팝업이 열린 채 떠났어도 플레이어를 다시 보임)
     var d; try { d = win.document; } catch (_) { return; }
     hookMedia(d);                                                        // 송년사 소리 · 영상 창과 겹치지 않게
     if (entry) d.addEventListener('play', holdVideo, true);              // 입장 화면이 떠 있으면 이 페이지 영상도 멈춰 둠
     if (gestureArmed && gestureGo) GESTURES.forEach(function (n) { d.addEventListener(n, gestureGo, true); });   // 첫 클릭 재생
     d.addEventListener('pointerdown', function () { el.classList.remove('vopen'); volBtn.setAttribute('aria-expanded', 'false'); });   // 안쪽을 누르면 볼륨 창 닫기
-    d.addEventListener('DOMContentLoaded', function () { syncUrl(); place(); if (!entry) { try { win.focus(); } catch (_) {} } });
+    d.addEventListener('DOMContentLoaded', function () {
+      frameReady = true;                                                 // ← [v3.2]
+      if (entryUndelivered) { entryUndelivered = false; try { win.dispatchEvent(new win.Event('cnr:entered')); } catch (_) {} }   // ← [v3.2] 열리기 전에 입장했으면 지금 "입장함"을 보냄 (페이지 스크립트는 그동안 cnrEntryOpen() 을 보고 기다림)
+      syncUrl(); place(); if (!entry) { try { win.focus(); } catch (_) {} }
+    });
     syncUrl(); checkDuck();
   }
   function setupFrame() {                                                // 틀 안쪽 페이지: 플레이어 없이 연결만
     try { SHELL_API.attachFrame(window); } catch (_) {}
     var report = function () { try { SHELL_API.place(); } catch (_) {} };
     var ro = new ResizeObserver(report);
+    // ← [v3.2] 팝업(aria-modal 창)이 화면에 떠 있는지 살펴 틀에 알림 — 틀은 그동안 플레이어를 감춤
+    //   팝업은 모두 hidden 속성으로 여닫고(정적 창), 영상 창 · 잠금 안내 창은 처음 열 때 body 에 붙음 → 그 두 가지 변화만 지켜봄 (메모 · 반짝임 같은 잦은 변화는 보지 않음)
+    //   판정 기준은 page-snap.js 의 modalOpen 과 같음. 한 장면에 한 번만 확인(requestAnimationFrame)
+    var modalOn = false, modalRaf = 0;
+    var modalCheck = function () {
+      modalRaf = 0;
+      var on = false, list = document.querySelectorAll('[aria-modal="true"]');
+      for (var i = 0; i < list.length && !on; i++) if (list[i].getClientRects().length) on = true;
+      if (on === modalOn) return;
+      modalOn = on;
+      try { if (typeof SHELL_API.modal === 'function') SHELL_API.modal(on); } catch (_) {}   // 예전 틀이면 그냥 지나감
+    };
+    var modalSoon = function () { if (!modalRaf) modalRaf = requestAnimationFrame(modalCheck); };
     var ready = function () {
       document.querySelectorAll('[data-bgm-avoid]').forEach(function (n) { ro.observe(n); });
       report();
       bindLogo(function () { try { SHELL_API.backToEntry(); } catch (_) {} });
       try { SHELL_API.syncUrl(); } catch (_) {}
+      var mo = new MutationObserver(modalSoon);                           // ← [v3.2]
+      mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      mo.observe(document.body, { childList: true });
+      modalCheck();
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
     window.addEventListener('resize', report);

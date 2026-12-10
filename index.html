@@ -4,6 +4,7 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.24  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v2.23  송년사는 열 때마다 처음부터 재생 — 새로고침 · 진입(다른 메뉴에서 옴 · 로고로 다시 입장) · 재생 횟수와 무관 (고지 지시 12/10 · 상무님 요청)
      · 원인: v2.0 의 "끝까지 본 적 있음" 기록(localStorage cnr-event:intro-seen)이 이 기기에 영구히 남아, 한 번 끝까지 본 뒤로는 자동 재생 없이 "다시 보기" 버튼만 보였음
        (동료 보고: 웹은 한 번만 재생되고 이후 다시 보기만 · 끝까지 본 적 있는 기기는 모바일 · 웹 모두 다시 보기만)
@@ -200,7 +201,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->   <!-- ← [v2.24] Petit Formal Script 뺌 -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-next="fortune.html"></script>   <!-- ← [page-snap] 아래로 넘기면 포춘 쿠키 -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v2.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->

@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v0.22  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v0.21  휴대폰은 보기 고르기 없이 타일 하나로 (고지 지시 12/10)
      · 휴대폰(폭 760px 이하): 보기 버튼 묶음(#viewSeg) 숨김, 늘 타일 2칸. 사진 1장 묶음은 이전처럼 한 장 보기
      · 휴대폰 전용이던 "가운데 카드 줄"(drawFocus · .focus · .fcard) 삭제 — 쓰는 곳이 없어짐
@@ -105,7 +106,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->   <!-- ← [v0.22] Petit Formal Script 뺌 -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap v1.2] 메뉴 전환 받기 -->
 <script src="assets/page-snap.js"></script>   <!-- ← [page-snap v1.2] 도착 전환만 받음 (스크롤로는 나가지 않음) -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->
