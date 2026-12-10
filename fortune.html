@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.15  헤더 리본 내비 걷어냄 → 흰색 헤더 (고지 지시 12/10 · 모양은 assets/event-core.css v1.13) — ribbon-nav.js·css 연결 삭제, 위쪽 여백의 --ev-ribbon-push 되돌림. 헤더 바탕은 투명(data-tone="clear"). 화면·동작 코드는 그대로
  - 2026-12-10  v1.14  헤더 리본 내비 연결 (고지 지시 12/10 · 본체는 assets/ribbon-nav.js·ribbon-nav.css v1.0) — 넓은 화면에서 헤더가 흰 리본 한 줄로 바뀜. 헤더 마크업·동작 코드는 그대로. 위쪽 여백 한 줄에 --ev-ribbon-push 를 더함(리본에 가리지 않게)
  - 2026-12-10  v1.13  저장·공유 이미지의 글꼴·이름표를 지금 화면과 맞춤 (고지 지시 12/10 — 검토 버그 3)
      · 제목 "Fortune Cookie": Petit Formal Script → Instrument Serif (화면 제목과 같은 글꼴 — Petit Formal Script 는 사이트 전체에서 Instrument Serif 로 교체됨)
@@ -135,8 +136,6 @@
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v0.7] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v0.7] 로그인 상태·서버 함수 호출 -->
-<link rel="stylesheet" href="assets/ribbon-nav.css">   <!-- ← [v1.14] 헤더 리본 내비 모양 -->
-<script src="assets/ribbon-nav.js" defer></script>   <!-- ← [v1.14] 헤더 리본 내비 동작 -->
 <link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v1.11] 하단 플로팅 배경음악 플레이어 모양 -->
 <script src="assets/bgm.js"></script>   <!-- ← [v1.11] 배경음악 플레이어 동작   ← [v1.12] defer 제거 — 입장 화면이 뒤 페이지를 그리기 전에 감춤 -->
 <style>
@@ -164,7 +163,7 @@
     background: radial-gradient(ellipse 62% 75% at 50% 50%, rgba(26, 4, 2, 0) 0%, rgba(26, 4, 2, 0.02) 25%, rgba(26, 4, 2, 0.085) 50%, rgba(26, 4, 2, 0.19) 75%, rgba(26, 4, 2, 0.34) 100%); }   /* ← [v1.7] 화면 전체에 한 번만 입히는 조명 — 가운데 밝고 모서리 살짝 어둡게. 사진·바깥 무늬 위, 안내 글·버튼 아래 */
 
   /* 안내 글과 남은 횟수 */
-  .hud { position: absolute; left: 0; right: 0; top: calc(65px + var(--gift-h) + var(--ev-ribbon-push, 0px)); z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }   /* ← [v1.14] 리본 내비가 헤더보다 내려온 만큼(--ev-ribbon-push) 함께 내림 */
+  .hud { position: absolute; left: 0; right: 0; top: calc(65px + var(--gift-h)); z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
   .hud h1 { margin: 0 0 10px; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: capitalize; }   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
@@ -275,7 +274,7 @@
 </head>
 <body>
 
-<header class="top">   <!-- ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+<header class="top" data-tone="clear">   <!-- ← [v1.13 헤더] 헤더 바탕 투명 (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v1.9] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">
