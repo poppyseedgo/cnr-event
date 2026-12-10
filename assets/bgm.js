@@ -3,6 +3,10 @@
  cnr-event / assets/bgm.js — 하단 플로팅 배경음악 플레이어 (A안 · 알약) 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.2  자동재생이 안 되던 문제 수정 (고지 보고 12/10 — "음악이 자동 재생 안 됨")
+     · 원인: v1.0(기본 꺼짐)은 페이지를 떠날 때마다 탭에 want:false 를 적었고, v1.1 은 그 기록을 "직원이 직접 멈춤"으로 읽음
+       → v1.0 때 열어 둔 탭은 멈춘 적이 없는데도 자동재생·첫 클릭 재생이 모두 꺼져 있었음
+     · 기록에 형식 번호(v: 2)를 붙이고 "일시정지 버튼으로 멈춤(userPaused)"만 따로 적음. 형식 번호 없는 옛 기록의 재생 여부는 무시(재생 위치는 그대로 이어 씀)
  - 2026-12-10  v1.1  자동재생 (고지 지시 12/10 — A안: 열자마자 재생 시도, 막히면 화면을 처음 누르는 순간 재생)
      · 페이지를 열면 바로 재생을 시도. 브라우저가 막으면(첫 방문 크롬·사파리·휴대폰 전부) 화면 어디든 처음 클릭·탭·키 입력하는 순간 재생
        (브라우저는 클릭·탭·키만 "사용자가 손댔다"로 인정 — 휠 스크롤·마우스 올리기는 인정하지 않음)
@@ -38,6 +42,7 @@
   var TRACK = { src: 'assets/bgm/christmas-village.mp3', title: 'Christmas Village' };
   var VOL_DEFAULT = 0.7;
   var STATE_KEY = 'cnr-event:bgm';            // 이 탭: 재생 여부·위치·적은 시각 (페이지를 옮겨도 이어 틀기용)
+  var STATE_VER = 2;                          // ← [v1.2] 기록 형식 번호 — 이 번호가 없는 기록(v1.0·v1.1)의 "재생 안 함"은 직접 멈춘 것인지 알 수 없어 무시함
   var VOL_KEY = 'cnr-event:bgm-vol';          // 이 기기: 볼륨
   var BASE_BOTTOM = 20, GAP = 12;             // 화면 아래 여백 · 비켜 갈 요소와의 간격 (px)
   var SW = 3;                                 // 테두리 선 굵기
@@ -92,7 +97,7 @@
   var resumeAt = null;     // 이어 틀 위치 (길이를 받기 전이면 받은 뒤 적용)
 
   function saveState() {
-    write(sessionStorage, STATE_KEY, { want: want, playing: !au.paused, t: au.currentTime || 0, at: Date.now() });
+    write(sessionStorage, STATE_KEY, { v: STATE_VER, userPaused: !want, playing: !au.paused, t: au.currentTime || 0, at: Date.now() });   // ← [v1.2] want 대신 userPaused(직원이 일시정지 버튼으로 멈춤) + 형식 번호
   }
 
   /* ------------------------------------------------------------
@@ -320,7 +325,7 @@
   var lastDur = 0;
   function restore() {
     var s = readJSON(sessionStorage, STATE_KEY);
-    want = s ? !!s.want : true;                // ← [v1.1] 기본은 자동재생 — 이 탭에서 사용자가 직접 멈춘 적이 있을 때만 꺼 둠 (이전: 기본 꺼짐)
+    want = !(s && s.v === STATE_VER && s.userPaused);   // ← [v1.2] 기본은 자동재생 — 이 형식으로 "직원이 직접 멈춤"이 적힌 탭만 꺼 둠 (이전 v1.1: 형식 없는 기록의 want:false 도 멈춤으로 읽어 v1.0 때 열어 둔 탭이 재생되지 않음)
     if (s && isFinite(s.t)) {
       var t = s.t + (s.playing ? Math.max(0, Date.now() - s.at) / 1000 : 0);
       if (au.duration) au.currentTime = t % au.duration; else resumeAt = t;
