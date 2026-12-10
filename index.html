@@ -4,6 +4,12 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.23  송년사는 열 때마다 처음부터 재생 — 새로고침 · 진입(다른 메뉴에서 옴 · 로고로 다시 입장) · 재생 횟수와 무관 (고지 지시 12/10 · 상무님 요청)
+     · 원인: v2.0 의 "끝까지 본 적 있음" 기록(localStorage cnr-event:intro-seen)이 이 기기에 영구히 남아, 한 번 끝까지 본 뒤로는 자동 재생 없이 "다시 보기" 버튼만 보였음
+       (동료 보고: 웹은 한 번만 재생되고 이후 다시 보기만 · 끝까지 본 적 있는 기기는 모바일 · 웹 모두 다시 보기만)
+     · 기록을 쓰지도 읽지도 않음. 이미 남아 있는 기록은 페이지를 열 때 지움(더 쓰지 않는 값)
+     · 로고로 다시 입장할 때도 이 페이지에서 끝까지 본 상태와 상관없이 처음부터 (이전: 끝까지 본 상태면 다시 보기 버튼 그대로)
+     · "송년사 다시 보기" 버튼은 이 페이지에서 영상이 끝났을 때만 보임 — 동작 그대로. 영상 중지 버튼은 만들지 않음(고지 결정)
  - 2026-12-10  v2.22  송년사 영상은 소리 켠 채 자동 재생이 기본 (고지 지시 12/10 · 이전: 무음 자동 재생 + 소리 버튼). 배경음악 쪽은 assets/bgm.js v3.1
      · <video> 의 autoplay · muted 속성 삭제 — 재생 시작과 소리는 스크립트(playIntro) 한 곳에서 정함
      · 입장 화면이 떠 있으면(window.cnrEntryOpen) 영상을 틀지 않고, 입장 클릭 신호(cnr:entered) 안에서 소리 켠 채 처음부터 틂 → 모든 브라우저에서 소리가 남
@@ -849,18 +855,16 @@ video.addEventListener('seeked', capTick);
 video.addEventListener('ended', () => {
   cap.hidden = true;                                        // ← [v2.1] 끝나면 자막 숨김
   ctl.classList.add('ended');                               // ← [v0.5] 버튼 상자 기준으로 변경
-  try { localStorage.setItem('cnr-event:intro-seen', '1'); } catch (_) {}  // 재방문 판단용
-});
+});                                                         // ← [v2.23] "끝까지 봄" 기록(intro-seen) 저장 삭제 — 열 때마다 처음부터 재생
 document.getElementById('replay').addEventListener('click', playIntro);   // ← [v2.22] 소리 켠 채 처음부터 (이전: 무음 · 켜짐 상태 그대로)
-// ← [v2.0] 재방문(끝까지 본 적 있음)이면 자동 재생하지 않고 "다시 보기" 버튼부터
-let introSeen = false; try { introSeen = localStorage.getItem('cnr-event:intro-seen') === '1'; } catch (_) {}
-if (introSeen) ctl.classList.add('ended');                  // ← [v2.22] autoplay 속성이 없어져 멈춤 처리는 필요 없음
-else if (!(window.cnrEntryOpen && window.cnrEntryOpen())) playIntro();   // ← [v2.22] 입장 화면이 떠 있으면 입장 클릭(cnr:entered)에서 시작 (이전: 무음으로 바로 시작)
-// ← [v2.22] 입장(처음 · 로고로 다시) = 새로 시작: 직접 끈 기록을 지우고, 끝까지 본 상태("다시 보기")가 아니면 소리 켠 채 처음부터
+// ← [v2.23] 열 때마다 처음부터 재생 (이전 v2.0: 끝까지 본 적 있으면 자동 재생 없이 "다시 보기" 버튼부터)
+try { localStorage.removeItem('cnr-event:intro-seen'); } catch (_) {}   // ← [v2.23] 더 쓰지 않는 옛 기록 정리
+if (!(window.cnrEntryOpen && window.cnrEntryOpen())) playIntro();       // ← [v2.23] 기록 판정 삭제. 입장 화면이 떠 있으면 입장 클릭(cnr:entered)에서 시작 — v2.22 그대로
+// ← [v2.22] 입장(처음 · 로고로 다시) = 새로 시작: 직접 끈 기록을 지우고 소리 켠 채 처음부터
 //          입장 클릭 안에서 불리므로 사파리 · 아이폰에서도 소리가 남
 addEventListener('cnr:entered', () => {
   try { sessionStorage.removeItem(MUTE_KEY); } catch (_) {}
-  if (!ctl.classList.contains('ended')) playIntro();
+  playIntro();                                              // ← [v2.23] 끝까지 본 상태여도 처음부터 (이전: 'ended' 면 건너뜀)
 });
 </script>
 <script>
