@@ -3,6 +3,10 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.1  헤더 왼쪽 로고("2026 C&R Year-End Celebration")를 누르면 입장 화면으로 (고지 지시 12/10 — 추천안 확정: 첫 페이지로 이동 + 음악 처음부터)
+     · 어느 페이지에서 누르든 첫 페이지(CEO 송년사)로 이동한 뒤 입장 화면을 띄움. 첫 페이지에서 누르면 이동 없이 그 자리에서 입장 화면을 다시 덮음
+     · 입장 화면이 떠 있는 동안 배경음악은 멈춤(shouldSound 한 곳에서 판단) → 다시 입장하면 곡 처음부터 · 송년사 영상도 처음부터(v2.0 과 같은 규칙)
+     · 로고는 페이지 파일을 고치지 않고 이 파일이 헤더의 이름(.top > b)을 버튼으로 바꿈 — 키보드 Enter · Space 도 됨. 모양(손가락 커서)은 bgm.css
  - 2026-12-10  v2.0  입장 화면 + 원형 플레이어 (고지 지시 12/10 — 채팅 미리보기 확정, 입장 화면은 Figma 'C&R Event · 메뉴별 화면 디자인' 98:2 데스크톱 · 98:216 모바일)
      · 입장 화면: 탭에서 처음 연 페이지에만 뜸(이 탭에 "입장함" 기록). 로그인 화면과 같은 별 배경(assets/night-sky.js, 같은 값) 위에 제목 · 환영 문구 · "입장하기"
        - "입장하기"를 누르는 클릭이 브라우저가 인정하는 사용자 동작이라, 그 순간 배경음악을 틂 → 첫 화면에서는 모든 브라우저(사파리 · 휴대폰 포함)에서 확실히 재생
@@ -149,7 +153,7 @@
      ------------------------------------------------------------ */
   var job = 0, gestureArmed = false;
   var GESTURES = ['click', 'keydown', 'touchend'];   // ← [v1.1] 브라우저가 "사용자가 손댔다"로 인정하는 동작 (이전: pointerdown — 누르는 순간 틀면 같은 클릭의 송년사 소리 켜기보다 먼저 소리가 새어 나옴)
-  function shouldSound() { return want && !ducked && !document.prerendering; }
+  function shouldSound() { return want && !ducked && !document.prerendering && !entry; }   // ← [v2.1] 입장 화면이 떠 있는 동안은 소리 없음
 
   function sync() {
     var my = ++job;
@@ -442,12 +446,12 @@
     if (!entry) return;
     write(sessionStorage, ENTRY_KEY, '1');
     document.removeEventListener('play', holdVideo, true);
+    var box = entry;                                                     // ← [v2.1] 입장 화면을 먼저 내림 표시 — shouldSound 가 entry 를 보므로 재생보다 앞에 둠
+    entry = null;                                                        // ← [v2.1] (이전: 재생 뒤에 내림)
     want = true;                                                         // 입장 클릭 = 사용자 동작 → 이 순간 재생 (모든 브라우저)
     saveState(); checkDuck(); sync();
     heldVideos.forEach(function (v) { try { v.currentTime = 0; } catch (_) {} var p = v.play(); if (p && p.catch) p.catch(function () {}); });
     heldVideos = [];
-    var box = entry;
-    entry = null;
     document.documentElement.classList.remove('ev-entry-on');            // 뒤 페이지가 비치며 겹쳐 사라짐
     box.classList.add('out');
     setTimeout(function () {
@@ -458,8 +462,40 @@
     }, 650);
   }
 
+  /* ------------------------------------------------------------
+     13) 헤더 로고 → 입장 화면   // ← [v2.1]
+     ------------------------------------------------------------ */
+  function homeHref() {                                                  // 첫 페이지 주소 — page-snap.js 가 정리한 메뉴 링크를 그대로 씀 (.html 있는/없는 주소 형태가 페이지마다 맞춰져 있음)
+    var a = document.querySelector('.menu a[href="./"], .menu a[href="index.html"], .menu a[href="/"]');
+    return a ? a.getAttribute('href') : 'index.html';
+  }
+  function onHomePage() { var f = location.pathname.split('/').pop().replace(/\.html$/, ''); return f === '' || f === 'index'; }
+  function backToEntry() {
+    if (entry) return;
+    try { sessionStorage.removeItem(ENTRY_KEY); } catch (_) {}
+    want = true;                                                         // 다시 입장하면 재생 (직접 멈춘 기록은 지움)
+    job++; au.pause();                                                   // 지금 소리는 바로 멈춤 (진행 중이던 재생·멈춤 예약도 무효)
+    try { au.currentTime = 0; } catch (_) {}                             // 곡 처음부터
+    resumeAt = null; saveState(); paintPlay(); paintTime();
+    el.classList.remove('vopen');
+    if (!onHomePage()) { location.href = homeHref(); return; }           // 다른 페이지 → 첫 페이지로 이동 (도착하면 입장 화면이 뜸)
+    document.documentElement.classList.add('ev-entry-on');              // 첫 페이지 → 그 자리에서 다시 덮음
+    openEntry();
+  }
+  function bindLogo() {
+    var logo = document.querySelector('.top > b');
+    if (!logo) return;                                                   // 헤더가 없는 페이지
+    logo.classList.add('ev-home');
+    logo.setAttribute('role', 'button');
+    logo.setAttribute('tabindex', '0');
+    logo.setAttribute('aria-label', '입장 화면으로 돌아가기');
+    logo.addEventListener('click', backToEntry);
+    logo.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); backToEntry(); } });
+  }
+
   function mount() {
     document.body.appendChild(el);
+    bindLogo();                                                          // ← [v2.1]
     paintVol(); paintPlay(); restore();
     new ResizeObserver(layoutRing).observe(el); layoutRing();
     watchAvoid();
