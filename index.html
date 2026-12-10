@@ -4,6 +4,7 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.27  헤더 바탕 빨강 (고지 지시 12/10) — data-tone="red", 페이지 배경과 같은 #770000 · 글자 흰색 (모양은 assets/event-core.css v1.14). 화면·동작 코드는 그대로
  - 2026-12-10  v2.26  헤더 리본 내비 걷어냄 → 흰색 헤더 (고지 지시 12/10 · 모양은 assets/event-core.css v1.13) — ribbon-nav.js·css 연결 삭제, 위쪽 여백의 --ev-ribbon-push 되돌림. 헤더 바탕은 투명(data-tone="clear"). 화면·동작 코드는 그대로
  - 2026-12-10  v2.25  헤더 리본 내비 연결 (고지 지시 12/10 · 본체는 assets/ribbon-nav.js·ribbon-nav.css v1.0) — 넓은 화면에서 헤더가 흰 리본 한 줄로 바뀜. 헤더 마크업·화면·동작 코드는 그대로
  - 2026-12-10  v2.24  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
@@ -376,7 +377,7 @@
 <body>
 <canvas id="glitter" aria-hidden="true"></canvas>   <!-- ← [v2.2] 반짝이 배경 -->
 
-<header class="top" data-tone="clear">   <!-- ← [v1.13 헤더] 헤더 바탕 투명 (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
+<header class="top" data-tone="red">   <!-- ← [v2.27] 헤더 바탕 빨강 (이전 v2.26: 투명) (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v2.14] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
     <nav class="menu" aria-label="메뉴">

@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.14  헤더 바탕 data-tone="red" 추가 — #770000(CEO 송년사 페이지 배경색) · 글자 흰색 (고지 지시 12/10, 송년사 페이지)
  - 2026-12-10  v1.13  흰색 헤더 (고지 지시 12/10 — 리본 시안 대신 일자 흰 헤더, 휴대폰도 같은 모양) · 맨 아래 "흰색 헤더" 묶음 한 곳
      · 헤더 바탕 흰색(흐림 막 끔), 이름 · 메뉴 글자 Pretendard 400 · 16px · #d4301f, 지금 메뉴는 진한 글자 + 밑줄. 알약 바탕 없음
      · 넓은 화면: 이름(왼쪽) · 메뉴 5개 · 계정(오른쪽)을 한 줄에 고르게 나눠 놓음 (이전: 주 메뉴 알약 정중앙 + 보조 메뉴 오른쪽)
@@ -244,6 +245,7 @@ header.top .acct-login:hover, header.top .acct-chip:hover { background: rgba(28,
 /* ← [v1.13] 페이지별 헤더 바탕 — data-tone="clear"(투명) · "dark"(검정). 없으면 위의 흰색 */
 header.top[data-tone="clear"] { background: none; box-shadow: none; }   /* ← [v1.13] 투명 */
 header.top[data-tone="dark"] { background: #000; box-shadow: none; }   /* ← [v1.13] 검정 */
+header.top[data-tone="red"] { background: #770000; box-shadow: none; }   /* ← [v1.14] 빨강 — CEO 송년사 페이지 배경색(--bg)과 같은 값 */
 header.top[data-tone] > b,
 header.top[data-tone] .menu a,
 header.top[data-tone] .menus .menu + .menu a:not([aria-current="page"]) { color: #fff; }   /* ← [v1.13] 어두운 바탕: 글자 흰색 */
