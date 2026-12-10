@@ -3,6 +3,7 @@
  cnr-event / assets/ribbon-nav.css — 헤더 리본 내비 모양 (ribbon-nav.js 와 한 쌍)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.3  빨간 리본(띠 배너) 추가 — 리본 그림을 화면 맨 위 고정(z 19)으로, 띠 배너 바탕 끄고 문구만 위에. 밝은 배경 페이지도 빨간 리본은 그대로
  - 2026-12-10  v1.2  리본이 띠 배너 밑으로 살짝 들어감 → 띠 배너(.ev-gift)를 리본 위에 (z-index 21)
  - 2026-12-10  v1.1  메뉴 글자 20 → 16px (리본 두께는 ribbon-nav.js 56)
  - 2026-12-10  v1.0  헤더를 흰 리본 한 줄로 (고지 지시 12/10 — 채팅 시안 v5.5 기준)
@@ -12,10 +13,14 @@
 ============================================================
 */
 .ev-ribbon-band { display: none; }
-html.ev-ribbon .ev-ribbon-band { display: block; position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: 160px; overflow: visible; pointer-events: none; }
-html.ev-ribbon .ev-ribbon-band path { fill: none; stroke: #fff; stroke-linecap: butt; stroke-linejoin: round; }
+html.ev-ribbon .ev-ribbon-band { display: block; position: fixed; left: 0; top: 0; z-index: 19; width: 100%; height: 200px; overflow: visible; pointer-events: none; }   /* ← [v1.3] 화면 맨 위 고정 한 장 — 띠 배너(21)·헤더(20) 글자 아래 (이전: 헤더 안 z-index -1) */
+html.ev-ribbon .ev-ribbon-band path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+html.ev-ribbon .ev-ribbon-menu { stroke: #fff; }
+html.ev-ribbon .ev-ribbon-gift { stroke: #b20000; }   /* ← [v1.3] 빨간 리본 = 띠 배너 바탕색 그대로 */
+html.ev-ribbon .ev-gift { background: none; overflow: visible; }   /* ← [v1.3] 띠 배너 바탕은 빨간 리본이 대신, 문구가 물결 따라 오르내려도 잘리지 않게 */
+html.ev-ribbon .ev-gift-track > * { display: inline-block; transform-origin: 50% 50%; will-change: transform; }
 html.ev-ribbon .top::before { display: none; }
-html.ev-ribbon .ev-gift { z-index: 21; }   /* ← [v1.2] 리본이 띠 배너 밑으로 살짝 들어가므로 띠를 위에 */                     /* 리본이 메뉴 바탕 — 헤더 뒤 흐림 막은 끔 */
+html.ev-ribbon .ev-gift { z-index: 21; }   /* ← [v1.2] 띠 배너 문구를 리본 그림 위에 */                     /* 리본이 메뉴 바탕 — 헤더 뒤 흐림 막은 끔 */
 html.ev-ribbon .menus, html.ev-ribbon .menu { display: contents; } /* 알약 틀을 없애고 링크를 헤더 기준으로 직접 놓음 */
 html.ev-ribbon .ev-ribbon-item {
   position: absolute; left: 0; top: 0; margin: 0; padding: 0; border-radius: 0; background: none; transform-origin: 50% 50%; will-change: transform;
@@ -35,7 +40,7 @@ html.ev-ribbon .top .acct-login, html.ev-ribbon .top .acct-chip { border-color: 
 html.ev-ribbon .top .acct-login:hover, html.ev-ribbon .top .acct-chip:hover { background: rgba(28, 28, 26, 0.12); }
 
 /* 밝은 배경 페이지 */
-html.ev-ribbon .tone-light .ev-ribbon-band path { stroke: #1c1c1a; }
+html.ev-ribbon .tone-light .ev-ribbon-menu { stroke: #1c1c1a; }   /* ← [v1.3] 흰 리본만 검게 — 빨간 리본은 그대로 */
 html.ev-ribbon .tone-light .ev-ribbon-item,
 html.ev-ribbon .tone-light .menus .menu + .menu a.ev-ribbon-item:not([aria-current="page"]) { color: #fff; }
 html.ev-ribbon .tone-light .menu a.ev-ribbon-item:hover,
