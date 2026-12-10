@@ -3,6 +3,12 @@
  cnr-event / assets/bgm.js — 하단 플로팅 배경음악 플레이어 (A안 · 알약) 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.1  자동재생 (고지 지시 12/10 — A안: 열자마자 재생 시도, 막히면 화면을 처음 누르는 순간 재생)
+     · 페이지를 열면 바로 재생을 시도. 브라우저가 막으면(첫 방문 크롬·사파리·휴대폰 전부) 화면 어디든 처음 클릭·탭·키 입력하는 순간 재생
+       (브라우저는 클릭·탭·키만 "사용자가 손댔다"로 인정 — 휠 스크롤·마우스 올리기는 인정하지 않음)
+     · 사용자가 일시정지를 누르면 그 탭에서는 메뉴를 옮겨도 다시 틀지 않음. 새로 접속하면 다시 자동재생
+     · 첫 클릭이 송년사 "소리 켜기"면 배경음악을 키우지 않고 바로 멈춤 — 소리를 키우기 직전에 다른 소리가 나는지 다시 확인
+     · 첫 클릭이 재생 버튼이면 버튼 동작에 맡김 (같은 클릭으로 틀었다가 곧바로 멈추던 문제 방지)
  - 2026-12-10  v1.0  최초 작성 (고지 지시 12/10 — 채팅 프로토타입 A/B/C 중 A안 확정, 음악은 업로드한 "Christmas Village – Aaron Kenny")
      · 재생/일시정지 · 테두리 타임라인(둘레 = 100, 누르거나 끌어서 이동) · 볼륨(창 안 슬라이더) · 소리에 반응하는 블러
      · 소리 분석: 브라우저의 Web Audio 분석기로 매 장 저음·중음·고음 세기를 재서 CSS 변수(--bgm-lo/mid/hi)에 넣음
@@ -120,6 +126,7 @@
      5) 재생 상태 맞추기 — 실제로 소리를 낼지는 여기 한 곳에서 정함 (want && !ducked)
      ------------------------------------------------------------ */
   var job = 0, gestureArmed = false;
+  var GESTURES = ['click', 'keydown', 'touchend'];   // ← [v1.1] 브라우저가 "사용자가 손댔다"로 인정하는 동작 (이전: pointerdown — 누르는 순간 틀면 같은 클릭의 송년사 소리 켜기보다 먼저 소리가 새어 나옴)
   function shouldSound() { return want && !ducked && !document.prerendering; }
 
   function sync() {
@@ -134,6 +141,7 @@
     Promise.all([resumed, played]).then(function () {
       if (my !== job) return;
       if (web && ctx.state !== 'running') throw new Error('suspended');   // 소리 길이 막혀 있으면 재생해도 무음 → 막힌 것으로 처리
+      if (!duckOverride && otherAudible()) { ducked = true; job++; au.pause(); paintPlay(); return; }   // ← [v1.1] 소리를 키우기 직전 다시 확인 — 같은 클릭으로 송년사 소리가 켜졌으면 키우지 않고 멈춤 (소리 이벤트보다 먼저 올 수 있어서)
       if (web) ramp(fadeG, 1, FADE); else au.volume = vol;
       paintPlay();
     }).catch(function () {
@@ -155,12 +163,13 @@
   function armGesture() {
     if (gestureArmed) return;
     gestureArmed = true;
-    var go = function () {
+    var go = function (e) {
+      if (playBtn.contains(e.target)) return;    // ← [v1.1] 재생 버튼을 처음 누른 경우는 버튼 동작에 맡김 (여기서 먼저 틀면 버튼이 곧바로 멈춰 버림)
       gestureArmed = false;
-      ['pointerdown', 'keydown', 'touchend'].forEach(function (n) { document.removeEventListener(n, go, true); });
+      GESTURES.forEach(function (n) { document.removeEventListener(n, go, true); });
       if (shouldSound()) sync();
     };
-    ['pointerdown', 'keydown', 'touchend'].forEach(function (n) { document.addEventListener(n, go, true); });
+    GESTURES.forEach(function (n) { document.addEventListener(n, go, true); });
   }
 
   /* ------------------------------------------------------------
@@ -311,7 +320,7 @@
   var lastDur = 0;
   function restore() {
     var s = readJSON(sessionStorage, STATE_KEY);
-    want = !!(s && s.want);
+    want = s ? !!s.want : true;                // ← [v1.1] 기본은 자동재생 — 이 탭에서 사용자가 직접 멈춘 적이 있을 때만 꺼 둠 (이전: 기본 꺼짐)
     if (s && isFinite(s.t)) {
       var t = s.t + (s.playing ? Math.max(0, Date.now() - s.at) / 1000 : 0);
       if (au.duration) au.currentTime = t % au.duration; else resumeAt = t;
