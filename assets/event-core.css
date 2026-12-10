@@ -3,6 +3,12 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.17  데스크톱 헤더 글자 17 → 16px (고지 지시 12/11) — 휴대폰 16px 그대로
+     · 바뀐 이름 기준 실측: 16px 1086 · 15px 1036 → 1100px 이상 16px, 1061~1099px 15px, 761~1060px 14px(기존)
+ - 2026-12-10  v1.16  데스크톱 헤더 글자 20 → 17px (고지 지시 12/10, 메뉴 이름 변경과 함께) — 휴대폰 16px 그대로
+     · 바뀐 메뉴 이름 기준 실측: 한 줄에 필요한 폭 17px 1118 · 15px 1022 → 1160px 이상 17px, 1061~1159px 15px, 761~1060px 14px(기존)
+ - 2026-12-10  v1.15  헤더 글자 크기 (고지 지시 12/10) — 데스크톱 16 → 20px, 휴대폰 14 → 16px (이름 · 메뉴 모두)
+     · 20px 로 한 줄에 다 들어가지 않는 1061~1259px 창은 16px, 761~1060px 는 기존 14px
  - 2026-12-10  v1.14  헤더 바탕 data-tone="red" 추가 — #770000(CEO 송년사 페이지 배경색) · 글자 흰색 (고지 지시 12/10, 송년사 페이지)
  - 2026-12-10  v1.13  흰색 헤더 (고지 지시 12/10 — 리본 시안 대신 일자 흰 헤더, 휴대폰도 같은 모양) · 맨 아래 "흰색 헤더" 묶음 한 곳
      · 헤더 바탕 흰색(흐림 막 끔), 이름 · 메뉴 글자 Pretendard 400 · 16px · #d4301f, 지금 메뉴는 진한 글자 + 밑줄. 알약 바탕 없음
@@ -219,7 +225,7 @@ header.top { background: #fff; }   /* ← [v1.13] 흰 바탕 */
 header.top::before { display: none; }   /* ← [v1.13] 흐림 막 끔 */
 header.top > b { font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 16px; font-weight: 400; text-transform: uppercase; color: #d4301f; }   /* ← [v1.13] 이름도 메뉴와 같은 글꼴 (대문자) */
 header.top .menu, header.top .menus .menu + .menu { padding: 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }   /* ← [v1.13] 알약 바탕 없음 */
-header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]) { padding: 8px 10px; border-radius: 0; background: none; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 16px; font-weight: 400; color: #d4301f; }   /* ← [v1.13] 메뉴 글자 */
+header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]) { padding: 8px 10px; border-radius: 0; background: none; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 16px; font-weight: 400; color: #d4301f; }   /* ← [v1.13] 메뉴 글자   ← [v1.15] 16 → 20px   ← [v1.16] 20 → 17px   ← [v1.17] 17 → 16px */
 header.top .menu a:hover, header.top .menus .menu + .menu a:not([aria-current="page"]):hover { color: #1c1c1a; background: none; }   /* ← [v1.13] */
 header.top .menu a[aria-current="page"] { color: #1c1c1a; background: none; font-weight: 400; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }   /* ← [v1.13] 지금 보는 메뉴: 진한 글자 + 밑줄 */
 header.top .menu a:focus-visible, header.top > b:focus-visible { outline: 2px solid #1c1c1a; outline-offset: 2px; }   /* ← [v1.13] */
@@ -233,14 +239,17 @@ header.top .acct-login:hover, header.top .acct-chip:hover { background: rgba(28,
   header.top .menus, header.top .menu { display: contents; }   /* ← [v1.13] 메뉴 묶음 틀을 풀어 링크가 고르게 놓이게 */
   header.top .menus .menu:first-child { position: static; transform: none; }   /* ← [v1.13] 정중앙 고정 해제 */
 }
+@media (min-width: 1061px) and (max-width: 1099px) {   /* ← [v1.17] 16px 실측 1086 → 1100 미만만 15px (v1.16: 1159 까지) */
+  header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]), header.top > b { font-size: 15px; }   /* ← [v1.16] 17px 로는 한 줄에 다 안 들어가는 폭(실측 1118 + 여유) — 1061~1159px 는 15px (v1.15: 1061~1259px 16px) */
+}
 @media (min-width: 761px) and (max-width: 1060px) {
   header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]) { padding: 8px 6px; font-size: 14px; }   /* ← [v1.13] 좁은 창: 한 줄에 들어가게 */
   header.top > b { font-size: 14px; }   /* ← [v1.13] */
 }
 @media (max-width: 760px) {
   header.top { padding-bottom: 0; background: #fff; }   /* ← [v1.13] 휴대폰도 흰 바탕 (팀·동호회 페이지의 흐림 그라데이션 바탕을 덮음) */
-  header.top > b { font-size: 14px; }   /* ← [v1.13] */
-  header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]) { padding: 10px 12px; font-size: 14px; }   /* ← [v1.13] 메뉴 줄: 옆으로 밀기는 그대로(.menus overflow-x) */
+  header.top > b { font-size: 16px; }   /* ← [v1.15] 휴대폰 14 → 16px */
+  header.top .menu a, header.top .menus .menu + .menu a:not([aria-current="page"]) { padding: 10px 12px; font-size: 16px; }   /* ← [v1.15] 14 → 16px */   /* ← [v1.13] 메뉴 줄: 옆으로 밀기는 그대로(.menus overflow-x) */
 }
 /* ← [v1.13] 페이지별 헤더 바탕 — data-tone="clear"(투명) · "dark"(검정). 없으면 위의 흰색 */
 header.top[data-tone="clear"] { background: none; box-shadow: none; }   /* ← [v1.13] 투명 */
