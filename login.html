@@ -4,6 +4,7 @@
  cnr-event / login.html — 로그인
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.4  바깥 틀(app.html) 안쪽 창에서 열리면 스스로 틀 밖(화면 전체)으로 나감 — 회사(마이크로소프트) 로그인 화면은 안쪽 창에서 열 수 없기 때문 (배경음악 바깥 틀 구조, bgm.js v3.0). 로그인 동작 · 화면은 그대로
  - 2026-12-08  v1.3  사이트 이름을 "2026 C&R Year-End Celebration" 으로 (고지 지시 12/08 · 이전: C&R EVENT) — 로그인 화면 제목 · 브라우저 탭 제목(title). 제목 글꼴은 Instrument Serif 400 (이전: 명조 500). 동작 코드는 그대로
  - 2026-12-08  v1.2  배경 별에 번짐 0.34 를 입힘 (고지 확정 12/08, 채팅 비교 미리보기에서 고른 값). 별 색 · 방향 · 빽빽함 · 흐름 · 깜빡임과 로그인 동작 · 문구는 v1.1 과 같음
      · 그리는 코드는 assets/night-sky.js v1.2 (bloom 옵션)
@@ -21,6 +22,7 @@
 -->
 <html lang="ko">
 <head>
+<script>if (window.top !== window) { try { window.top.location.replace(location.href); } catch (_) {} }</script>   <!-- ← [v1.4] 틀 안쪽 창이면 화면 전체로 나감 (회사 로그인은 안쪽 창에서 열리지 않음) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
