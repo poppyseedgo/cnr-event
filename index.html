@@ -4,6 +4,7 @@
  cnr-event / index.html — 첫 페이지 (CEO 송년사 + 월 카드 링)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v2.25  헤더 리본 내비 연결 (고지 지시 12/10 · 본체는 assets/ribbon-nav.js·ribbon-nav.css v1.0) — 넓은 화면에서 헤더가 흰 리본 한 줄로 바뀜. 헤더 마크업·화면·동작 코드는 그대로
  - 2026-12-10  v2.24  글꼴 묶음 주소에서 Petit Formal Script 를 뺌 — 사이트 전체에서 Instrument Serif 로 교체됨 (고지 지시 12/10 — 검토 버그 3). 주소는 전 페이지 같은 값 그대로(한 번 받으면 같이 씀)
  - 2026-12-10  v2.23  송년사는 열 때마다 처음부터 재생 — 새로고침 · 진입(다른 메뉴에서 옴 · 로고로 다시 입장) · 재생 횟수와 무관 (고지 지시 12/10 · 상무님 요청)
      · 원인: v2.0 의 "끝까지 본 적 있음" 기록(localStorage cnr-event:intro-seen)이 이 기기에 영구히 남아, 한 번 끝까지 본 뒤로는 자동 재생 없이 "다시 보기" 버튼만 보였음
@@ -207,6 +208,8 @@
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v2.6] 공통 틀: 헤더 계정 자리·스켈레톤 -->
 <script src="assets/vendor/supabase-2.120.0.js"></script>   <!-- ← [v2.6] 서버 연결 라이브러리 -->
 <script src="assets/event-core.js"></script>   <!-- ← [v2.6] 로그인 상태·서버 함수 호출 -->
+<link rel="stylesheet" href="assets/ribbon-nav.css">   <!-- ← [v2.25] 헤더 리본 내비 모양 -->
+<script src="assets/ribbon-nav.js" defer></script>   <!-- ← [v2.25] 헤더 리본 내비 동작 -->
 <link rel="stylesheet" href="assets/bgm.css">   <!-- ← [v2.20] 하단 플로팅 배경음악 플레이어 모양 -->
 <script src="assets/bgm.js"></script>   <!-- ← [v2.20] 배경음악 플레이어 동작   ← [v2.21] defer 제거 — 입장 화면이 뒤 페이지를 그리기 전에 감춤 -->
 <style>
