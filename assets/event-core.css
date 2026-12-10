@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.12  짧은 안내(.ev-toast)가 하단 배경음악 플레이어와 겹치지 않게 — 아래 여백을 플레이어 윗변(--ev-bgm-top, bgm.js 가 넣음) + 12 로 (최소 96 그대로)
  - 2026-12-09  v1.11  띠 배너를 누르면 뜨는 영상 창(.ev-film) 추가 + 띠 흐름을 스크립트가 직접 돌리도록 변경 (고지 지시 12/09 · event-core.js v1.8 과 한 쌍)
      · 영상 창: 검은 바탕이 화면 전체를 덮음. 가로 화면은 꽉 채우고, 세로 휴대폰은 영상·버튼을 90도 눕혀 꽉 채움 (고지 선택 C안)
      · 자막이 잘리지 않게 위아래 잘림은 7%, 세로로 긴 PC 창의 좌우 잘림은 24% 까지만 — 그보다 길쭉한 화면만 검은 여백
@@ -150,7 +151,7 @@ html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 �
 @keyframes sk-shimmer { to { transform: translateX(100%); } }
 
 /* 짧은 안내 */
-.ev-toast { position: fixed; left: 50%; bottom: 96px; z-index: 90; max-width: min(88vw, 420px); padding: 12px 18px; border-radius: 14px; background: rgba(20, 20, 18, 0.92); color: #fff; font-size: 14px; line-height: 1.5; text-align: center; opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.ev-toast { position: fixed; left: 50%; bottom: max(96px, calc(var(--ev-bgm-top, 0px) + 12px)); z-index: 90; max-width: min(88vw, 420px); padding: 12px 18px; border-radius: 14px; background: rgba(20, 20, 18, 0.92); color: #fff; font-size: 14px; line-height: 1.5; text-align: center; opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }   /* ← [v1.12] 아래 여백: 배경음악 플레이어 위로 */
 .ev-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ← [v1.6] 밝은 배경용 헤더 — body.tone-light 인 페이지만 (색만 바꿈, 자리·크기는 위 규칙 그대로) */
