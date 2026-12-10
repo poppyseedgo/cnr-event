@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.20  헤더 아래 선(data-line) 0.5 → 0.75px, 불투명도 70 → 37% (고지 지시 12/11)
  - 2026-12-11  v1.19  헤더 아래 선(data-line) 1px → 0.5px, 흰색 불투명도 70% (고지 지시 12/11)
  - 2026-12-11  v1.18  헤더 data-line 표시 추가 — 아래 흰 선 1px (고지 지시 12/11, 포춘 쿠키 페이지)
  - 2026-12-11  v1.17  데스크톱 헤더 글자 17 → 16px (고지 지시 12/11) — 휴대폰 16px 그대로
@@ -256,7 +257,7 @@ header.top .acct-login:hover, header.top .acct-chip:hover { background: rgba(28,
 /* ← [v1.13] 페이지별 헤더 바탕 — data-tone="clear"(투명) · "dark"(검정). 없으면 위의 흰색 */
 header.top[data-tone="clear"] { background: none; box-shadow: none; }   /* ← [v1.13] 투명 */
 header.top[data-tone="dark"] { background: #000; box-shadow: none; }   /* ← [v1.13] 검정 */
-header.top[data-line] { border-bottom: 0.5px solid rgba(255, 255, 255, 0.7); }   /* ← [v1.18] 아래 흰 선 (포춘 쿠키)   ← [v1.19] 1px → 0.5px · 불투명도 70% */
+header.top[data-line] { border-bottom: 0.75px solid rgba(255, 255, 255, 0.37); }   /* ← [v1.18] 아래 흰 선 (포춘 쿠키)   ← [v1.20] 0.75px · 불투명도 37% (v1.19: 0.5px · 70%) */
 header.top[data-tone="red"] { background: #770000; box-shadow: none; }   /* ← [v1.14] 빨강 — CEO 송년사 페이지 배경색(--bg)과 같은 값 */
 header.top[data-tone] > b,
 header.top[data-tone] .menu a,
