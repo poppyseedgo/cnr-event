@@ -4,6 +4,11 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.13  저장·공유 이미지의 글꼴·이름표를 지금 화면과 맞춤 (고지 지시 12/10 — 검토 버그 3)
+     · 제목 "Fortune Cookie": Petit Formal Script → Instrument Serif (화면 제목과 같은 글꼴 — Petit Formal Script 는 사이트 전체에서 Instrument Serif 로 교체됨)
+     · 쪽지 아래 이름표: "C & R   E V E N T   ·   2 0 2 6"(Pretendard) → "2026 C&R Year-End Celebration"(Instrument Serif — 12/08 사이트 이름 · 글꼴)
+     · 글꼴 묶음 주소에서 Petit Formal Script 를 뺌 (전 페이지 같은 주소)
+     · 쪽지 아래 버튼 줄(.acts)에 data-bgm-avoid — 휴대폰에서 원형 플레이어가 '지우기' · '한 번 더 뽑기' 를 가리던 것(실측 31% · 13%) → 버튼이 보일 때 플레이어가 그 위로 비켜 감 (검토 버그 1 후속)
  - 2026-12-10  v1.12  배경음악 입장 화면 + 원형 플레이어 (고지 지시 12/10 · 본체는 assets/bgm.js·bgm.css v2.0) — bgm.js 를 defer 없이 읽음(입장 화면 전 깜빡임 방지). 화면·동작 코드는 그대로
  - 2026-12-10  v1.11  하단 플로팅 배경음악 플레이어 연결 (고지 지시 12/10 · A안 — 본체는 assets/bgm.js·bgm.css). 문구 상자 버튼(.jar)에 data-bgm-avoid — 휴대폰처럼 가로로 겹치면 플레이어가 그 위로 비켜 감. 화면·동작 코드는 그대로
  - 2026-12-09  v1.10  휴대폰에서 접시와 포춘 쿠키를 크게 (고지 지시 12/09 — 보낸 휴대폰 화면 크기 기준)
@@ -123,7 +128,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>   <!-- ← [page-snap v1.2] 글꼴 서버에 미리 연결 -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>   <!-- ← [page-snap v1.2] -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=Petit+Formal+Script&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=42dot+Sans:wght@400&display=swap">   <!-- ← [page-snap v1.2] 글꼴 묶음을 전 페이지 같은 주소로 통일 (한 번 받은 것을 모든 페이지가 재사용) -->   <!-- ← [v1.13] Petit Formal Script 뺌 -->
 <link rel="stylesheet" href="assets/page-snap.css">   <!-- ← [page-snap] 스크롤로 넘길 때 올라붙는 전환 -->
 <script src="assets/page-snap.js" data-prev="index.html" data-next="wall.html"></script>   <!-- ← [page-snap] 위로 = CEO 송년사, 아래로 = Wall -->
 <link rel="stylesheet" href="assets/event-core.css">   <!-- ← [v0.7] 공통 틀: 헤더 계정 자리·스켈레톤 -->
@@ -303,7 +308,7 @@
     <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
     <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
   </div>
-  <div class="acts" id="acts">   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->
+  <div class="acts" id="acts" data-bgm-avoid>   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->   <!-- ← [v1.13] 배경음악 플레이어가 겹치면 이 위로 비켜 감 — 쪽지가 떠서 버튼이 보일 때만 (bgm.js v3.2: 투명할 때는 비켜 가지 않음) -->
     <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
     <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
     <button class="btn" id="againBtn" type="button"></button>
@@ -602,9 +607,9 @@ function wrapLines(c, text, maxW) {                          // 띄어쓰기 단
 }
 async function makeCard(note) {
   const p = PLATES[plate], CW = 1080, CH = 1350, k = CW / PW, oy = (CH - PH * k) / 2;   // 사진을 폭에 맞추고 위아래 가운데
-  const serif = '500 44px "Noto Serif KR", serif', small = '500 22px "Pretendard Variable", Pretendard, sans-serif', script = '400 76px "Petit Formal Script", serif';
+  const serif = '500 44px "Noto Serif KR", serif', small = '400 30px "Instrument Serif", serif', script = '400 88px "Instrument Serif", serif';   // ← [v1.13] 제목 Petit Formal Script 76px → Instrument Serif 88px · 이름표 Pretendard 22px → Instrument Serif 30px
   const [photo, whole] = await Promise.all([loadImg(p.photo), loadImg(p.cookie),   // ← [v1.5] 온전한 쿠키 (이전: 금 간 쿠키)
-    document.fonts ? Promise.all([document.fonts.load(serif, note.body), document.fonts.load(script, 'Fortune Cookie'), document.fonts.load(small, 'C&R EVENT 2026')]).catch(() => {}) : null]);
+    document.fonts ? Promise.all([document.fonts.load(serif, note.body), document.fonts.load(script, 'Fortune Cookie'), document.fonts.load(small, '2026 C&R Year-End Celebration')]).catch(() => {}) : null]);   // ← [v1.13] 이름표 글자로 글꼴을 미리 받음 (이전: 'C&R EVENT 2026')
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const c = cv.getContext('2d');
   c.fillStyle = p.edge; c.fillRect(0, 0, CW, CH);
   c.drawImage(photo, 0, oy, CW, PH * k);
@@ -625,7 +630,7 @@ async function makeCard(note) {
   c.fillStyle = '#8a1d12';
   lines.forEach((t, i) => c.fillText(t, CW / 2, y + 54 + lh / 2 + i * lh));
   c.font = small; c.fillStyle = '#b98a55';
-  c.fillText('C & R   E V E N T   ·   2 0 2 6', CW / 2, y + h - 40);
+  c.fillText('2026 C&R Year-End Celebration', CW / 2, y + h - 40);   // ← [v1.13] 사이트 이름 (이전: C & R   E V E N T   ·   2 0 2 6)
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
   if (!blob) throw new Error('CARD');
   return new File([blob], 'fortune-cookie-' + note.seq + '.jpg', { type: 'image/jpeg' });

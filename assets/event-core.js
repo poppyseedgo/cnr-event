@@ -3,6 +3,10 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-10  v1.9  검토 버그 2 · 사소한 것 (고지 지시 12/10)
+     · 약속된 오류 코드에 FORTUNE_NOT_FOUND(이미 지워진 문구) 추가 — 서버 fortune_delete 가 보내는 코드인데 목록에 없어 UNKNOWN 으로 바뀌었음
+       → 포춘 쿠키 문구 상자에서 이미 지워진 문구를 지우면 "지우지 못했어요"가 뜨고 상자에 그 문구가 남아 보이던 문제 (fortune.html 은 이미 이 코드를 처리하고 있음)
+     · 잠금 안내 창의 별 그리는 파일 주소에 판 번호(?v=1.2) — 사주 · 로그인 페이지와 같은 주소라 한 번만 받음
  - 2026-12-09  v1.8  띠 배너를 누르면 화면 전체를 덮는 영상 창 + 띠 배너가 깜빡이며 튀던 문제 수정 (고지 지시 12/09 · 모양은 event-core.css v1.11)
      · 영상 창: 띠를 누르면(키보드 Enter 포함) 검은 바탕이 화면 전체를 덮고 예고 영상이 소리를 켠 채 재생. 닫기 버튼·Esc 로 닫음. 끝나면 마지막 장면에 멈춤
        - 가로 화면은 화면에 꽉 차게, 세로 휴대폰은 영상을 90도 눕혀 꽉 차게 (고지 선택 C안). 영상 파일은 띠를 처음 누를 때 받음
@@ -63,7 +67,7 @@
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
   var SAJU_HINT_KEY = 'cnr-event:saju-open';                       // ← [v1.3] 지난 확인에서 사주운세가 열려 있었는지 (자물쇠를 먼저 그리는 용도로만 씀)
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)
-  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM', 'SAJU_LOCKED', 'SAJU_ALREADY', 'INVALID_BIRTH'];   // ← [v1.4] 사주운세 3종 추가   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
+  var ERROR_CODES = ['NOT_SIGNED_IN', 'NOT_ALLOWED', 'INVALID_RECIPIENT', 'EMPTY_BODY', 'BODY_TOO_LONG', 'AUTHOR_LIMIT', 'RECIPIENT_LIMIT', 'FORTUNE_LIMIT', 'FORTUNE_EXHAUSTED', 'NOTE_NOT_FOUND', 'TEAM_ALREADY', 'INVALID_TEAM', 'SAJU_LOCKED', 'SAJU_ALREADY', 'INVALID_BIRTH', 'FORTUNE_NOT_FOUND'];   // ← [v1.9] FORTUNE_NOT_FOUND 추가 (이미 지워진 문구 — 서버 fortune_delete)   // ← [v1.4] 사주운세 3종 추가   // ← [v1.2] 팀 전체 글의 거절 코드 2개 추가
   var RULES_DEFAULT = { wall_max_per_author: null, wall_max_per_recipient: null, wall_body_max: 200, fortune_max: 7, fortune_total: 77 };   // ← [v1.1] Wall 글 수 제한 7·3 → null(제한 없음)   // 서버 값을 받기 전 안내 문구용 — 판정은 늘 서버가 함
 
   // 로그인 창에서 돌아올 때 붙는 오류 (라이브러리가 주소를 정리하기 전에 먼저 읽어 둠)
@@ -394,7 +398,7 @@
     if (window.cnrNightSky) { skyStop = window.cnrNightSky.start(gate.querySelector('.ev-gate-sky canvas')); return; }
     if (skyLoading) return;
     skyLoading = true;                                             // 별 그리는 파일은 창이 처음 열릴 때 한 번만 불러옴 (사주 페이지는 이미 갖고 있음)
-    var s = document.createElement('script'); s.src = 'assets/night-sky.js';
+    var s = document.createElement('script'); s.src = 'assets/night-sky.js?v=1.2';   // ← [v1.9] 판 번호 — 사주 · 로그인 페이지 · bgm.js 입장 화면과 같은 주소 (이전: 번호 없음 → 같은 파일을 두 번 받음)
     s.onload = startSky; s.onerror = function () { skyLoading = false; };   // 못 불러오면 별 없이 밤하늘 바탕만 보임
     document.head.appendChild(s);
   }
