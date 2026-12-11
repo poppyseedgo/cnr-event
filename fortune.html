@@ -4,7 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
- - 2026-12-11  v1.20  포춘 쿠키 대기 움직임 (고지 지시 12/11) — 누르기 전까지 3초마다 깨지기 직전처럼 좌우로 짧게 떨림(±4°, 앞 0.75초만 움직이고 나머지 정지). CSS 한 개라 JS 타이머 없음. 누르는 순간(busy)·쪽지(open·view)·다 뽑음(done)·움직임 줄이기 설정에서는 멈춤. 이전 반짝임 조합 프로토타입은 쓰지 않음
+ - 2026-12-11  v1.20  포춘 쿠키 대기 움직임 (고지 지시 12/11) — 누르기 전까지 3초마다 깨지기 직전처럼 좌우로 짧게 떨림(±3° — 12/11 4°에서 줄임, 앞 0.75초만 움직이고 나머지 정지). CSS 한 개라 JS 타이머 없음. 누르는 순간(busy)·쪽지(open·view)·다 뽑음(done)·움직임 줄이기 설정에서는 멈춤. 이전 반짝임 조합 프로토타입은 쓰지 않음
  - 2026-12-11  v1.19  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
  - 2026-12-11  v1.18  헤더 아래 흰 선 1px (고지 지시 12/11) — 투명 바탕 그대로, data-line 표시만 추가 (모양은 assets/event-core.css v1.18)
  - 2026-12-11  v1.17  헤더 메뉴 이름 수정 (고지 지시 12/11) — 포춘 쿠키 Gotch! → 포춘 쿠키 Gotcha!(오타) · 동호회·팀·사진첩 → 동호회*팀*사진첩(가운뎃점 대신 별표)
@@ -200,7 +200,7 @@
   .scene.open .crackimg { opacity: 1; }
   .scene.open .whole { opacity: 0; }
   .scene:not(.busy):not(.open):not(.view):not(.done) .whole { transform-origin: 50% 85%; animation: idleWiggle 3s ease-in-out 1s infinite; }   /* ← [v1.20] 대기 중 좌우 떨림 (회전축은 쿠키 아래쪽 — 접시 위에서 흔들리게) */
-  @keyframes idleWiggle { 0%, 25%, 100% { transform: rotate(0); } 3% { transform: rotate(-4deg); } 7% { transform: rotate(4deg); } 11% { transform: rotate(-3.2deg); } 15% { transform: rotate(2.4deg); } 19% { transform: rotate(-1.2deg); } }   /* ← [v1.20] 앞 25%(0.75초)만 떨고 나머지는 정지 */
+  @keyframes idleWiggle { 0%, 25%, 100% { transform: rotate(0); } 3% { transform: rotate(-3deg); } 7% { transform: rotate(3deg); } 11% { transform: rotate(-2.4deg); } 15% { transform: rotate(1.8deg); } 19% { transform: rotate(-0.9deg); } }   /* ← [v1.20] 앞 25%(0.75초)만 떨고 나머지는 정지 */
   @media (prefers-reduced-motion: reduce) { .scene .whole { animation: none !important; } }   /* ← [v1.20] 움직임 줄이기 설정이면 떨지 않음 */
   .cookie { position: absolute; border: 0; padding: 0; background: none; border-radius: 40% 40% 30% 30%; }
   .scene.busy .cookie, .scene.open .cookie { cursor: default; }
