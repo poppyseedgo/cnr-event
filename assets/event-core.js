@@ -3,6 +3,14 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.10  헤더 메뉴 가운데 정렬 — 지금 보는 메뉴의 글자가 화면 정중앙에 (고지 확정 12/11: 휴대폰 A안 · PC B안. 모양은 event-core.css v1.22 · 전환은 page-snap.css v1.5)
+     · 원인(휴대폰): 이전 showCurrentMenu 는 ① 메뉴 줄 양 끝에 여백이 없어 첫 메뉴 · 마지막 메뉴가 가운데까지 밀리지 않았고
+       ② 글꼴이 오기 전에 한 번만 재서 몇 px 씩 어긋났고 ③ 새 페이지가 맨 앞(0)에서 시작해 툭 건너뛰었음
+       → 양 끝 여백을 "화면 절반 − 끝 메뉴 절반"으로 · 크기가 바뀔 때마다 다시 맞춤 · 떠난 페이지의 위치에서 시작해 0.45초 미끄러짐
+     · PC: 메뉴 줄 전체가 옆으로 미끄러져 지금 메뉴가 정중앙에. 이름 · 계정은 제자리 (5-3 menuLayout)
+     · 메뉴 줄을 마우스로도 움직일 수 있게 — 끌기 · 휠 한 칸에 메뉴 한 칸 (이전: 휴대폰 줄은 손가락으로만 밀 수 있어 좁은 PC 창에서 숨은 메뉴에 갈 수 없었음.
+       PC 줄도 끝 메뉴를 보고 있으면 반대쪽 끝 메뉴가 흐림 밖으로 나가서 같은 방법으로 꺼냄)
+     · 판정(메뉴 한가운데 − 화면 한가운데)은 menuGap 한 곳. 메뉴 묶음은 각 페이지의 .menu-track 안에 있음 (HTML 5개 파일에 추가)
  - 2026-12-10  v1.9  검토 버그 2 · 사소한 것 (고지 지시 12/10)
      · 약속된 오류 코드에 FORTUNE_NOT_FOUND(이미 지워진 문구) 추가 — 서버 fortune_delete 가 보내는 코드인데 목록에 없어 UNKNOWN 으로 바뀌었음
        → 포춘 쿠키 문구 상자에서 이미 지워진 문구를 지우면 "지우지 못했어요"가 뜨고 상자에 그 문구가 남아 보이던 문제 (fortune.html 은 이미 이 코드를 처리하고 있음)
@@ -231,7 +239,7 @@
   function mountAccount() {
     var top = document.querySelector('header.top'); if (!top || box) return;
     box = document.createElement('div'); box.className = 'acct'; top.appendChild(box);
-    renderAccount(); syncMenu(); showCurrentMenu();                // ← [v1.3]
+    renderAccount(); syncMenu(); menuInit(); menuWatchAcct();      // ← [v1.3]   ← [v1.10] showCurrentMenu → menuInit(보통은 menuInitEarly 가 이미 맞춤) + 계정 자리 폭 지켜보기
   }
   document.addEventListener('click', closeMenu);
 
@@ -442,11 +450,160 @@
     if (!sajuUnlocked()) { e.preventDefault(); openGate(a); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeGate(); });
-  function showCurrentMenu() {                                     // 휴대폰: 옆으로 미는 메뉴 줄에서 현재 메뉴를 가운데로
-    var strip = document.querySelector('.top .menus'), cur = strip && strip.querySelector('a[aria-current="page"]');
-    if (!cur || strip.scrollWidth <= strip.clientWidth) return;
-    var s = strip.getBoundingClientRect(), c = cur.getBoundingClientRect();
-    strip.scrollLeft += (c.left + c.width / 2) - (s.left + s.width / 2);
+  // ← [v1.10] (이전 showCurrentMenu 삭제 — 휴대폰에서 끝 메뉴가 가운데에 오지 못하고, 글꼴 적용 전에 한 번만 재서 어긋나던 함수. 아래 5-3 으로 대체)
+
+  /* ------------------------------------------------------------
+     5-3) 헤더 메뉴 가운데 정렬   ← [v1.10] (고지 확정 12/11 — 휴대폰 A안 · PC B안, 모양은 event-core.css v1.22)
+       · 지금 보는 메뉴의 글자 한가운데 = 화면 가로 한가운데 (휴대폰 · PC 공통 판정 menuGap 한 곳)
+       · 휴대폰(760px 이하): 옆으로 미는 메뉴 줄의 스크롤 위치로 맞춤. 줄 양 끝 여백(--menu-pad-l/r)을 "화면 절반 − 끝 메뉴 절반"으로 둬서
+         첫 메뉴 · 마지막 메뉴도 가운데까지 감. 손으로 밀다 놓으면 CSS 스냅이 가장 가까운 메뉴를 가운데에 세움
+       · PC(761px 이상): 메뉴 줄(.menu-track) 전체를 옆으로 옮겨 맞춤. 이름 오른쪽 ~ 계정 왼쪽 사이만 보이고 바깥은 흐려짐(--menu-l/r)
+       · 메뉴를 옮길 때: 떠나는 페이지가 지금 위치를 탭에 기억(MENU_POS) → 새 페이지는 그 위치에서 시작해 새 메뉴 쪽으로 미끄러짐(MENU_MS)
+         (페이지 전환 중에도 보이도록 메뉴 줄은 page-snap.css 에서 따로 찍음 — site-menu)
+       · 글꼴 도착 · 창 크기 · 자물쇠 표시 · 계정 자리 변화는 ResizeObserver 로 받아 다시 맞춤. 움직이는 중에는 매 프레임 목표를 다시 잼
+       · 메뉴 줄은 마우스로도 움직임: 끌기 · 휠(한 칸씩) — 휴대폰 줄(좁은 PC 창) · PC 줄 모두. 이때는 보여 주기만 하고 페이지는 바꾸지 않음
+       (PC 에서 지금 메뉴가 끝 메뉴면 반대쪽 끝 메뉴가 계정 쪽 흐림 밖으로 나가므로, 끌기 · 휠로 꺼내 볼 수 있게)
+     ------------------------------------------------------------ */
+  var MENU_POS = 'cnr-event:menu-pos';                             // 떠나는 페이지의 메뉴 줄 위치 { x, mode, w, from, at }
+  var MENU_MS = 450, MENU_KEEP = 8000, MENU_SIDE = 24;             // 미끄러지는 시간 · 기억 유효 시간 · PC 이름/계정과의 간격 (흐림 폭 48px 은 event-core.css 한 곳)
+  var menuQ = window.matchMedia ? matchMedia('(max-width: 760px)') : { matches: false };   // event-core.css 의 휴대폰 기준과 같은 값
+  var menuReduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var menu = null, menuX = 0, menuRaf = 0, menuMoving = false, menuRevealed = false, menuLayoutRaf = 0;
+  function menuMode() { return menuQ.matches ? 'm' : 'd'; }
+  function menuCenter() { return document.documentElement.clientWidth / 2; }   // 화면 가로 한가운데 (세로 스크롤바 제외)
+  function menuGap(a) { var r = a.getBoundingClientRect(); return (r.left + r.width / 2) - menuCenter(); }   // 메뉴 글자 한가운데가 화면 가운데에서 떨어진 거리 (+ 오른쪽)
+  function menuNow() { return menuMode() === 'm' ? menu.strip.scrollLeft : menuX; }
+  function menuTarget() {                                          // 지금 메뉴가 정중앙에 오는 위치값 (휴대폰 scrollLeft · PC translateX)
+    var g = menuGap(menu.cur);
+    return menuMode() === 'm' ? menu.strip.scrollLeft + g : menuX - g;
+  }
+  function menuSet(v) {
+    if (menuMode() === 'm') { menu.strip.scrollLeft = v; return; }
+    menuX = v; menu.track.style.transform = 'translateX(' + v.toFixed(2) + 'px)';
+  }
+  function menuLayout() {                                          // 모양 계산: 휴대폰 양 끝 여백 · PC 보이는 구간
+    var s = menu.strip, hd = menu.header;
+    if (menuMode() === 'm') {
+      menu.track.classList.remove('is-placed'); menu.track.style.transform = '';
+      var sr = s.getBoundingClientRect(), c = menuCenter(), first = menu.links[0], last = menu.links[menu.links.length - 1];
+      s.style.setProperty('--menu-pad-l', Math.max(0, c - sr.left - first.offsetWidth / 2).toFixed(1) + 'px');
+      s.style.setProperty('--menu-pad-r', Math.max(0, sr.right - c - last.offsetWidth / 2).toFixed(1) + 'px');
+      return;
+    }
+    var hr = hd.getBoundingClientRect(), logo = hd.querySelector(':scope > b'), acct = hd.querySelector(':scope > .acct');
+    var L = logo ? logo.getBoundingClientRect().right - hr.left + MENU_SIDE : 0;
+    var R = acct && acct.offsetWidth ? acct.getBoundingClientRect().left - hr.left - MENU_SIDE : hr.width;
+    s.style.setProperty('--menu-l', L.toFixed(1) + 'px'); s.style.setProperty('--menu-r', R.toFixed(1) + 'px');
+    if (!menu.track.classList.contains('is-placed')) { menu.track.classList.add('is-placed'); menuX = 0; menu.track.style.transform = 'translateX(0px)'; }   // CSS 기본값(가운데 묶음)에서 계산용 자리(왼쪽 0)로
+  }
+  function menuStop() { cancelAnimationFrame(menuRaf); menuMoving = false; if (menu) menu.strip.style.scrollSnapType = ''; }
+  function menuSlide(to) {                                         // to: 지정 위치(휠·끌기) / 없으면 지금 메뉴. 목표는 매 프레임 다시 잼 (글꼴이 도착해 폭이 바뀌어도 정확히 멈춤)
+    menuStop();
+    if (menuReduce.matches) { menuSet(to != null ? to : menuTarget()); return; }
+    var from = menuNow(), t0 = performance.now();
+    menuMoving = true; menu.strip.style.scrollSnapType = 'none';   // 움직이는 동안은 스냅이 끌어당기지 않게
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / MENU_MS), e = 1 - Math.pow(1 - p, 3);   // 처음 빠르게, 끝에서 부드럽게 멈춤
+      var goal = to != null ? to : menuTarget();
+      menuSet(from + (goal - from) * e);
+      if (p < 1) menuRaf = requestAnimationFrame(step); else menuStop();
+    })(t0);
+  }
+  function menuPlace() { if (menu && !menuMoving && !menu.dragging) { menuLayout(); menuSet(menuTarget()); } }   // 바로 맞춤 (움직임 없음)
+  function menuSave() {                                            // 떠나기 직전 위치를 탭에 기억
+    if (!menu) return;
+    try { sessionStorage.setItem(MENU_POS, JSON.stringify({ x: menuNow(), mode: menuMode(), w: document.documentElement.clientWidth, from: pageName(), at: Date.now() })); } catch (_) {}
+  }
+  function menuArrive() {                                          // 페이지가 화면에 나오는 순간: 앞 페이지 위치에서 시작해 미끄러짐 (처음 열기·새로고침은 바로 맞춤)
+    if (!menu) return;
+    var s = null; try { s = JSON.parse(sessionStorage.getItem(MENU_POS) || 'null'); } catch (_) {}
+    menuStop(); menuLayout();
+    var ok = s && s.from !== pageName() && Date.now() - s.at < MENU_KEEP && s.mode === menuMode() && Math.abs(s.w - document.documentElement.clientWidth) < 2 && isFinite(s.x);
+    if (!ok || menuReduce.matches) { menuSet(menuTarget()); return; }
+    menuSet(s.x); menuSlide();
+  }
+  function menuRelayout() {                                        // 크기 변화 → 다음 프레임에 한 번만 다시 맞춤
+    cancelAnimationFrame(menuLayoutRaf);
+    menuLayoutRaf = requestAnimationFrame(function () { if (!menu) return; if (menuMoving) menuLayout(); else menuPlace(); });
+  }
+  function menuPosOf(a) { return menuMode() === 'm' ? menu.strip.scrollLeft + menuGap(a) : menuX - menuGap(a); }   // ← 메뉴 a 가 정중앙에 오는 위치값
+  function menuNearest(step) {                                     // 지금 가운데에 가장 가까운 메뉴(+step 칸)의 정중앙 위치
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < menu.links.length; i++) { var d = Math.abs(menuGap(menu.links[i])); if (d < bd) { bd = d; best = i; } }
+    var i2 = Math.max(0, Math.min(menu.links.length - 1, best + (step || 0)));
+    return menuPosOf(menu.links[i2]);
+  }
+  function menuMouse() {                                           // 마우스로 메뉴 줄 움직이기 — 끌기 · 휠 (휴대폰 줄 · PC 줄 공통. 터치는 휴대폰 줄의 브라우저 기본 밀기 그대로)
+    var s = menu.strip, startX = 0, startV = 0, down = false, acc = 0, accT = 0, justDragged = false;
+    function movable() { return menuMode() === 'd' || s.scrollWidth > s.clientWidth + 1; }
+    function clampD(v) {                                           // PC: 첫 메뉴 ~ 마지막 메뉴가 정중앙에 오는 범위 안에서만
+      var a = menuPosOf(menu.links[0]), b = menuPosOf(menu.links[menu.links.length - 1]);
+      return Math.max(Math.min(a, b), Math.min(Math.max(a, b), v));
+    }
+    s.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !movable()) return;
+      down = true; menu.dragging = false; startX = e.clientX; startV = menuNow();
+    });
+    s.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (!menu.dragging) { if (Math.abs(dx) < 5) return; menu.dragging = true; menuStop(); s.style.scrollSnapType = 'none'; s.classList.add('is-drag'); try { (menuMode() === 'm' ? s : menu.track).setPointerCapture(e.pointerId); } catch (_) {} }   // PC 줄 틀(.menus)은 눌리지 않는 층이라 묶음에 잡음
+      if (menuMode() === 'm') s.scrollLeft = startV - dx; else menuSet(clampD(startV + dx));   // 휴대폰 줄은 스크롤, PC 줄은 옮기기
+    });
+    function up() {
+      if (!down) return; down = false;
+      if (!menu.dragging) return;
+      menu.dragging = false; s.classList.remove('is-drag'); justDragged = true; setTimeout(function () { justDragged = false; }, 0);
+      menuSlide(menuNearest(0));                                   // 놓으면 가장 가까운 메뉴가 가운데로
+    }
+    s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+    s.addEventListener('dragstart', function (e) { e.preventDefault(); });   // 링크를 끌면 브라우저가 '링크 끌어 옮기기'를 시작하며 끌기를 끊음(pointercancel) — 막음
+    s.addEventListener('click', function (e) { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);   // 끌다 놓은 것은 메뉴 누르기로 보지 않음
+    s.addEventListener('wheel', function (e) {
+      if (!movable() || e.ctrlKey) return;
+      var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (horiz && menuMode() === 'm') return;                     // 휴대폰 줄의 가로 스크롤(트랙패드)은 브라우저 기본 + 스냅
+      e.preventDefault(); e.stopPropagation();                     // 메뉴 넘기기(page-snap) · 페이지 스크롤로 넘기지 않음
+      var now = performance.now(); if (now - accT > 300) acc = 0; accT = now;
+      acc += (horiz ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
+      if (Math.abs(acc) < 40) return;                              // 휠 한 칸 = 메뉴 한 칸
+      var dir = acc > 0 ? 1 : -1; acc = 0;
+      menuSlide(menuNearest(dir));
+    }, { passive: false });
+  }
+  function menuInit() {
+    if (menu) return;
+    var hd = document.querySelector('header.top'), strip = hd && hd.querySelector('.menus'), track = strip && strip.querySelector('.menu-track');
+    var links = strip ? strip.querySelectorAll('.menu a') : [], cur = strip && strip.querySelector('.menu a[aria-current="page"]');
+    if (!track || !cur || !links.length) return;                   // 헤더 · 메뉴가 없는 페이지(로그인)
+    menu = { header: hd, strip: strip, track: track, links: links, cur: cur, dragging: false };
+    menuMouse();
+    strip.addEventListener('touchstart', menuStop, { passive: true });   // 미끄러지는 중에 손가락으로 밀면 손가락이 이김
+    strip.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.menu a')) menuSave(); }, true);   // 메뉴를 누른 순간 위치 기억
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(menuRelayout);
+      ro.observe(hd); ro.observe(strip);
+      for (var i = 0; i < links.length; i++) ro.observe(links[i]);   // 글꼴 도착 · 자물쇠 표시로 메뉴 폭이 바뀜
+      var logo = hd.querySelector(':scope > b'); if (logo) ro.observe(logo);
+      menu.ro = ro;
+    } else window.addEventListener('resize', menuRelayout);
+    if (menuQ.addEventListener) menuQ.addEventListener('change', menuPlace);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(menuRelayout);
+    if (!('onpagereveal' in window) || menuRevealed) menuArrive(); else { menuLayout(); menuSet(menuTarget()); }   // 화면에 나오기 전: 일단 정중앙에 둠 → pagereveal 에서 앞 페이지 위치로 바꿔 미끄러뜨림
+  }
+  function menuWatchAcct() { if (menu && menu.ro && box) menu.ro.observe(box); }   // 계정 자리(로그인 버튼 ↔ 사진 동그라미) 폭이 바뀌면 PC 보이는 구간을 다시 잼
+  window.addEventListener('pagereveal', function () { menuRevealed = true; if (menu) menuArrive(); });   // 처음 열림 · 뒤로 가기로 되살아남 모두
+  window.addEventListener('pageswap', menuSave);                   // 스크롤로 넘기기(page-snap) · 뒤로 가기도 떠나기 직전 위치를 기억
+  window.addEventListener('pagehide', menuSave);                   // pageswap 을 모르는 브라우저
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !('onpagereveal' in window)) menuArrive(); });   // pagereveal 을 모르는 브라우저의 뒤로 가기
+  // 헤더 메뉴는 헤더가 다 읽히는 순간 바로 맞춤 — 첫 화면부터 제자리 (DOMContentLoaded 를 기다리면 긴 페이지에서 한 번 튈 수 있음)
+  function menuInitEarly() {
+    function ready() { var h = document.querySelector('header.top'); return !!(h && h.nextElementSibling); }   // 헤더 다음 요소가 생김 = 헤더 안쪽을 다 읽음
+    if (ready() || document.readyState !== 'loading') { menuInit(); return; }
+    if (!window.MutationObserver) return;                          // DOMContentLoaded 의 mountAll 이 맡음
+    var mo = new MutationObserver(function () { if (ready()) { mo.disconnect(); menuInit(); } });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { mo.disconnect(); });
   }
 
   /* ------------------------------------------------------------
@@ -472,6 +629,7 @@
   };
   function mountAll() { mountGift(); mountAccount(); }             // ← [v1.6] 띠 배너를 먼저 넣음 (v1.8: 보통은 아래 mountGiftEarly 가 이미 넣었고, 여기서는 빠진 경우만 채움)
   mountGiftEarly();                                                // ← [v1.8] 헤더가 읽히는 순간 띠를 넣음
+  menuInitEarly();                                                 // ← [v1.10] 헤더가 다 읽히는 순간 메뉴를 정중앙에
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll); else mountAll();   // ← [v1.6] mountAccount → mountAll
   // ← [v1.7] 미리 그려지는 중(prerender)이면 내 정보 확인을 미뤘다가 실제로 화면에 나오는 순간에 받음 (이전: 미리 그릴 때 받은 옛 정보가 그대로 화면에 나옴)
   function firstCheck() { refresh().then(function () { readyDone(state); }); }   // ← [v1.7] 첫 확인을 함수로 묶음

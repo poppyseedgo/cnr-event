@@ -3,6 +3,10 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.22  헤더 메뉴 가운데 정렬 (고지 확정 12/11 — 휴대폰 A안 · PC B안, 맨 아래 묶음 한 곳. 동작은 event-core.js v1.10)
+     · 휴대폰: 이름을 화면 정중앙(3칸 grid), 계정은 오른쪽 끝. 로그인 버튼은 사진 동그라미와 같은 30px 원 + 사람 아이콘 (이름 262px 과 "로그인" 글자 57px 이 겹쳐서)
+       메뉴 줄은 양 끝 여백(--menu-pad-l/r) · 가운데 스냅 · 양쪽 대칭 흐림 28px
+     · PC: 메뉴 줄(.menu-track)이 옆으로 미끄러짐. 이름 오른쪽 ~ 계정 왼쪽 사이만 보이고 양 끝 48px 흐림, 그 바깥은 눌리지 않음(clip-path)
  - 2026-12-11  v1.21  띠 배너 글자 크기 — Figma 'C&R Event · 메뉴별 화면 디자인' 121:653(GIFT BANNER - 1) 기준 (고지 지시 12/11)
      · 한글 Pretendard 13.6 → 14px · 영문 Instrument Serif 24 → 27px, 자간 1%. 띠 높이(--gift-h 39)·간격·흐름 속도는 그대로
  - 2026-12-11  v1.20  헤더 아래 선(data-line) 0.5 → 0.75px, 불투명도 70 → 37% (고지 지시 12/11)
@@ -273,3 +277,39 @@ header.top[data-tone] .acct-login:hover, header.top[data-tone] .acct-chip:hover 
 header.top[data-tone="dark"] .acct-login, header.top[data-tone="dark"] .acct-chip { background: rgba(255, 255, 255, 0.12); }   /* ← [v1.13] 검정 위에서는 살짝 밝게 */
 header.top[data-tone="dark"] .acct-login:hover, header.top[data-tone="dark"] .acct-chip:hover { background: rgba(255, 255, 255, 0.22); }   /* ← [v1.13] */
 
+
+/* ============================================================
+   ← [v1.22] 헤더 메뉴 가운데 정렬 (고지 확정 12/11 — 휴대폰 A안 · PC B안). 위치 계산은 event-core.js 5-3 (menuLayout · menuGap)
+   ============================================================ */
+/* 휴대폰: 이름 한가운데 · 계정 오른쪽 끝 / 아래 메뉴 줄은 지금 메뉴가 정중앙 */
+@media (max-width: 760px) {
+  header.top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 8px; }   /* ← [v1.22] 양옆 칸 폭이 같아 가운데 칸(이름)이 화면 정중앙 (이전: 이름 왼쪽 · 계정 오른쪽 flex) */
+  header.top > b { grid-column: 2; grid-row: 1; flex: none; text-align: center; }   /* ← [v1.22] 이름 정중앙 */
+  header.top .acct { grid-column: 3; grid-row: 1; justify-self: end; }   /* ← [v1.22] 계정 오른쪽 끝 */
+  header.top .acct-login { width: 30px; padding: 0; font-size: 0; display: flex; align-items: center; justify-content: center; }   /* ← [v1.22] 로그인 버튼을 사진 동그라미와 같은 30px 원으로 — "로그인" 글자 폭(57px)이 이름(262px)과 겹치지 않게. 글자는 화면 읽기용으로 남음 */
+  header.top .acct-login::before { content: ""; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / 16px 16px no-repeat; }   /* ← [v1.22] 사람 아이콘 (글자색을 따라감) */
+  header.top .menus { grid-column: 1 / -1; grid-row: 2; flex: none; margin: 0 -16px; padding: 0; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }   /* ← [v1.22] 화면 폭 전체 · 가운데 스냅 · 양쪽 대칭 흐림 (이전: 오른쪽 20px 만 흐림, 안쪽 여백 4/16px) */
+  header.top .menus::before, header.top .menus::after { content: ""; flex: none; height: 1px; }   /* ← [v1.22] 양 끝 여백 — 첫 메뉴 · 마지막 메뉴도 정중앙까지 가게 */
+  header.top .menus::before { width: var(--menu-pad-l, 16px); }   /* ← [v1.22] 값은 event-core.js 가 "화면 절반 − 첫 메뉴 절반"으로 넣음 */
+  header.top .menus::after { width: var(--menu-pad-r, 16px); }   /* ← [v1.22] "화면 절반 − 마지막 메뉴 절반" */
+  header.top .menu-track { display: contents; }   /* ← [v1.22] 휴대폰에서는 묶음 틀 없이 메뉴가 줄에 바로 놓임 */
+  header.top .menu a { scroll-snap-align: center; }   /* ← [v1.22] 손으로 밀다 놓으면 가장 가까운 메뉴가 가운데 */
+}
+header.top .menus.is-drag, header.top .menus.is-drag a { cursor: grabbing; }   /* ← [v1.22] 마우스로 끄는 중 (휴대폰 줄 · PC 줄) */
+@media (max-width: 345px) {
+  header.top { column-gap: 4px; }   /* ← [v1.22] 아주 좁은 화면(320px 등): 이름이 계정 자리와 겹치지 않게 칸 사이를 줄이고 */
+  header.top > b { font-size: 13px; }   /* ← [v1.22] 이름 13px (실측 320px: 14px 은 1px 겹침) */
+}
+/* PC: 이름 · 계정은 제자리, 메뉴 줄 전체가 옆으로 미끄러져 지금 메뉴가 정중앙 */
+@media (min-width: 761px) {
+  header.top > b, header.top .acct { position: relative; z-index: 1; }   /* ← [v1.22] 메뉴 줄 위에 */
+  header.top .menus { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    clip-path: inset(0 calc(100% - var(--menu-r, 100%)) 0 var(--menu-l, 0px));
+    -webkit-mask-image: linear-gradient(90deg, transparent var(--menu-l, 0px), #000 calc(var(--menu-l, 0px) + 48px), #000 calc(var(--menu-r, 100%) - 48px), transparent var(--menu-r, 100%));
+            mask-image: linear-gradient(90deg, transparent var(--menu-l, 0px), #000 calc(var(--menu-l, 0px) + 48px), #000 calc(var(--menu-r, 100%) - 48px), transparent var(--menu-r, 100%)); }   /* ← [v1.22] 이름 오른쪽 ~ 계정 왼쪽 사이만 보임, 양 끝 48px 흐림 (L·R 값은 event-core.js menuLayout 이 넣음, 흐림 폭 48px 은 여기 한 곳). 바깥은 눌리지도 않음 (이전: display: contents) */
+  header.top .menu-track { position: absolute; top: 0; bottom: 0; left: 50%; display: flex; align-items: center; transform: translateX(-50%); pointer-events: auto; will-change: transform; }   /* ← [v1.22] 메뉴 5개 묶음. 스크립트 전 기본값은 가운데 묶음 */
+  header.top .menu-track.is-placed { left: 0; }   /* ← [v1.22] 스크립트가 자리를 잡으면 왼쪽 0 기준 translateX 로 옮김 */
+}

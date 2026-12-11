@@ -3,6 +3,8 @@
  cnr-event / assets/page-snap.css — 스크롤로 다음 메뉴 넘기기: 올라붙는 전환 (page-snap.js 와 한 쌍)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.5  메뉴 클릭 전환 때 메뉴 줄(.menus)을 따로 찍음 — site-menu (고지 확정 12/11 헤더 메뉴 가운데 정렬, event-core.js v1.10)
+     · 앞 페이지 줄은 바로 숨기고 새 페이지 줄은 페이드 없이 보여 줌 → 새 줄이 앞 페이지 위치에서 정중앙으로 미끄러지는 동안 글자가 두 겹으로 겹치지 않음. 헤더 바탕 · 화면 페이드는 그대로
  - 2026-12-11  v1.4  메뉴 알약이 다음 메뉴로 미끄러지던 효과 삭제 (고지 지시 12/11 — 헤더 개편으로 알약이 없어짐, event-core.css v1.13~)
      · menu-pill 전환 이름과 알약 모양 규칙 삭제. 화면 페이드 · 헤더 제자리 · 스크롤 올라붙기는 그대로
  - 2026-12-07  v1.3  휴대폰에서 화면을 끄는 동안 페이지가 줄어들어 보이고, 그 때문에 올라붙는 전환이 건너뛰어지던 것 수정
@@ -56,6 +58,10 @@ html.snap-down::view-transition-new(root) { animation-name: snap-in-down; }
 :root { --nav-ms: 350ms; --nav-ease: cubic-bezier(0.2, 0.8, 0.2, 1); }   /* ← [v1.2] 전환 속도 0.35초 — 바꾸려면 여기만 */
 
 html.nav-fade .top { view-transition-name: site-top; }                                  /* ← [v1.2] 헤더는 화면과 따로 찍어 제자리에 둠 */
+html.nav-fade .top .menus { view-transition-name: site-menu; }                         /* ← [v1.5] 메뉴 줄은 헤더와도 따로 찍음 — 새 페이지의 메뉴 줄이 앞 페이지 위치에서 정중앙으로 미끄러지는 모습이 전환 중에도 보이게 (event-core.js 5-3) */
+html.nav-fade::view-transition-group(site-menu) { animation: none; }                    /* ← [v1.5] 자리 · 크기는 두 페이지가 같음 — 따로 움직이지 않음 */
+html.nav-fade::view-transition-old(site-menu) { animation: none; opacity: 0; }          /* ← [v1.5] 앞 페이지 메뉴 줄은 바로 숨김 — 겹쳐 흐려지면 글자가 두 겹으로 보임 (새 줄이 같은 위치에서 시작하므로 끊김 없음) */
+html.nav-fade::view-transition-new(site-menu) { animation: none; opacity: 1; }          /* ← [v1.5] 새 페이지 메뉴 줄은 처음부터 그대로 보이고 움직임은 실제 화면 그대로 */
 
 html.nav-fade::view-transition { background: var(--bg, #770000); }                      /* ← [v1.2] 겹치는 동안 틈이 흰색으로 보이지 않게 */
 html.nav-fade::view-transition-group(*),

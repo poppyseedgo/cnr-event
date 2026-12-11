@@ -4,6 +4,7 @@
  cnr-event / photos.html — 팀·동호회 사진 (프로토타입)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v0.28  헤더 메뉴 가운데 정렬 — 메뉴 두 묶음(nav)을 .menu-track 으로 감쌈 (고지 확정 12/11 휴대폰 A안 · PC B안). 동작·모양은 assets/event-core.js v1.10 · event-core.css v1.22, 이 페이지의 다른 코드는 그대로
  - 2026-12-11  v0.27  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
  - 2026-12-11  v0.26  헤더 메뉴 이름 수정 (고지 지시 12/11) — 포춘 쿠키 Gotch! → 포춘 쿠키 Gotcha!(오타) · 동호회·팀·사진첩 → 동호회*팀*사진첩(가운뎃점 대신 별표)
  - 2026-12-10  v0.25  헤더 메뉴 이름 변경 (고지 지시 12/10) — 포춘 쿠키 → 포춘 쿠키 Gotch! · 격려 한마디 & Wall → 릴레이 격려 한마디 · 2027 정미년 사주운세 → 2027 사주 운세 · 팀·동호회 사진 → 동호회·팀·사진첩. 링크·동작은 그대로
@@ -224,6 +225,7 @@
 <header class="top" data-tone="dark">   <!-- ← [v1.13 헤더] 헤더 바탕 검은 (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v0.11] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
+    <div class="menu-track">   <!-- ← [v0.28] 메뉴 5개 묶음 — PC 에서 이 묶음이 옆으로 미끄러져 지금 메뉴가 정중앙 (휴대폰은 묶음 없이 그대로). 위치는 assets/event-core.js 5-3 -->
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>
       <a href="fortune.html">포춘 쿠키 Gotcha!</a>
@@ -233,6 +235,7 @@
       <a href="saju.html" data-saju data-locked><i class="lock" aria-hidden="true"></i>2027 사주 운세</a>
       <a href="photos.html" aria-current="page">동호회 팀 사진첩</a>
     </nav>
+    </div>   <!-- ← [v0.28] .menu-track 끝 -->
   </div>
 </header>
 

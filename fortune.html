@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-11  v1.21  헤더 메뉴 가운데 정렬 — 메뉴 두 묶음(nav)을 .menu-track 으로 감쌈 (고지 확정 12/11 휴대폰 A안 · PC B안). 동작·모양은 assets/event-core.js v1.10 · event-core.css v1.22, 이 페이지의 다른 코드는 그대로
  - 2026-12-11  v1.20  포춘 쿠키 대기 움직임 (고지 지시 12/11) — 누르기 전까지 3초마다 깨지기 직전처럼 좌우로 짧게 떨림(±2°로 빠르게 8번 — 12/11 4°→3°→2°로 줄이고 빠르게, 앞 0.66초만 움직이고 나머지 정지). CSS 한 개라 JS 타이머 없음. 누르는 순간(busy)·쪽지(open·view)·다 뽑음(done)·움직임 줄이기 설정에서는 멈춤. 이전 반짝임 조합 프로토타입은 쓰지 않음
  - 2026-12-11  v1.19  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
  - 2026-12-11  v1.18  헤더 아래 흰 선 1px (고지 지시 12/11) — 투명 바탕 그대로, data-line 표시만 추가 (모양은 assets/event-core.css v1.18)
@@ -285,6 +286,7 @@
 <header class="top" data-tone="clear" data-line>   <!-- ← [v1.13 헤더] 헤더 바탕 투명 (data-tone, 모양은 assets/event-core.css) · ← [헤더 개편] 왼쪽 이름 · 가운데 메뉴(주 메뉴 알약 3 + 보조 메뉴 2) · 오른쪽 계정 자리. 모양은 assets/event-core.css -->
   <b>2026 C&amp;R Year-End Celebration</b>   <!-- ← [v1.9] 사이트 이름 변경 (이전: C&R EVENT) -->
   <div class="menus">
+    <div class="menu-track">   <!-- ← [v1.21] 메뉴 5개 묶음 — PC 에서 이 묶음이 옆으로 미끄러져 지금 메뉴가 정중앙 (휴대폰은 묶음 없이 그대로). 위치는 assets/event-core.js 5-3 -->
     <nav class="menu" aria-label="메뉴">
       <a href="index.html">CEO 송년사</a>
       <a href="fortune.html" aria-current="page">포춘 쿠키 Gotcha!</a>
@@ -294,6 +296,7 @@
       <a href="saju.html" data-saju data-locked><i class="lock" aria-hidden="true"></i>2027 사주 운세</a>
       <a href="photos.html">동호회 팀 사진첩</a>
     </nav>
+    </div>   <!-- ← [v1.21] .menu-track 끝 -->
   </div>
 </header>
 
