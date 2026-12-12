@@ -4,6 +4,14 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v1.22  화면 요소 위치·글꼴·버튼을 Figma 'C&R Event · 메뉴별 화면 디자인' 포춘 리디자인 148:1288(기본) · 148:1311(상자에서 다시 펼침) 기준으로 교체 (고지 지시 12/12). 뽑기·저장·공유·지우기 동작과 서버 호출은 그대로
+     · 제목: 대문자 "FORTUNE COOKIE" · 자간 −1% · 위에서 87px(+띠 높이) (이전: 첫 글자만 대문자 · 65px). 제목 아래 안내 줄 "접시 위 쿠키를 눌러 보세요" 숨김 (Figma 에 없음)
+     · 접시: 제목 아래 20px ~ 하단 버튼 위 21.5px 사이에 맞춤 (Figma 간격. 이전: 안내 글 +8 ~ 버튼 −6). 사진·쿠키 자리·가장자리 흐림(16%·9%)·천 무늬 배율은 Figma 와 같아 그대로
+     · 쪽지: 흰 종이 + 안쪽 1px 검은 테두리, 폭 562px · 높이 137px, Noto Serif KR 400 · 16px · 줄높이 1.57, 그림자 0 34 30 50% (이전: 크림색 종이 · 나눔명조 · 폭 500), 쪽지 가운데를 쿠키 높이의 72% 지점에 (이전: 69%)
+     · 하단 버튼: 알약 → 각진 테두리 버튼 (Pretendard 12px · 여백 10/20 · 1px 흰 테두리), 순서 이미지 저장 · 한번 더 뽑기! (n회 남음) · 공유하기, 아래에서 16px (이전: 44px 알약 14px · 아래에서 27px)
+     · 내 문구 상자 버튼 → "내가 뽑은 행운 문구 n / 7" 흰 상자 (안쪽 1px 검은 테두리, Pretendard 12px, 왼쪽 26 · 아래 25px). 상자 그림 아이콘 삭제
+     · 내 문구 상자 화면: 아래에서 올라오는 시트 → 화면 전체 흰 막(72% · 흐림 5px) 위 가운데 562px 목록. 문구마다 흰 쪽지(안쪽 #ddd 테두리, Noto Serif KR 14px), 쪽지에 마우스를 올리거나 누르면 "다시 보기"·"문구 삭제" 가 그 위에 뜸. 닫기는 목록 아래 "닫기" 버튼 (이전: 오른쪽 위 ×)
+     · 다 뽑은 화면 종이·안내 창의 버튼도 같은 각진 버튼으로. 저장·공유 이미지의 제목·쪽지도 화면과 같은 모양으로
  - 2026-12-11  v1.21  헤더 메뉴 가운데 정렬 — 메뉴 두 묶음(nav)을 .menu-track 으로 감쌈 (고지 확정 12/11 휴대폰 A안 · PC B안). 동작·모양은 assets/event-core.js v1.10 · event-core.css v1.22, 이 페이지의 다른 코드는 그대로
  - 2026-12-11  v1.20  포춘 쿠키 대기 움직임 (고지 지시 12/11) — 누르기 전까지 3초마다 깨지기 직전처럼 좌우로 짧게 떨림(±2°로 빠르게 8번 — 12/11 4°→3°→2°로 줄이고 빠르게, 앞 0.66초만 움직이고 나머지 정지). CSS 한 개라 JS 타이머 없음. 누르는 순간(busy)·쪽지(open·view)·다 뽑음(done)·움직임 줄이기 설정에서는 멈춤. 이전 반짝임 조합 프로토타입은 쓰지 않음
  - 2026-12-11  v1.19  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
@@ -151,6 +159,8 @@
     --ink: #fff;
     --ink-sub: #f3c9cc;
     --serif: "Nanum Myeongjo", "Noto Serif KR", serif;   /* ← [v1.6] 나눔명조를 먼저 (이전: Noto Serif KR 먼저) */
+    --slip-serif: "Noto Serif KR", "Nanum Myeongjo", serif;   /* ← [v1.22] 쪽지 문구 — Figma 148:1288 Noto Serif KR */
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif;   /* ← [v1.22] 버튼·상자 글자 */
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -169,15 +179,17 @@
     background: radial-gradient(ellipse 62% 75% at 50% 50%, rgba(26, 4, 2, 0) 0%, rgba(26, 4, 2, 0.02) 25%, rgba(26, 4, 2, 0.085) 50%, rgba(26, 4, 2, 0.19) 75%, rgba(26, 4, 2, 0.34) 100%); }   /* ← [v1.7] 화면 전체에 한 번만 입히는 조명 — 가운데 밝고 모서리 살짝 어둡게. 사진·바깥 무늬 위, 안내 글·버튼 아래 */
 
   /* 안내 글과 남은 횟수 */
-  .hud { position: absolute; left: 0; right: 0; top: calc(65px + var(--gift-h)); z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
-  .hud h1 { margin: 0 0 10px; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: capitalize; }   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
+  .hud { position: absolute; left: 0; right: 0; top: calc(87px + var(--gift-h)); z-index: 5; text-align: center; pointer-events: none; padding: 0 16px; }
+  /* ← [v1.22] 위 줄: 제목 위치 65 → 87px (Figma 148:1288, 띠 높이는 그대로 더함) */
+  .hud h1 { margin: 0; font-family: "Instrument Serif", var(--serif); font-weight: 400; font-size: clamp(42px, 6.2vw, 70px); line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; }   /* ← [v1.22] 대문자 · 자간 −1% (Figma −0.7px/70px) · 아래 여백 10 → 0 (안내 줄이 없어짐) */   /* ← [v1.6] Instrument Serif 70px · 줄높이 1 (이전: Petit Formal Script 30~50px · 1.25) */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
+  .hud p { display: none; }   /* ← [v1.22] 안내 줄 "접시 위 쿠키를 눌러 보세요" 숨김 — Figma 148:1288 에 없음. 요소·코드는 그대로라 이 줄만 지우면 되살아남 */
   .hud .left { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #fff; font-weight: 400; font-size: 14px; }   /* ← [v1.6] 굵기 600 → 400 */
   .hud .left { display: none; }   /* ← [v1.6] Figma 최신본에 없어 숨김 — 이 줄만 지우면 다시 보임 */
   /* ← [v1.6] 제목을 헤더 줄로 올리는 규칙(1280px 이상 top 17px)은 넣었다가 뺌 — 메뉴가 화면 가운데로 와서 제목은 헤더 아래(88px) */
 
   /* ← [v0.8] 접시 사진 장면 — 크기·위치는 JS(layout)가 화면에 맞춰 지정. 안쪽 좌표는 전부 사진(1600×2010) 기준 % */
-  .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform: translateX(-50%); }
+  .scene { position: absolute; left: 50%; top: 0; width: 0; height: 0; }   /* ← [v1.22] 가운데 정렬을 transform → 왼쪽 여백(음수 반폭, JS layout 이 지정)으로 — 화면보다 넓은 휴대폰에서도 가운데 (transform 이 장면을 한 층으로 묶어 쪽지까지 조명 막 아래에 깔려 흰 종이가 회색으로 보이던 것 — 쪽지를 막 위로 올리기 위해) */
   .pic { position: absolute; inset: 0;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
             mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
@@ -195,7 +207,7 @@
   .donemsg b { display: block; margin-bottom: 6px; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.5; }
   .donemsg span { display: block; font-family: var(--serif); font-size: 13px; line-height: 1.6; color: #5b4a3c; }
   .donemsg { visibility: hidden; }
-  .donemsg .btn { height: 36px; margin-top: 12px; padding: 0 16px; background: #770000; color: #fff; font-size: 13px; }   /* ← [v1.6] 종이 안의 "내 문구 상자 열기" */
+  .donemsg .btn { margin-top: 12px; }   /* ← [v1.22] 모양은 아래 .btn.dark (이전: 36px 붉은 알약 13px) */   /* ← [v1.6] 종이 안의 "내 문구 상자 열기" */
   .scene.done .donemsg { opacity: 1; visibility: visible; pointer-events: auto; }
   .stage.fin .hud p { visibility: hidden; }   /* ← [v1.6] 다 뽑았을 때는 접시 위 안내가 대신함 (자리는 남겨 접시가 움직이지 않게) */
   .scene.open .crackimg { opacity: 1; }
@@ -209,75 +221,76 @@
 
   /* ← [v0.8] 쪽지 — 쿠키 위 가운데, 수평 */
   .fslip {
-    position: absolute; left: 50%; width: min(86vw, 500px); padding: 22px 26px; text-align: center; pointer-events: none;   /* ← [v1.6] 여백 20/26/16 → 22/26 */
-    background: linear-gradient(180deg, #fffdf7, #f4ecdb); color: #111;   /* ← [v1.6] 글자색 #8a1d12 → #111 */
-    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3), 0 34px 50px rgba(0, 0, 0, 0.45);
+    position: absolute; left: 50%; width: min(562px, 92vw); padding: 10px; text-align: center; pointer-events: none;   /* ← [v1.22] 폭 500 → 562px · 여백 22/26 → 10 (안쪽 테두리까지) */
+    background: #fff; color: #111;   /* ← [v1.22] 흰 종이 (이전: 크림색 그라데이션) */
+    box-shadow: 0 34px 30px rgba(0, 0, 0, 0.5);   /* ← [v1.22] Figma 그림자 0 34 30 #00000080 (이전: 두 겹 그림자) */
     opacity: 0; transform: translate(-50%, -30%) scale(0.15);
+    z-index: 2;   /* ← [v1.22] 조명 막(.stage::after, 층 1) 위 — Figma 처럼 흰 종이 그대로 */
   }
   /* ← [v1.6] 쪽지 양 끝 음영(::before · ::after)과 "n번째 문구" 줄(span) 삭제 */
-  .fslip p { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.6; word-break: keep-all; }   /* ← [v1.6] 나눔명조 400 · 16px 고정 (이전: Noto Serif KR 500 · 16~21px) */
+  .fslip p { margin: 0; min-height: 117px; padding: 32px 20px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; font-family: var(--slip-serif); font-weight: 400; font-size: 16px; line-height: 1.57; word-break: keep-all; }   /* ← [v1.22] 안쪽 1px 검은 테두리 · 위아래 32px · 쪽지 높이 137px(=117+10×2) · Noto Serif KR 400 16px 줄높이 1.57 (이전: 나눔명조 줄높이 1.6, 테두리 없음) */   /* ← [v1.6] 나눔명조 400 · 16px 고정 (이전: Noto Serif KR 500 · 16~21px) */
   .scene.open .fslip, .scene.view .fslip { opacity: 1; transform: translate(-50%, -50%); animation: slipRise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.22s backwards, slipBob 4s ease-in-out 1s infinite; }
   @keyframes slipRise { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.15); } 65% { opacity: 1; transform: translate(-50%, -58%) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
   @keyframes slipBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -54%); } }
 
   .acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.3s; }
   .acts.out { opacity: 1; }
-  .stage > .acts { position: absolute; left: 50%; bottom: 27px; z-index: 6; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v1.6] 뽑은 뒤의 버튼은 화면 맨 아래 가운데 (이전: 쿠키 바로 아래 — .scene 안) */
+  .stage > .acts { position: absolute; left: 50%; bottom: 16px; z-index: 6; transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; }   /* ← [v1.6] 뽑은 뒤의 버튼은 화면 맨 아래 가운데 (이전: 쿠키 바로 아래 — .scene 안) */
   .stage > .acts.out { pointer-events: auto; }
-  .btn { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #fff; color: #7a0d14; font-size: 14px; font-weight: 400; text-decoration: none; display: inline-flex; align-items: center; }   /* ← [v1.6] 15px·600 → 14px·400 */
-  .btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
-  .stage .btn.ghost { background: rgba(24, 8, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }   /* ← [v1.3] 사진 위에서도 읽히게 */
+  /* ← [v1.22] 위 줄: 아래에서 27 → 16px (Figma 버튼 줄 top 850 + 높이 34 = 884) */
+  .btn { padding: 10px 20px; border-radius: 0; border: 1px solid #fff; background: #fff; color: #8a1d12; font-family: var(--sans); font-size: 12px; font-weight: 400; line-height: 1; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }   /* ← [v1.22] Figma 148:1297 — 각진 버튼 · 1px 테두리 · 여백 10/20 · Pretendard 12px 줄높이 1 → 높이 34px (이전: 44px 알약 · 14px · 글자 #7a0d14) */
+  .btn.ghost { background: transparent; color: #fff; }   /* ← [v1.22] 바탕 없이 흰 테두리 · 흰 글자 (이전: 반투명 흰 알약) */
+  .btn.dark { border-color: #000; background: #000; color: #fff; }   /* ← [v1.22] 밝은 종이 위 버튼 — Figma 148:1348 "다시 보기" */
+  .btn.line { border-color: #000; background: #fff; color: #111; }   /* ← [v1.22] 밝은 종이 위 버튼 — Figma 148:1350 "문구 삭제" · 148:1368 "닫기" */
   .btn:disabled { opacity: 0.55; cursor: default; }   /* ← [v1.3] */
 
   /* ← [v1.3] 문구 상자에서 다시 펼쳐 보는 어두운 화면(.reveal·.slip) 삭제 — 쿠키 위 쪽지(.fslip)를 같이 씀 */
 
   /* 뽑기를 다 썼을 때 안내 */
   .notice { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(40, 0, 3, 0.72); }
-  .notice .card { width: min(420px, 100%); padding: 28px 26px 24px; border-radius: 20px; background: #fffdf6; color: #2a1b12; text-align: center; }
+  .notice .card { width: min(420px, 100%); padding: 28px 26px 24px; border-radius: 0; background: #fff; color: #111; text-align: center; }   /* ← [v1.22] 각진 흰 카드 (이전: 둥글기 20 · 크림색) — 버튼 모양과 맞춤 */
   .notice h2 { margin: 0 0 8px; font-size: 20px; }
   .notice p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #5b4a3c; word-break: keep-all; }   /* ← [v1.3] 낱말 중간에서 줄이 끊기지 않게 */
   .notice .acts { opacity: 1; }
-  .notice .btn { background: #770000; color: #fff; }
-  .notice .btn.ghost { background: #efe7da; color: #5b4a3c; }
+  .notice .btn { border-color: #000; background: #000; color: #fff; }   /* ← [v1.22] .btn.dark 와 같은 모양 (이전: 붉은 알약) */
+  .notice .btn.ghost { border-color: #000; background: #fff; color: #111; }   /* ← [v1.22] .btn.line 과 같은 모양 (이전: 베이지 알약) */
 
   /* ← [v0.3] 내 문구 상자: 왼쪽 아래 상자 버튼 + 열었을 때의 쪽지 목록 */
-  .jar { position: fixed; left: 20px; bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px 0 12px; border-radius: 18px; border: 0; background: rgba(0, 0, 0, 0.42); color: #fff; font-family: var(--serif); font-size: 14px; font-weight: 400; text-align: left; }   /* ← [v1.6] 나눔명조 400 (이전: Pretendard 600) */
-  .jar .ico { position: relative; width: 44px; height: 38px; flex: none; }
-  .jar .ico i { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #1c6b43; border-radius: 4px 4px 7px 7px; }
-  .jar .ico i::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: #e2b65a; }
-  .jar .ico b { position: absolute; left: 7px; right: 7px; top: 2px; height: 16px; background: #fffdf6; border-radius: 2px; transform: rotate(-6deg); }
-  .jar small { display: block; font-size: 14px; font-weight: 400; color: #f3c9cc; }   /* ← [v1.6] 12px·500 → 14px·400 */
+  /* ← [v1.22] 상자 버튼 — Figma 148:1304: 흰 상자(여백 7) 안 1px 검은 테두리(여백 20/27) · Pretendard 12px · "내가 뽑은 행운 문구  n / 7" (이전: 반투명 검은 상자 + 상자 그림 + 나눔명조 2줄) */
+  .jar { position: fixed; left: 26px; bottom: 25px; z-index: 30; padding: 7px; border: 0; border-radius: 0; background: #fff; color: #111; font-family: var(--sans); font-size: 12px; font-weight: 400; line-height: 1; }   /* ← [v1.22] Figma left 26 · top 807(높이 68 → 아래 25) */
+  .jar .jin { display: flex; align-items: center; gap: 10px; padding: 20px 27px; border: 1px solid #000; white-space: nowrap; }   /* ← [v1.22] */
+  .cnt b { font-weight: 400; color: #000; }   /* ← [v1.22] 뽑은 개수 (상자 버튼·상자 화면 공통) */
+  .jar .cnt em { font-style: normal; color: rgba(189, 189, 189, 0.5); }   /* ← [v1.22] "/ 7" — Figma #bdbdbd80 */
   .jar.bump { animation: jarBump 0.5s ease; }
   @keyframes jarBump { 0%,100% { transform: none; } 30% { transform: translateY(-8px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
-  .shelf { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 0, 3, 0.72); }
-  .shelf .sheet { width: min(860px, 100%); max-height: 82vh; display: flex; flex-direction: column; background: #fffdf6; color: #2a1b12; border-radius: 24px 24px 0 0; }
-  .shelf header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 14px; }
-  .shelf h2 { margin: 0; font-size: 20px; }
-  .shelf header span { font-size: 14px; color: #8a7a68; margin-left: 10px; font-weight: 500; }
-  .shelf .x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #efe7da; color: #5b4a3c; font-size: 22px; line-height: 1; }
-  .shelf .grid { overflow: auto; padding: 4px 24px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .shelf .note { position: relative; border: 1px solid #eadfcd; border-radius: 6px; background: #fff; display: flex; flex-direction: column; min-height: 120px; }   /* ← [v1.3] 문구를 여는 버튼 + 지우기 버튼을 담는 틀 (이전: 틀 자체가 버튼) */
-  .shelf .nopen { flex: 1; text-align: left; padding: 16px 16px 44px; border: 0; border-radius: 6px; background: none; color: inherit; display: flex; flex-direction: column; gap: 10px; }
-  .shelf .ndel { position: absolute; right: 8px; bottom: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: #a0503f; font-size: 13px; font-weight: 600; }
-  .shelf .ndel:hover { background: #f6ece4; }
-  .shelf .note:hover { border-color: #c9b89c; }
-  .shelf .note p { margin: 0; font-family: var(--serif); font-size: 15px; line-height: 1.55; }
-  /* ← [v1.6] 카드 아래 "n번째로 뽑은 문구"(span) 삭제 */
-  .shelf .tip { margin: 0; padding: 0 24px 14px; font-size: 14px; line-height: 1.5; color: #8a7a68; }   /* ← [v1.6] 지우면 다시 뽑을 수 있다는 안내 */
-  .shelf .none { margin: 0; padding: 8px 24px 40px; font-size: 15px; line-height: 1.6; color: #8a7a68; }
+  /* ← [v1.22] 상자 화면 — Figma 148:1311: 화면 전체 흰 막(#ffffffb8 · 흐림 5px) 위 가운데 562px 묶음 (이전: 어두운 막 + 아래에서 올라오는 크림색 시트) */
+  .shelf { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }   /* ← [v1.22] */
+  .shelf .sheet { width: min(562px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 16px; color: #111; font-family: var(--sans); }   /* ← [v1.22] 묶음 사이 16px */
+  .shelf header { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 20px 0; font-size: 12px; line-height: 1; }   /* ← [v1.22] 제목 줄 — 위아래 20px · 가운데 */
+  .shelf h2 { margin: 0; font-size: 12px; font-weight: 400; color: #000; }   /* ← [v1.22] 20px 굵게 → 12px 400 */
+  .shelf header .cnt { display: inline-flex; gap: 2px; min-width: 32px; }   /* ← [v1.22] "2 / 7" 폭 32 */
+  .shelf header .cnt em { font-style: normal; color: #a0a0a0; }   /* ← [v1.22] */
+  .shelf .grid { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }   /* ← [v1.22] 한 줄 목록 · 쪽지 사이 12px (이전: 200px 칸 격자). 많으면 목록만 스크롤 */
+  .shelf .note { position: relative; flex: none; padding: 10px; background: #fff; cursor: pointer; }   /* ← [v1.22] 흰 쪽지 · 여백 10 (이전: 둥근 테두리 카드) */
+  .shelf .note p { margin: 0; padding: 17.2px 16px; border: 1px solid #ddd; text-align: center; font-family: var(--slip-serif); font-weight: 400; font-size: 14px; line-height: 1.4; color: #111; word-break: keep-all; }   /* ← [v1.22] 안쪽 #ddd 테두리 · Noto Serif KR 14px — 한 줄일 때 쪽지 높이 76px(Figma) 그대로, 두 줄로 접혀도 겹치지 않게 줄높이 1.4 */
+  .shelf .nact { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255, 255, 255, 0.8); opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* ← [v1.22] 쪽지 위에 뜨는 "다시 보기"·"문구 삭제" — Figma 148:1346 막 #ffffffcc · 버튼 사이 8px */
+  .shelf .note.on .nact, .shelf .note:focus-within .nact { opacity: 1; pointer-events: auto; }   /* ← [v1.22] 누른 쪽지(휴대폰) · 키보드로 간 쪽지 */
+  @media (hover: hover) { .shelf .note:hover .nact { opacity: 1; pointer-events: auto; } }   /* ← [v1.22] 마우스: 올리면 뜸 */
+  .shelf .tip { flex: none; margin: -8px 0 0; text-align: center; font-size: 12px; line-height: 1.5; color: #a0a0a0; }   /* ← [v1.22] 지우면 다시 뽑을 수 있다는 안내 — 제목 줄 바로 아래 작은 회색 글 (Figma 에 없음, 12/08 지시분 유지) */
+  .shelf .none { flex: none; margin: 0; padding: 20px 0; text-align: center; font-size: 12px; line-height: 1.6; color: #6b6b6b; }   /* ← [v1.22] */
+  .shelf .sfoot { flex: none; display: flex; justify-content: center; padding: 16px 0; }   /* ← [v1.22] "닫기" 줄 — 위아래 16px */
+  .shelf .sfoot .btn { width: 84px; background: transparent; }   /* ← [v1.22] Figma 148:1368 폭 84 · 바탕 없음 */
 
   /* ← [v1.0] 접시 바꿔 보기(.plates) 스타일 삭제 — 타원 접시로 확정 */
 
   @media (max-width: 760px) {
     .hud { top: calc(98px + var(--gift-h)); }   /* ← [v1.6] */   /* ← [띠 배너] 띠 높이만큼 아래로 */
     .jar { left: 12px; bottom: 12px; }   /* ← [v0.7] 프로토타입 막대가 없어져 아래로 (이전: 66px) */
-    .fslip { padding: 16px 20px; }   /* ← [v1.6] */
+    .fslip p { min-height: 96px; padding: 24px 16px; }   /* ← [v1.22] 휴대폰: 쪽지 안쪽 여백만 줄임 (이전: .fslip 여백 16/20) */
     .stage > .acts { gap: 8px; }   /* ← [v1.6] */
-    .stage > .acts .btn { height: 40px; padding: 0 14px; font-size: 13px; }   /* ← [v1.6] 세 버튼이 한 줄에 들어가게 */
-    .shelf .sheet { max-height: 88vh; }
-    .shelf .grid { grid-template-columns: 1fr; padding: 4px 16px 24px; }
+    .stage > .acts .btn { padding: 10px 14px; }   /* ← [v1.22] 글자 12px 그대로, 좌우 여백만 줄여 한 줄에 (이전: 40px 알약 13px) */
   }
-  @media (max-width: 860px) { .stage > .acts { bottom: 84px; } }   /* ← [v1.6] 좁은 창·휴대폰: 왼쪽 아래 문구 상자 버튼과 겹치지 않게 그 위로 */
+  @media (max-width: 860px) { .stage > .acts { bottom: 92px; } }   /* ← [v1.22] 상자 버튼 높이 60 → 68 에 맞춰 84 → 92px */   /* ← [v1.6] 좁은 창·휴대폰: 왼쪽 아래 문구 상자 버튼과 겹치지 않게 그 위로 */
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -318,15 +331,15 @@
     </div>
     <button class="cookie" id="cookie" type="button" aria-label="포춘 쿠키 열기"></button>
     <div class="flash" id="flash"></div>
-    <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내 -->
+    <div class="donemsg" id="doneMsg" aria-live="polite"><b id="doneTitle"></b><span>내 문구 상자의 문구를 지우면 지운 만큼 다시 뽑을 수 있어요</span><button class="btn dark" id="doneJarBtn" type="button">내 문구 상자 열기</button></div>   <!-- ← [v1.6] 빈 접시 위 안내   ← [v1.22] 버튼 .dark (각진 검은 버튼) -->
     <div class="fslip" id="fslip" aria-live="polite"><p id="drawText"></p></div>   <!-- ← [v1.6] "n번째 문구" 줄 삭제 -->
   </div>
   <div class="acts" id="acts" data-bgm-avoid>   <!-- ← [v1.6] 장면(.scene) 밖으로 — 화면 맨 아래 가운데에 둠 -->   <!-- ← [v1.13] 배경음악 플레이어가 겹치면 이 위로 비켜 감 — 쪽지가 떠서 버튼이 보일 때만 (bgm.js v3.2: 투명할 때는 비켜 가지 않음) -->
-    <button class="btn ghost" id="saveBtn" type="button">저장하기</button>   <!-- ← [v1.3] 쪽지를 이미지로 -->
-    <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3] -->
-    <button class="btn" id="againBtn" type="button"></button>
-    <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때 -->
-    <button class="btn ghost" id="delBtn" type="button" hidden>지우기</button>   <!-- ← [v1.3] -->
+    <button class="btn ghost" id="saveBtn" type="button">이미지 저장</button>   <!-- ← [v1.3] 쪽지를 이미지로   ← [v1.22] 저장하기 → 이미지 저장 (Figma) -->
+    <button class="btn" id="againBtn" type="button"></button>   <!-- ← [v1.22] 가운데로 (Figma 순서: 이미지 저장 · 한번 더 뽑기 · 공유하기) -->
+    <button class="btn" id="backBtn" type="button" hidden>상자로 돌아가기</button>   <!-- ← [v1.3] 상자에서 다시 펼쳤을 때   ← [v1.22] 가운데로 -->
+    <button class="btn ghost" id="shareBtn" type="button">공유하기</button>   <!-- ← [v1.3]   ← [v1.22] 오른쪽으로 -->
+    <button class="btn ghost" id="delBtn" type="button" hidden>문구 삭제</button>   <!-- ← [v1.3]   ← [v1.22] 지우기 → 문구 삭제 (Figma 상자 화면 문구) -->
   </div>
 </main>
 
@@ -346,18 +359,18 @@
 
 <!-- ← [v0.3] 내 문구 상자 -->
 <button class="jar" id="jarBtn" type="button" aria-haspopup="dialog" data-bgm-avoid>   <!-- ← [v1.11] 배경음악 플레이어가 겹치면 이 위로 비켜 감 -->
-  <span class="ico" aria-hidden="true"><b></b><i></i></span>
-  <span>내 문구 상자<small id="jarCount"></small></span>
+  <span class="jin"><span>내가 뽑은 행운 문구</span><span class="cnt"><b id="jarCount"></b> <em id="jarMax"></em></span></span>   <!-- ← [v1.22] Figma 148:1304 — 상자 그림·"내 문구 상자" 2줄 → 한 줄 "내가 뽑은 행운 문구 n / 7" -->
 </button>
 <div class="shelf" id="shelf" hidden role="dialog" aria-modal="true" aria-labelledby="shelfTitle">
   <div class="sheet">
     <header>
-      <h2 id="shelfTitle">내 문구 상자<span id="shelfCount"></span></h2>
-      <button class="x" id="shelfClose" type="button" aria-label="닫기">×</button>
-    </header>
+      <h2 id="shelfTitle">내가 뽑은 행운 문구</h2>   <!-- ← [v1.22] 내 문구 상자 → 내가 뽑은 행운 문구 (Figma 148:1333) -->
+      <span class="cnt"><b id="shelfCount"></b><em id="shelfMax"></em></span>   <!-- ← [v1.22] "2 / 7" — 개수 검정 · "/ 7" 회색 -->
+    </header>   <!-- ← [v1.22] 오른쪽 위 × 버튼 삭제 → 목록 아래 "닫기" -->
     <p class="tip" id="shelfTip" hidden>문구를 지우면 지운 만큼 다시 뽑을 수 있어요.</p>   <!-- ← [v1.6] -->
     <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 눌러 첫 문구를 만나 보세요.</p>   <!-- ← [v0.8] 골라 → 눌러 -->
     <div class="grid" id="shelfGrid"></div>
+    <div class="sfoot"><button class="btn line" id="shelfClose" type="button">닫기</button></div>   <!-- ← [v1.22] Figma 148:1367 -->
   </div>
 </div>
 
@@ -411,14 +424,14 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function renderHud() { paintHud(); syncDone(); }   // ← [v1.6] 표시를 고친 뒤 다 뽑은 화면도 맞춤
 function paintHud() {
-  const left = $('hudLeft'), jar = $('jarCount');
+  const left = $('hudLeft'), jar = $('jarCount'), jmax = $('jarMax');   // ← [v1.22] "/ 7" 자리
   const waiting = ev.state.status === 'loading' || (loggedIn() && !mineList && !mineFail);
   left.classList.toggle('sk', waiting); jar.classList.toggle('sk', waiting);   // ← [v0.7] 받는 동안 스켈레톤
-  if (waiting) { left.textContent = '남은 뽑기 0회'; jar.textContent = '00개'; return; }   // ← [v1.4]
-  if (!loggedIn()) { left.textContent = '로그인하면 ' + MAX_DRAWS + '번 뽑을 수 있어요'; jar.textContent = '로그인하고 열기'; return; }   // ← [v0.7] 로그인 전
-  if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; return; }
+  if (waiting) { left.textContent = '남은 뽑기 0회'; jar.textContent = '0'; jmax.textContent = '/ ' + MAX_DRAWS; return; }   // ← [v1.4]   ← [v1.22] 스켈레톤 자리 '00개' → '0' + '/ 7'
+  if (!loggedIn()) { left.textContent = '로그인하면 ' + MAX_DRAWS + '번 뽑을 수 있어요'; jar.textContent = '0'; jmax.textContent = '/ ' + MAX_DRAWS; return; }   // ← [v0.7] 로그인 전   ← [v1.22] '로그인하고 열기' → '0 / 7' (누르면 로그인 화면으로 가는 동작은 그대로)
+  if (mineFail) { left.textContent = '기록을 불러오지 못했어요'; jar.textContent = ''; jmax.textContent = ''; return; }   // ← [v1.22]
   left.textContent = '남은 뽑기 ' + drawsLeft() + '회';
-  jar.textContent = drawnCount() + '개';   // ← [v1.4] 전체 개수 표시 삭제 (이전: n / 77개)
+  jar.textContent = drawnCount(); jmax.textContent = '/ ' + MAX_DRAWS;   // ← [v1.22] "n / 7" — 뽑은 개수 / 뽑기 횟수 (Figma 148:1307. 문구 전체 개수 77 은 여전히 표시 안 함)
 }
 // ← [v1.6] 뽑기를 다 쓴 화면 — 판정은 여기 한 곳
 function doneNow() { return loggedIn() && !!mineList && !mineFail && drawsLeft() <= 0 && !drawing && !paperOut && !viewing; }
@@ -442,13 +455,14 @@ function place(el, r) {                                      // 사진 좌표 �
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
   const phone = vw < 760;                                            // ← [v1.10] 휴대폰: 접시를 크게 — 아래 버튼 위에서 멈추지 않고 화면 아래 끝까지 씀 (버튼은 접시 위에 겹쳐 놓임)
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + (phone ? 4 : 8), bottom = phone ? vh - 8 : acts.getBoundingClientRect().top - 6;   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16) ← [v1.10] 휴대폰은 안내 글 + 4 ~ 화면 끝 − 8
+  const top = document.querySelector('.hud').getBoundingClientRect().bottom + (phone ? 4 : 19.6), bottom = phone ? vh - 8 : acts.getBoundingClientRect().top - 21.5;   // ← [v1.22] PC 간격을 Figma 148:1288 대로: 제목 아래 → 접시 19.6px, 접시 → 버튼 21.5px (이전 8 · 6)   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16) ← [v1.10] 휴대폰은 안내 글 + 4 ~ 화면 끝 − 8
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
   const wMax = vw * (phone ? 0.85 : 0.94) / pf;                      // 접시 폭이 화면 폭의 94%를 넘지 않게 ← [v1.10] 휴대폰은 85% (고지가 보낸 화면 기준)
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
+  scene.style.marginLeft = (-w / 2).toFixed(1) + 'px';               // ← [v1.22] 가운데 정렬 (이전: CSS transform translateX(-50%) — 쪽지를 조명 막 위로 올리려고 바꿈)
   stage.style.backgroundSize = (p.clothW * w / PW).toFixed(1) + 'px auto';   // ← [v0.9] 바깥 천 무늬를 사진과 같은 배율로
   const d = Math.min(window.devicePixelRatio || 1, 2);
   fx.width = Math.round(w * d); fx.height = Math.round(h * d);
@@ -463,7 +477,7 @@ function setPlate() {                                        // ← [v1.0] 사�
   const cy = ((p.ck[1] + p.ck[3] / 2) / PH * 100) + '%';
   flash.style.top = cy;
   $('doneMsg').style.top = ((p.ck[1] + p.ck[3] * 0.5) / PH * 100) + '%';   // ← [v1.6] 빈 접시 위 종이: 쿠키가 있던 자리 한가운데
-  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.69) / PH * 100) + '%';   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 69% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
+  fslip.style.top = ((p.ck[1] + p.ck[3] * 0.72) / PH * 100) + '%';   // ← [v1.22] 69% → 72% (Figma 148:1308 쪽지 가운데 y 516.5 → 사진 좌표 1078 = 쿠키 위 + 높이의 72%)   // ← [v1.6] 쪽지 가운데를 쿠키 높이의 69% 지점에 — 쿠키 아래쪽 절반에 걸침 (이전: 쿠키 정중앙)
   // ← [v1.6] 버튼 위치 지정 삭제 — 화면 맨 아래 고정 (CSS)
   layout();
 }
@@ -541,7 +555,7 @@ function openCookie() {
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
     $('drawText').textContent = d.body;
-    $('againBtn').textContent = d.left > 0 ? '한 번 더 뽑기 (남은 ' + d.left + '회)' : '닫기';
+    $('againBtn').textContent = d.left > 0 ? '한번 더 뽑기! (' + d.left + '회 남음)' : '닫기';   // ← [v1.22] Figma 148:1301 문구 (이전: 한 번 더 뽑기 (남은 n회))
     setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
     if (shake) shake.cancel();
     scene.classList.add('open');                             // 금 간 쿠키로 바뀌고 쪽지가 떠오름 (CSS)
@@ -620,7 +634,7 @@ function wrapLines(c, text, maxW) {                          // 띄어쓰기 단
 }
 async function makeCard(note) {
   const p = PLATES[plate], CW = 1080, CH = 1350, k = CW / PW, oy = (CH - PH * k) / 2;   // 사진을 폭에 맞추고 위아래 가운데
-  const serif = '500 44px "Noto Serif KR", serif', small = '400 30px "Instrument Serif", serif', script = '400 88px "Instrument Serif", serif';   // ← [v1.13] 제목 Petit Formal Script 76px → Instrument Serif 88px · 이름표 Pretendard 22px → Instrument Serif 30px
+  const serif = '400 44px "Noto Serif KR", serif', small = '400 30px "Instrument Serif", serif', script = '400 88px "Instrument Serif", serif';   // ← [v1.13] 제목 Petit Formal Script 76px → Instrument Serif 88px · 이름표 Pretendard 22px → Instrument Serif 30px
   const [photo, whole] = await Promise.all([loadImg(p.photo), loadImg(p.cookie),   // ← [v1.5] 온전한 쿠키 (이전: 금 간 쿠키)
     document.fonts ? Promise.all([document.fonts.load(serif, note.body), document.fonts.load(script, 'Fortune Cookie'), document.fonts.load(small, '2026 C&R Year-End Celebration')]).catch(() => {}) : null]);   // ← [v1.13] 이름표 글자로 글꼴을 미리 받음 (이전: 'C&R EVENT 2026')
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const c = cv.getContext('2d');
@@ -631,18 +645,19 @@ async function makeCard(note) {
   const vg = c.createRadialGradient(0, 0, 0, 0, 0, 1); [[0, 0], [0.25, 0.02], [0.5, 0.085], [0.75, 0.19], [1, 0.34]].forEach(([t, al]) => vg.addColorStop(t, 'rgba(26,4,2,' + al + ')'));   // ← [v1.7]
   c.fillStyle = vg; c.fillRect(-1, -1, 2, 2); c.restore();   // ← [v1.7] 타원 밖(1 초과)은 마지막 농도로 채워짐 — 사각형은 타원 좌표로 화면 전체를 덮음
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = script; c.fillStyle = '#fff'; c.shadowColor = 'rgba(40,0,3,.45)'; c.shadowBlur = 18; c.fillText('Fortune Cookie', CW / 2, 92);
+  if ('letterSpacing' in c) c.letterSpacing = '-0.88px';   // ← [v1.22] 제목 자간 −1% (화면과 같게 — 지원하는 브라우저만)
+  c.font = script; c.fillStyle = '#fff'; c.shadowColor = 'rgba(40,0,3,.45)'; c.shadowBlur = 18; c.fillText('FORTUNE COOKIE', CW / 2, 92);   // ← [v1.22] 대문자 (화면 제목과 같게)
+  if ('letterSpacing' in c) c.letterSpacing = '0px';   // ← [v1.22]
   c.font = serif;                                            // 쪽지
   const padX = 56, w = 860, lines = wrapLines(c, note.body, w - padX * 2), lh = 70;
   const h = 54 + lines.length * lh + 62, x = (CW - w) / 2, y = oy + (p.ck[1] + p.ck[3] * 0.72) * k;   // ← [v1.5] 쪽지가 쿠키 아래쪽에 살짝 걸침 (v1.4: 쿠키 아래로 완전히 내림, 그 이전: 쿠키 가운데에 겹침)
-  c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 60; c.shadowOffsetY = 34;
-  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#fffdf7'); g.addColorStop(1, '#f4ecdb');
-  c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 52; c.shadowOffsetY = 58;   // ← [v1.22] 화면 쪽지 그림자(0 34 30 50%)를 이미지 배율로 (이전: 60 · 34)
+  c.fillStyle = '#fff'; c.fillRect(x, y, w, h);   // ← [v1.22] 흰 종이 (이전: 크림색 그라데이션)
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-  for (const [x0, x1] of [[x, x + w * 0.07], [x + w, x + w * 0.93]]) { const e = c.createLinearGradient(x0, 0, x1, 0); e.addColorStop(0, 'rgba(120,90,50,.28)'); e.addColorStop(1, 'rgba(120,90,50,0)'); c.fillStyle = e; c.fillRect(Math.min(x0, x1), y, w * 0.07, h); }
-  c.fillStyle = '#8a1d12';
+  c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(x + 17, y + 17, w - 34, h - 34);   // ← [v1.22] 안쪽 검은 테두리 (화면 10px · 1px 을 이미지 배율로). 양 끝 음영 삭제
+  c.fillStyle = '#111';   // ← [v1.22] 문구 글자색 #8a1d12 → #111 (화면과 같게)
   lines.forEach((t, i) => c.fillText(t, CW / 2, y + 54 + lh / 2 + i * lh));
-  c.font = small; c.fillStyle = '#b98a55';
+  c.font = small; c.fillStyle = '#8c8c8c';   // ← [v1.22] 이름표 색 금갈색 → 회색 (흰 종이에 맞춤)
   c.fillText('2026 C&R Year-End Celebration', CW / 2, y + h - 40);   // ← [v1.13] 사이트 이름 (이전: C & R   E V E N T   ·   2 0 2 6)
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
   if (!blob) throw new Error('CARD');
@@ -686,19 +701,22 @@ async function openShelf() {                                 // ← [v0.7] 로�
   for (let i = mineList.length - 1; i >= 0; i--) {          // 최근에 뽑은 것부터
     const m = mineList[i];
     const box = document.createElement('div'); box.className = 'note';   // ← [v1.3] 문구를 여는 버튼 + 지우기 버튼
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'nopen';
-    const p = document.createElement('p'); p.textContent = m.body;
-    b.append(p);   // ← [v1.6] "n번째로 뽑은 문구" 줄 삭제
+    const p = document.createElement('p'); p.textContent = m.body;   // ← [v1.22] 쪽지 글 (이전: 문구를 여는 버튼 안의 글)
+    const act = document.createElement('div'); act.className = 'nact';   // ← [v1.22] 쪽지 위에 뜨는 두 버튼 (Figma 148:1347)
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn dark'; b.textContent = '다시 보기';   // ← [v1.22] (이전: 쪽지 전체가 여는 버튼)
+    b.setAttribute('aria-label', '다시 보기: ' + m.body);   // ← [v1.22]
     b.addEventListener('click', () => viewNote(m));
-    const del = document.createElement('button'); del.type = 'button'; del.className = 'ndel'; del.textContent = '지우기';
-    del.setAttribute('aria-label', '문구 지우기: ' + m.body);   // ← [v1.6] 순번 대신 문구로 읽어 줌
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn line'; del.textContent = '문구 삭제';   // ← [v1.22] 지우기 → 문구 삭제
+    del.setAttribute('aria-label', '문구 삭제: ' + m.body);   // ← [v1.6] 순번 대신 문구로 읽어 줌   ← [v1.22]
     del.addEventListener('click', async () => { if (await deleteNote(m)) openShelf(); });
-    box.append(b, del);
+    act.append(b, del);   // ← [v1.22]
+    box.addEventListener('click', (e) => { if (e.target.closest('.nact .btn')) return; const on = !box.classList.contains('on'); grid.querySelectorAll('.note.on').forEach((n) => n.classList.remove('on')); box.classList.toggle('on', on); });   // ← [v1.22] 휴대폰: 쪽지를 누르면 버튼이 뜨고, 다시 누르거나 다른 쪽지를 누르면 걷힘
+    box.append(p, act);   // ← [v1.22]
     grid.appendChild(box);
   }
   $('shelfNone').hidden = mineList.length > 0;
   $('shelfTip').hidden = mineList.length === 0;   // ← [v1.6] 문구가 있을 때만 안내
-  $('shelfCount').textContent = mineList.length + '개';   // ← [v1.4] 전체 개수 표시 삭제
+  $('shelfCount').textContent = mineList.length; $('shelfMax').textContent = '/ ' + MAX_DRAWS;   // ← [v1.4] 전체 개수 표시 삭제   ← [v1.22] "n / 7" (Figma 148:1335)
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
 }
