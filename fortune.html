@@ -4,6 +4,11 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v1.23  휴대폰: 제목 "FORTUNE COOKIE" 를 헤더 아래 선과 접시 윗선 사이 공간의 한가운데로 (고지 지시 12/12 — 이전: 헤더 바로 아래 8px, 접시 쪽 공간이 비어 보임)
+     · 접시 자리는 그대로 — 접시가 들어갈 영역의 시작을 제목 위치가 아니라 "헤더 아래 + 8 + 제목 높이 + 4"(= 이전과 같은 값)로 계산해, 제목을 옮겨도 접시가 따라 움직이지 않게 함
+     · 접시를 그린 뒤 제목 가운데 = (헤더 아래 + 접시 윗선) ÷ 2 로 놓음 (layout 한 곳). 화면이 짧아 접시가 제목 바로 밑까지 올라오는 기기(예 375×667)는 이전과 거의 같은 자리
+     · PC(폭 760 이상)는 그대로 — Figma 148:1288 위치(87px + 띠)
+     · 문구 상자 안 "문구를 지우면 지운 만큼 다시 뽑을 수 있어요." 안내 삭제 (고지 지시 12/12 — Figma 148:1311 대로. 이전: v1.6 에 넣은 안내를 v1.22 에서도 유지). 지울 때 확인 창의 "뽑기 1회가 돌아옵니다" 안내·다 뽑은 화면 종이의 안내는 그대로
  - 2026-12-12  v1.22  화면 요소 위치·글꼴·버튼을 Figma 'C&R Event · 메뉴별 화면 디자인' 포춘 리디자인 148:1288(기본) · 148:1311(상자에서 다시 펼침) 기준으로 교체 (고지 지시 12/12). 뽑기·저장·공유·지우기 동작과 서버 호출은 그대로
      · 제목: 대문자 "FORTUNE COOKIE" · 자간 −1% · 위에서 87px(+띠 높이) (이전: 첫 글자만 대문자 · 65px). 제목 아래 안내 줄 "접시 위 쿠키를 눌러 보세요" 숨김 (Figma 에 없음)
      · 접시: 제목 아래 20px ~ 하단 버튼 위 21.5px 사이에 맞춤 (Figma 간격. 이전: 안내 글 +8 ~ 버튼 −6). 사진·쿠키 자리·가장자리 흐림(16%·9%)·천 무늬 배율은 Figma 와 같아 그대로
@@ -276,7 +281,7 @@
   .shelf .nact { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255, 255, 255, 0.8); opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* ← [v1.22] 쪽지 위에 뜨는 "다시 보기"·"문구 삭제" — Figma 148:1346 막 #ffffffcc · 버튼 사이 8px */
   .shelf .note.on .nact, .shelf .note:focus-within .nact { opacity: 1; pointer-events: auto; }   /* ← [v1.22] 누른 쪽지(휴대폰) · 키보드로 간 쪽지 */
   @media (hover: hover) { .shelf .note:hover .nact { opacity: 1; pointer-events: auto; } }   /* ← [v1.22] 마우스: 올리면 뜸 */
-  .shelf .tip { flex: none; margin: -8px 0 0; text-align: center; font-size: 12px; line-height: 1.5; color: #a0a0a0; }   /* ← [v1.22] 지우면 다시 뽑을 수 있다는 안내 — 제목 줄 바로 아래 작은 회색 글 (Figma 에 없음, 12/08 지시분 유지) */
+  /* ← [v1.23] 문구 상자 안 "지우면 다시 뽑을 수 있어요" 안내(.tip) 스타일 삭제 */
   .shelf .none { flex: none; margin: 0; padding: 20px 0; text-align: center; font-size: 12px; line-height: 1.6; color: #6b6b6b; }   /* ← [v1.22] */
   .shelf .sfoot { flex: none; display: flex; justify-content: center; padding: 16px 0; }   /* ← [v1.22] "닫기" 줄 — 위아래 16px */
   .shelf .sfoot .btn { width: 84px; background: transparent; }   /* ← [v1.22] Figma 148:1368 폭 84 · 바탕 없음 */
@@ -367,7 +372,7 @@
       <h2 id="shelfTitle">내가 뽑은 행운 문구</h2>   <!-- ← [v1.22] 내 문구 상자 → 내가 뽑은 행운 문구 (Figma 148:1333) -->
       <span class="cnt"><b id="shelfCount"></b><em id="shelfMax"></em></span>   <!-- ← [v1.22] "2 / 7" — 개수 검정 · "/ 7" 회색 -->
     </header>   <!-- ← [v1.22] 오른쪽 위 × 버튼 삭제 → 목록 아래 "닫기" -->
-    <p class="tip" id="shelfTip" hidden>문구를 지우면 지운 만큼 다시 뽑을 수 있어요.</p>   <!-- ← [v1.6] -->
+    <!-- ← [v1.23] "문구를 지우면 지운 만큼 다시 뽑을 수 있어요." 안내 삭제 (고지 지시 12/12) -->
     <p class="none" id="shelfNone">아직 뽑은 문구가 없어요. 쿠키를 눌러 첫 문구를 만나 보세요.</p>   <!-- ← [v0.8] 골라 → 눌러 -->
     <div class="grid" id="shelfGrid"></div>
     <div class="sfoot"><button class="btn line" id="shelfClose" type="button">닫기</button></div>   <!-- ← [v1.22] Figma 148:1367 -->
@@ -455,14 +460,17 @@ function place(el, r) {                                      // 사진 좌표 �
 function layout() {
   const p = PLATES[plate], vw = window.innerWidth, vh = window.innerHeight;
   const phone = vw < 760;                                            // ← [v1.10] 휴대폰: 접시를 크게 — 아래 버튼 위에서 멈추지 않고 화면 아래 끝까지 씀 (버튼은 접시 위에 겹쳐 놓임)
-  const top = document.querySelector('.hud').getBoundingClientRect().bottom + (phone ? 4 : 19.6), bottom = phone ? vh - 8 : acts.getBoundingClientRect().top - 21.5;   // ← [v1.22] PC 간격을 Figma 148:1288 대로: 제목 아래 → 접시 19.6px, 접시 → 버튼 21.5px (이전 8 · 6)   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16) ← [v1.10] 휴대폰은 안내 글 + 4 ~ 화면 끝 − 8
+  const hud = document.querySelector('.hud'), titleH = hud.querySelector('h1').offsetHeight;   // ← [v1.23]
+  const hb = phone ? document.querySelector('header.top').getBoundingClientRect().bottom : 0;   // ← [v1.23] 휴대폰: 헤더 아래 선 위치
+  const top = phone ? hb + 8 + titleH + 4 : hud.getBoundingClientRect().bottom + 19.6, bottom = phone ? vh - 8 : acts.getBoundingClientRect().top - 21.5;   // ← [v1.22] PC 간격을 Figma 148:1288 대로: 제목 아래 → 접시 19.6px, 접시 → 버튼 21.5px (이전 8 · 6)   ← [v1.23] 휴대폰은 제목의 실제 위치 대신 "헤더 아래 + 8 + 제목 높이 + 4"(이전과 같은 값)에서 시작 — 제목을 옮겨도 접시는 그대로   // ← [v1.22] PC 간격을 Figma 148:1288 대로: 제목 아래 → 접시 19.6px, 접시 → 버튼 21.5px (이전 8 · 6)   // ← [v1.6] 접시는 안내 글 아래 ~ 하단 버튼 위 (이전: 안내 글 + 12 ~ 화면 끝 − 16) ← [v1.10] 휴대폰은 안내 글 + 4 ~ 화면 끝 − 8
   const pt = p.plate[1] / PH, ph = p.plate[3] / PH, pf = p.plate[2] / PW;
   let h = Math.max(120, bottom - top) / ph, w = h * PW / PH;          // 접시 높이를 남는 높이에 맞춤
   const wMax = vw * (phone ? 0.85 : 0.94) / pf;                      // 접시 폭이 화면 폭의 94%를 넘지 않게 ← [v1.10] 휴대폰은 85% (고지가 보낸 화면 기준)
   if (w > wMax) { w = wMax; h = w * PH / PW; }
   const y = (top + bottom) / 2 - (pt + ph / 2) * h;                  // 접시 가운데를 남는 영역 가운데에
   scene.style.width = w.toFixed(1) + 'px'; scene.style.height = h.toFixed(1) + 'px'; scene.style.top = y.toFixed(1) + 'px';
-  scene.style.marginLeft = (-w / 2).toFixed(1) + 'px';               // ← [v1.22] 가운데 정렬 (이전: CSS transform translateX(-50%) — 쪽지를 조명 막 위로 올리려고 바꿈)
+  scene.style.marginLeft = (-w / 2).toFixed(1) + 'px';
+  hud.style.top = phone ? ((hb + y + pt * h) / 2 - titleH / 2).toFixed(1) + 'px' : '';   // ← [v1.23] 휴대폰: 제목 가운데를 헤더 아래 선과 접시 윗선(사진 좌표 plate[1]) 사이 한가운데에. PC 는 CSS 값(87px + 띠) 그대로               // ← [v1.22] 가운데 정렬 (이전: CSS transform translateX(-50%) — 쪽지를 조명 막 위로 올리려고 바꿈)
   stage.style.backgroundSize = (p.clothW * w / PW).toFixed(1) + 'px auto';   // ← [v0.9] 바깥 천 무늬를 사진과 같은 배율로
   const d = Math.min(window.devicePixelRatio || 1, 2);
   fx.width = Math.round(w * d); fx.height = Math.round(h * d);
@@ -715,7 +723,7 @@ async function openShelf() {                                 // ← [v0.7] 로�
     grid.appendChild(box);
   }
   $('shelfNone').hidden = mineList.length > 0;
-  $('shelfTip').hidden = mineList.length === 0;   // ← [v1.6] 문구가 있을 때만 안내
+  // ← [v1.23] 지우면 다시 뽑을 수 있다는 안내(shelfTip) 삭제
   $('shelfCount').textContent = mineList.length; $('shelfMax').textContent = '/ ' + MAX_DRAWS;   // ← [v1.4] 전체 개수 표시 삭제   ← [v1.22] "n / 7" (Figma 148:1335)
   shelf.hidden = false;
   $('shelfClose').focus({ preventScroll: true });
