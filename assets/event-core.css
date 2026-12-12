@@ -8,6 +8,7 @@
      · 로그인: 알약(테두리 · 바탕 · 흐림) 없이 글자만 "LOGIN" — Instrument Serif 400, 크기·색은 로고와 같게 (색 바탕 헤더 흰색 · Wall 흰 헤더 #d4301f). 마우스를 올리면 밑줄
        휴대폰의 30px 원 + 사람 아이콘(v1.22)도 글자 "LOGIN" 으로 (글자 폭이 짧아 이름과 겹치지 않음 — 320~430px 실측)
      · 로그인한 뒤의 이름 알약(사진 + 이름)은 그대로
+     · (같은 날 수정) 로고 · LOGIN 글자 크기 1px 씩 키움 (고지 지시 12/12): PC 16 → 17 · 1061~1099px 15 → 16 · 761~1060px 14 → 15 · 휴대폰 16 → 17 · 345px 이하 13 → 14
  - 2026-12-12  v1.23  색 바탕 헤더(data-tone — CEO 송년사·포춘 쿠키·사주운세·사진첩) 메뉴 밝기 순서 바로잡음 (고지 지시 12/12 — 호버 전/후가 반대였음)
      · 이전: 기본 흰색 100% → 마우스를 올리면 70%로 흐려짐 · 지금 메뉴 100% + 밑줄
      · 지금: 선택 안 된 메뉴 70%(이전 호버 값) → 마우스를 올리면 100% · 지금 메뉴 100% + 밑줄
@@ -328,12 +329,12 @@ header.top .menus.is-drag, header.top .menus.is-drag a { cursor: grabbing; }   /
 /* ============================================================
    ← [v1.24] 헤더 로고 · 로그인 글꼴 Instrument Serif (고지 지시 12/12). 위의 헤더 규칙들을 덮어씀 — 이 묶음 한 곳
    ============================================================ */
-header.top > b { font-family: "Instrument Serif", "Nanum Myeongjo", serif; }   /* ← [v1.24] 로고 글꼴만 바꿈 (이전: Pretendard). 크기 · 대문자 · 색은 위 규칙 그대로 */
+header.top > b { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 17px; }   /* ← [v1.24] 로고 글꼴 (이전: Pretendard). 대문자 · 색은 위 규칙 그대로. 크기 16 → 17px (12/12 +1px) */
 header.top .acct .acct-login { width: auto; height: auto; padding: 4px 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-  font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 16px; font-weight: 400; line-height: 1; color: #d4301f; }   /* ← [v1.24] 알약 없이 글자만 "LOGIN" — 흰 헤더(Wall)는 로고와 같은 #d4301f (이전: 테두리 · 반투명 바탕 · 흐림의 알약, Pretendard 14px 600) */
+  font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 17px; font-weight: 400; line-height: 1; color: #d4301f; }   /* ← [v1.24] 크기 16 → 17px (로고와 같이 +1px) */   /* ← [v1.24] 알약 없이 글자만 "LOGIN" — 흰 헤더(Wall)는 로고와 같은 #d4301f (이전: 테두리 · 반투명 바탕 · 흐림의 알약, Pretendard 14px 600) */
 header.top[data-tone] .acct .acct-login { color: #fff; }   /* ← [v1.24] 색 바탕 헤더: 로고와 같은 흰색 */
 header.top .acct .acct-login:hover { background: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }   /* ← [v1.24] 마우스를 올리면 밑줄 (이전: 바탕이 진해짐) */
 header.top .acct .acct-login::before { content: none; }   /* ← [v1.24] 휴대폰 사람 아이콘 삭제 */
-@media (min-width: 1061px) and (max-width: 1099px) { header.top .acct .acct-login { font-size: 15px; } }   /* ← [v1.24] 로고 크기 단계와 같게 */
-@media (max-width: 1060px) and (min-width: 761px) { header.top .acct .acct-login { font-size: 14px; } }   /* ← [v1.24] */
-@media (max-width: 345px) { header.top .acct .acct-login { font-size: 13px; } }   /* ← [v1.24] 아주 좁은 화면: 로고 13px 과 같게 */
+@media (min-width: 1061px) and (max-width: 1099px) { header.top > b, header.top .acct .acct-login { font-size: 16px; } }   /* ← [v1.24] 로고 · LOGIN 같은 크기 단계 — 15 → 16px (+1) */
+@media (max-width: 1060px) and (min-width: 761px) { header.top > b, header.top .acct .acct-login { font-size: 15px; } }   /* ← [v1.24] 14 → 15px (+1) */
+@media (max-width: 345px) { header.top > b, header.top .acct .acct-login { font-size: 14px; } }   /* ← [v1.24] 아주 좁은 화면: 13 → 14px (+1) */
