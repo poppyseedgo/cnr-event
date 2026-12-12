@@ -3,6 +3,10 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v3.4  페이지가 원형 플레이어를 숨길 수 있게 — <html data-bgm-hide> (고지 지시 12/12: 포춘 쿠키 화면에서는 플레이어 숨김)
+     · 틀 안쪽 페이지(frame): 팝업 판정(modalCheck)과 같은 길로 틀에 "감춤"을 알림 → 틀은 v3.2 의 감춤(.ev-bgm-under)을 그대로 씀. 다른 메뉴로 옮기면 attachFrame 이 다시 보이게 함
+     · 단독 페이지(standalone): 같은 표시를 bgm.css 가 보고 감춤
+     · 감추는 것은 플레이어 모양뿐 — 음악은 그대로 이어서 재생 (멈추려면 다른 메뉴에서 플레이어로)
  - 2026-12-10  v3.3  송년사로 열리면 매번 입장 화면 (고지 결정 12/10 · A안 — 새로고침 때 아이폰·사파리에서도 송년사 소리가 나게)
      · 원인: 입장 화면은 탭에서 처음 열 때만 떴음(이 탭 "입장함" 기록). 같은 탭에서 새로고침하면 입장 클릭 없이 송년사가 시작돼,
        브라우저가 소리 자동재생을 막는 사파리 · 아이폰에서는 무음으로 시작하고 화면을 한 번 눌러야 소리가 났음 (브라우저 정책이라 사이트에서 풀 수 없음)
@@ -670,7 +674,7 @@
     var modalOn = false, modalRaf = 0;
     var modalCheck = function () {
       modalRaf = 0;
-      var on = false, list = document.querySelectorAll('[aria-modal="true"]');
+      var on = document.documentElement.hasAttribute('data-bgm-hide'), list = document.querySelectorAll('[aria-modal="true"]');   // ← [v3.4] 플레이어를 숨기는 페이지(<html data-bgm-hide>)면 팝업과 같이 감춤 (이전: on = false 에서 시작)
       for (var i = 0; i < list.length && !on; i++) if (list[i].getClientRects().length) on = true;
       if (on === modalOn) return;
       modalOn = on;

@@ -3,6 +3,7 @@
  cnr-event / assets/bgm.css — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 모양
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v2.3  <html data-bgm-hide> 페이지(포춘 쿠키)를 단독으로 열었을 때 플레이어 감춤 — bgm.js v3.4 와 한 쌍. 틀 안에서는 bgm.js 가 .ev-bgm-under 로 감춤
  - 2026-12-10  v2.2  안쪽 페이지에 팝업이 떠 있는 동안 플레이어 감춤(.ev-bgm-under) — bgm.js v3.2 와 한 쌍 (검토 버그 1). 0.2초 동안 흐려지며 사라지고, 감춘 동안은 누르거나 초점을 받지 않음
  - 2026-12-10  v2.1  헤더 왼쪽 로고를 누를 수 있게 — 손가락 커서 · 키보드 초점 테두리 (bgm.js v2.1 과 한 쌍). 로고 글자 모양은 그대로
  - 2026-12-10  v2.0  입장 화면 + 원형 플레이어 (고지 지시 12/10 — 채팅 미리보기 확정 · bgm.js v2.0 과 한 쌍)
@@ -32,7 +33,8 @@
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   view-transition-name: ev-bgm;                                   /* 페이지를 옮기는 화면 전환 중에도 제자리에 그대로 */
   transition: bottom 0.3s cubic-bezier(.2, .8, .2, 1), opacity 0.2s, visibility 0.2s; }   /* ← [v2.2] 감추기 · 다시 보이기 전환 추가 */
-.ev-bgm.ev-bgm-under { opacity: 0; visibility: hidden; pointer-events: none; }   /* ← [v2.2] 안쪽 페이지 팝업이 떠 있는 동안 (원래 층 규칙: 플레이어 34 < 팝업) */
+.ev-bgm.ev-bgm-under { opacity: 0; visibility: hidden; pointer-events: none; }
+html[data-bgm-hide] .ev-bgm { opacity: 0; visibility: hidden; pointer-events: none; }   /* ← [v2.3] 플레이어를 숨기는 페이지를 단독으로 열었을 때 (음악은 그대로) */   /* ← [v2.2] 안쪽 페이지 팝업이 떠 있는 동안 (원래 층 규칙: 플레이어 34 < 팝업) */
 .ev-bgm button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ev-bgm button:focus-visible, .ev-bgm input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
