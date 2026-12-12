@@ -3,6 +3,10 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v1.23  색 바탕 헤더(data-tone — CEO 송년사·포춘 쿠키·사주운세·사진첩) 메뉴 밝기 순서 바로잡음 (고지 지시 12/12 — 호버 전/후가 반대였음)
+     · 이전: 기본 흰색 100% → 마우스를 올리면 70%로 흐려짐 · 지금 메뉴 100% + 밑줄
+     · 지금: 선택 안 된 메뉴 70%(이전 호버 값) → 마우스를 올리면 100% · 지금 메뉴 100% + 밑줄
+     · 왼쪽 사이트 이름은 그대로 100%. 흰 헤더(Wall — 빨간 글자 → 호버·선택 검정)는 이미 이 순서라 그대로
  - 2026-12-11  v1.22  헤더 메뉴 가운데 정렬 (고지 확정 12/11 — 휴대폰 A안 · PC B안, 맨 아래 묶음 한 곳. 동작은 event-core.js v1.10)
      · 휴대폰: 이름을 화면 정중앙(3칸 grid), 계정은 오른쪽 끝. 로그인 버튼은 사진 동그라미와 같은 30px 원 + 사람 아이콘 (이름 262px 과 "로그인" 글자 57px 이 겹쳐서)
        메뉴 줄은 양 끝 여백(--menu-pad-l/r) · 가운데 스냅 · 양쪽 대칭 흐림 28px
@@ -265,11 +269,12 @@ header.top[data-tone="clear"] { background: none; box-shadow: none; }   /* ← [
 header.top[data-tone="dark"] { background: #000; box-shadow: none; }   /* ← [v1.13] 검정 */
 header.top[data-line] { border-bottom: 0.75px solid rgba(255, 255, 255, 0.37); }   /* ← [v1.18] 아래 흰 선 (포춘 쿠키)   ← [v1.20] 0.75px · 불투명도 37% (v1.19: 0.5px · 70%) */
 header.top[data-tone="red"] { background: #770000; box-shadow: none; }   /* ← [v1.14] 빨강 — CEO 송년사 페이지 배경색(--bg)과 같은 값 */
-header.top[data-tone] > b,
+header.top[data-tone] > b { color: #fff; }   /* ← [v1.13] 어두운 바탕: 글자 흰색   ← [v1.23] 사이트 이름만 따로 (메뉴는 아래) */
 header.top[data-tone] .menu a,
-header.top[data-tone] .menus .menu + .menu a:not([aria-current="page"]) { color: #fff; }   /* ← [v1.13] 어두운 바탕: 글자 흰색 */
+header.top[data-tone] .menus .menu + .menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, 0.7); }   /* ← [v1.23] 선택 안 된 메뉴: 흰색 70% (이전 호버 값. 이전: 100%) */
 header.top[data-tone] .menu a:hover,
-header.top[data-tone] .menus .menu + .menu a:not([aria-current="page"]):hover { color: rgba(255, 255, 255, 0.7); }   /* ← [v1.13] */
+header.top[data-tone] .menus .menu + .menu a:not([aria-current="page"]):hover,
+header.top[data-tone] .menu a[aria-current="page"] { color: #fff; }   /* ← [v1.23] 마우스를 올리면 · 지금 메뉴는 흰색 100% (이전: 호버 70%로 흐려짐) */
 header.top[data-tone] .menu a:focus-visible, header.top[data-tone] > b:focus-visible { outline-color: #fff; }   /* ← [v1.13] */
 header.top[data-tone] .acct-login { border-color: rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.28); color: #fff; }   /* ← [v1.13] 원래 어두운 유리 알약 */
 header.top[data-tone] .acct-chip { border-color: transparent; background: rgba(0, 0, 0, 0.28); color: #fff6ee; }   /* ← [v1.13] */
