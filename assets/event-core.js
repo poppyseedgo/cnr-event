@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-12  v1.11  헤더 로그인 버튼 글자 "로그인" → "LOGIN" (고지 지시 12/12 — 모양은 event-core.css v1.24). 화면 읽기 프로그램에는 "로그인" 으로 읽힘(aria-label). 누르는 동작은 그대로
  - 2026-12-11  v1.10  헤더 메뉴 가운데 정렬 — 지금 보는 메뉴의 글자가 화면 정중앙에 (고지 확정 12/11: 휴대폰 A안 · PC B안. 모양은 event-core.css v1.22 · 전환은 page-snap.css v1.5)
      · 원인(휴대폰): 이전 showCurrentMenu 는 ① 메뉴 줄 양 끝에 여백이 없어 첫 메뉴 · 마지막 메뉴가 가운데까지 밀리지 않았고
        ② 글꼴이 오기 전에 한 번만 재서 몇 px 씩 어긋났고 ③ 새 페이지가 맨 앞(0)에서 시작해 툭 건너뛰었음
@@ -211,7 +212,7 @@
       var sk = document.createElement('span'); sk.className = 'acct-skel sk'; sk.setAttribute('aria-hidden', 'true'); box.appendChild(sk); return;
     }
     if (state.status !== 'ok') {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'acct-login'; b.textContent = '로그인';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'acct-login'; b.textContent = 'LOGIN'; b.setAttribute('aria-label', '로그인');   // ← [v1.11] 글자 LOGIN (이전: 로그인), 읽기는 그대로
       b.addEventListener('click', function () { goLogin(null); });
       box.appendChild(b); return;
     }
