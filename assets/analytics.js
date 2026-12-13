@@ -3,6 +3,9 @@
  cnr-event / assets/analytics.js — Google 애널리틱스(GA4) 연결: 페이지뷰 · 주요 행동 이벤트
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.1  페이지뷰마다 다시 부르던 gtag('config') 를 뺌 — 이 속성의 Google 태그(태그 관리자 컨테이너 GTM-557B254Q)는 "동일 페이지상 구성의 중복 인스턴스 무시"라
+     페이지의 config 명령을 무시함(실측: config 만 부르고 page_view 를 안 보내도 페이지뷰 1회가 나감 → 컨테이너 태그에 send_page_view=false 를 넣어 해결, README 참고).
+     → 다시 부르는 config 는 아무 효과가 없어 지움. 주소 · 제목은 지금처럼 이벤트마다 직접 붙임. 처음 한 번의 config 는 컨테이너 설정이 바뀌어도 자동 페이지뷰를 막는 안전장치로 남김
  - 2026-12-14  v1.0  최초 작성 (고지 승인 12/14 — GA 계정 'Grace Test' 아래 새 속성 "C&R EVENT", 웹 스트림 "C&R EVENT", 측정 ID G-YRCPTLY9HF)
      · 이 파일은 바깥 틀(app.html)과 로그인(login.html) — "화면 전체를 차지하는 문서" 두 곳에서만 읽음
        메뉴 페이지(송년사 · 포춘 쿠키 · Wall · 사진 · 사주)는 틀 안쪽 창에서 열리므로 읽지 않음
@@ -59,7 +62,7 @@
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
     gtag('js', new Date());
-    gtag('config', GA_ID, { send_page_view: false, page_location: canon(location) });   // 자동 페이지뷰 끔 — 페이지뷰는 아래 view 가 직접 보냄
+    gtag('config', GA_ID, { send_page_view: false, page_location: canon(location) });   // 자동 페이지뷰 끔 — 페이지뷰는 아래 view 가 직접 보냄 (← [v1.1] 지금 컨테이너는 이 명령을 무시함 — 실제로 끄는 곳은 컨테이너 태그의 send_page_view=false. 이 줄은 컨테이너 설정이 바뀔 때의 안전장치)
   }
 
   /* ------------------------------------------------------------
@@ -75,7 +78,6 @@
       try { ref = sessionStorage.getItem(REF_KEY); sessionStorage.removeItem(REF_KEY); } catch (_) {}
       if (ref) p.page_referrer = ref;                             // 주소로 바로 연 경우: 틀로 옮기기 전 원래 들어온 곳 (메일 링크 등)
     }
-    gtag('config', GA_ID, { send_page_view: false, page_location: p.page_location, page_title: p.page_title });   // 이후 이벤트(스크롤 등 자동 수집 포함)도 이 주소로 기록
     gtag('event', 'page_view', p);
     lastLoc = p.page_location;
   }
