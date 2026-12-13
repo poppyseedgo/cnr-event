@@ -3,6 +3,11 @@
  cnr-event / assets/bgm.js — 배경음악: 입장 화면 + 오른쪽 아래 원형 플레이어 동작
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v3.5  Google 애널리틱스 페이지뷰를 바깥 틀이 보냄 (고지 승인 12/14 — 분석·설계는 assets/analytics.js v1.0)
+     · 틀: 안쪽 창에 새 메뉴 문서가 다 열릴 때(DOMContentLoaded · 보조로 load) analytics.js 의 cnrTrackView 를 부름 — 문서 하나에 한 번
+     · 바로 연 페이지(redirect): 틀로 옮기기 전에 원래 들어온 곳(document.referrer)을 탭에 적어 둠 → 틀의 첫 페이지뷰가 메일 · 외부 링크 같은 실제 유입 경로를 가짐
+       (옮긴 뒤 틀의 referrer 는 옮긴 메뉴 페이지 자신이 되어 원래 들어온 곳이 사라지기 때문)
+     · 음악 · 입장 화면 · 주소창 맞추기 동작은 그대로
  - 2026-12-12  v3.4  페이지가 원형 플레이어를 숨길 수 있게 — <html data-bgm-hide> (고지 지시 12/12: 포춘 쿠키 화면에서는 플레이어 숨김)
      · 틀 안쪽 페이지(frame): 팝업 판정(modalCheck)과 같은 길로 틀에 "감춤"을 알림 → 틀은 v3.2 의 감춤(.ev-bgm-under)을 그대로 씀. 다른 메뉴로 옮기면 attachFrame 이 다시 보이게 함
      · 단독 페이지(standalone): 같은 표시를 bgm.css 가 보고 감춤
@@ -636,6 +641,7 @@
     var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     var app = (local || /\.html$/.test(location.pathname)) ? 'app.html' : 'app';   // Cloudflare 는 .html 없는 주소로 한 번 돌려보내므로 처음부터 그 형태로
     document.documentElement.style.visibility = 'hidden';                // 옮기기 전 잠깐 보이는 깜빡임 방지
+    try { var rf = document.referrer, ro = ''; try { ro = rf ? new URL(rf).origin : ''; } catch (_) {} if (rf && ro !== location.origin) sessionStorage.setItem('cnr-event:ref', rf); else sessionStorage.removeItem('cnr-event:ref'); } catch (_) {}   // ← [v3.5] 원래 들어온 곳을 틀의 첫 페이지뷰에 넘김 (이름은 analytics.js 의 REF_KEY 와 같음 · 사이트 안에서 온 경우는 적지 않음)
     var go = function () { location.replace(app + '?to=' + encodeURIComponent(location.pathname + location.search + location.hash)); };
     if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();
   }
@@ -661,6 +667,7 @@
       frameReady = true;                                                 // ← [v3.2]
       if (entryUndelivered) { entryUndelivered = false; try { win.dispatchEvent(new win.Event('cnr:entered')); } catch (_) {} }   // ← [v3.2] 열리기 전에 입장했으면 지금 "입장함"을 보냄 (페이지 스크립트는 그동안 cnrEntryOpen() 을 보고 기다림)
       syncUrl(); place(); if (!entry) { try { win.focus(); } catch (_) {} }
+      try { if (typeof window.cnrTrackView === 'function') window.cnrTrackView(win); } catch (_) {}   // ← [v3.5] GA 페이지뷰 — 주소창 · 제목을 맞춘 뒤 (analytics.js 가 같은 문서는 한 번만 보냄)
     });
     syncUrl(); checkDuck();
   }
@@ -703,7 +710,7 @@
       frameEl = document.getElementById('evView');
       if (frameEl) {
         frameWin = frameEl.contentWindow;
-        frameEl.addEventListener('load', function () { syncUrl(); place(); checkDuck(); });
+        frameEl.addEventListener('load', function () { syncUrl(); place(); checkDuck(); try { if (typeof window.cnrTrackView === 'function') window.cnrTrackView(frameEl.contentWindow); } catch (_) {} });   // ← [v3.5] GA 페이지뷰 보조 — DOMContentLoaded 를 못 받은 문서용 (같은 문서는 analytics.js 가 걸러 냄)
         frameEl.src = shellTo;
       }
     } else bindLogo(backToEntry);                                        // ← [v2.1]  ← [v3.0] 단독 페이지만 (틀에서는 안쪽 페이지가 로고를 가짐)

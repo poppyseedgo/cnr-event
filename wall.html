@@ -4,6 +4,7 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v0.42  Google 애널리틱스 — 격려 한마디가 저장되면 wall_post 이벤트(target_type: person | team)를 보냄 (고지 승인 12/14 · ev.track → 바깥 틀 assets/analytics.js). 받는 사람 · 팀 이름 · 글 내용은 보내지 않음. 화면 · 동작은 그대로
  - 2026-12-11  v0.41  헤더 메뉴 가운데 정렬 — 메뉴 두 묶음(nav)을 .menu-track 으로 감쌈 (고지 확정 12/11 휴대폰 A안 · PC B안). 동작·모양은 assets/event-core.js v1.10 · event-core.css v1.22, 이 페이지의 다른 코드는 그대로
  - 2026-12-11  v0.40  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
  - 2026-12-11  v0.39  헤더 메뉴 이름 수정 (고지 지시 12/11) — 포춘 쿠키 Gotch! → 포춘 쿠키 Gotcha!(오타) · 동호회·팀·사진첩 → 동호회*팀*사진첩(가운뎃점 대신 별표)
@@ -1247,10 +1248,12 @@ $('writeForm').addEventListener('submit', async (e) => {
       const r = await ev.rpc('wall_post_team', { p_team: toTeam.team, p_body: text });
       myWritten = r.wall_written; toTeam.written = true; if (ev.state.me) ev.state.me.wall_written = r.wall_written; ev.syncMenu();   // ← [v0.23] 사주운세 메뉴 자물쇠 풀기
       post({ id: r.id, seq: r.seq, body: text, from: meId(), to: null, toTeam: r.team, toLabel: r.team_label, toMembers: r.members, mailed: r.mailed });
+      ev.track('wall_post', { target_type: 'team' });         // ← [v0.42] GA: 팀 전체 글 저장 성공
     } else {
     const r = await ev.rpc('wall_post', { p_recipient: toId, p_body: text });
     myWritten = r.wall_written; to.received = r.recipient_received; if (ev.state.me) ev.state.me.wall_written = r.wall_written; ev.syncMenu();   // ← [v0.23] 사주운세 메뉴 자물쇠 풀기
     post({ id: r.id, seq: r.seq, body: text, from: meId(), to: toId });
+    ev.track('wall_post', { target_type: 'person' });         // ← [v0.42] GA: 한 사람에게 쓴 글 저장 성공
     }
   } catch (err) {
     const c = err.code;

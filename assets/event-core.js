@@ -3,6 +3,9 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.12  Google 애널리틱스 행동 이벤트 보내기 — ev.track(이름, 값, done) (고지 승인 12/14 — 분석·설계는 assets/analytics.js v1.0)
+     · 메뉴 페이지는 틀 안쪽 창에 있어 GA 를 직접 읽지 않음 → 화면 전체 문서(바깥 틀 · 로그인)의 cnrTrack 으로 넘김. 없으면(미리보기 · 파일로 열기) 조용히 지나감
+     · 띠 배너 영상 창을 열 때 gift_film_play 를 보냄. 다른 동작 · 화면은 그대로
  - 2026-12-12  v1.11  헤더 로그인 버튼 글자 "로그인" → "LOGIN" (고지 지시 12/12 — 모양은 event-core.css v1.24). 화면 읽기 프로그램에는 "로그인" 으로 읽힘(aria-label). 누르는 동작은 그대로
  - 2026-12-11  v1.10  헤더 메뉴 가운데 정렬 — 지금 보는 메뉴의 글자가 화면 정중앙에 (고지 확정 12/11: 휴대폰 A안 · PC B안. 모양은 event-core.css v1.22 · 전환은 page-snap.css v1.5)
      · 원인(휴대폰): 이전 showCurrentMenu 는 ① 메뉴 줄 양 끝에 여백이 없어 첫 메뉴 · 마지막 메뉴가 가운데까지 밀리지 않았고
@@ -351,6 +354,7 @@
   }
   function openFilm(from) {
     if (filmOpen) return;
+    gaTrack('gift_film_play');                                     // ← [v1.12] GA: 선물 예고 영상 열기
     if (!film) buildFilm();
     filmOpen = true; filmFrom = from || null; filmHeld = [];
     var vs = document.querySelectorAll('video');                   // 재생 중이던 다른 영상(송년사)은 멈춰 두었다가 닫을 때 이어 재생
@@ -620,13 +624,21 @@
   /* ------------------------------------------------------------
      7) 시작
      ------------------------------------------------------------ */
+  // ← [v1.12] GA 행동 이벤트 — 화면 전체 문서(바깥 틀 app.html · 로그인 login.html)의 cnrTrack(assets/analytics.js)으로 넘김. done 은 보낸 뒤 반드시 한 번 불림
+  function gaTrack(name, params, done) {                           // ← [v1.12] 이름: 띠 · 메뉴 줄의 지역 변수 track(요소)과 구분
+    var f = null;
+    try { f = window.top.cnrTrack; } catch (_) {}                  // ← [v1.12] 다른 사이트에 끼워진 경우 등 top 을 못 읽으면 보내지 않음
+    if (typeof f === 'function') { try { f(name, params, done); return; } catch (_) {} }
+    if (typeof done === 'function') done();                        // ← [v1.12] GA 가 없는 곳(미리보기 · 파일로 열기)에서도 이어서 진행
+  }
   window.cnrEvent = {
     ready: ready, state: state, onChange: onChange, refresh: refresh,
     rpc: rpc, rulesReady: rulesReady, get rules() { return rules; },
     requireLogin: requireLogin, goLogin: goLogin, takeIntent: takeIntent, login: login, logout: logout,
     setAvatar: setAvatar, initials: initials, toast: toast,
     pageName: pageName, safePage: safePage, urlError: urlError, returning: returning,
-    sajuUnlocked: sajuUnlocked, syncMenu: syncMenu                 // ← [v1.3]
+    sajuUnlocked: sajuUnlocked, syncMenu: syncMenu,                // ← [v1.3]
+    track: gaTrack                                                 // ← [v1.12] GA 행동 이벤트 (페이지에서는 ev.track)
   };
   function mountAll() { mountGift(); mountAccount(); }             // ← [v1.6] 띠 배너를 먼저 넣음 (v1.8: 보통은 아래 mountGiftEarly 가 이미 넣었고, 여기서는 빠진 경우만 채움)
   mountGiftEarly();                                                // ← [v1.8] 헤더가 읽히는 순간 띠를 넣음

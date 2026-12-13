@@ -13,6 +13,24 @@
 | `assets/` | 송년사 영상 (투명 배경 webm + 사파리용 mp4 — 12/09 Figma after 기준 색 보정본), 스크롤로 메뉴 넘기기 (`page-snap.js`·`page-snap.css`), 공통 틀 (`event-core.js`·`event-core.css` — 로그인 상태·헤더 계정 자리·서버 함수 호출), 서버 연결 라이브러리 (`vendor/`) | |
 
 
+## Google 애널리틱스 (2026-12-14 analytics.js v1.0)
+
+- GA4 속성 **C&R EVENT** (계정 Grace Test) · 웹 스트림 **C&R EVENT** · 측정 ID `G-YRCPTLY9HF`. 값은 `assets/analytics.js` 맨 위 한 곳.
+- **GA 를 읽는 문서는 둘뿐**: 바깥 틀 `app.html` · `login.html`. 메뉴 페이지에는 넣지 않음 — 넣으면 틀 + 안쪽 창이 둘 다 세어 2배(주소로 바로 열면 3배).
+- **페이지뷰**: 틀이 안쪽 창에 새 메뉴 문서가 열릴 때마다 한 번(`bgm.js` attachFrame → `cnrTrackView`). GA 스트림의 "브라우저 방문 기록 기반 페이지 변경" 자동 수집은 **꺼 둠**(틀의 주소창 맞추기를 또 세지 않게) — 다시 켜지 말 것.
+- **행동 이벤트**: 메뉴 페이지는 `ev.track(이름, 값)` → 틀의 `cnrTrack`. 보낼 수 있는 이름은 `analytics.js` 의 `EVENTS` 목록만.
+  | 이벤트 | 언제 | 값 |
+  |---|---|---|
+  | `fortune_draw` | 포춘 쿠키 뽑기 성공(서버 기록 뒤) | — |
+  | `wall_post` | 격려 한마디 저장 성공 | `target_type`: person · team |
+  | `saju_open` | 생년월일 넣고 운세 처음 열기 성공 | — |
+  | `gift_film_play` | 띠 배너 → 선물 예고 영상 열기 | — |
+  | `login` | 회사 로그인에서 돌아와 직원 확인까지 끝남 | `method`: Microsoft |
+- 실제 주소 `cnr-event.pages.dev` 에서만 보냄(미리보기 브랜치 주소 · 로컬 · 파일 제외). 주소는 정돈해서 보냄(`/fortune.html` → `/fortune`, 쿼리는 `utm_*` 만) — 로그인 코드(`?code=`)가 남지 않음.
+- 직원 이름 · 메일 · 받는 사람 · 글 내용 · 생년월일은 보내지 않음.
+- 메뉴 페이지를 주소로 바로 열면 `bgm.js` 가 틀로 옮기기 전에 원래 들어온 곳을 탭에 적어 둠(`cnr-event:ref`) → 첫 페이지뷰의 유입 경로.
+- GA 쪽 설정: 원치 않는 추천(회사 로그인 · Supabase 주소)을 제외해 둠 — 로그인하고 돌아올 때 새 방문으로 잘못 세지 않게.
+
 ## 흰색 헤더 · 페이지별 바탕 (2026-12-10 event-core.css v1.13)
 
 - 리본 시안(ribbon-nav v1.0~1.3)은 걷어내고 일자 헤더로 바꿈. 위 띠 배너는 그대로.

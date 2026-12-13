@@ -4,6 +4,7 @@
  cnr-event / fortune.html — 포춘 쿠키
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.24  Google 애널리틱스 — 쿠키를 뽑으면(서버가 기록한 뒤) fortune_draw 이벤트를 보냄 (고지 승인 12/14 · ev.track → 바깥 틀 assets/analytics.js). 화면 · 동작은 그대로
  - 2026-12-12  v1.23  휴대폰: 제목 "FORTUNE COOKIE" 를 헤더 아래 선과 접시 윗선 사이 공간의 한가운데로 (고지 지시 12/12 — 이전: 헤더 바로 아래 8px, 접시 쪽 공간이 비어 보임)
      · 접시 자리는 그대로 — 접시가 들어갈 영역의 시작을 제목 위치가 아니라 "헤더 아래 + 8 + 제목 높이 + 4"(= 이전과 같은 값)로 계산해, 제목을 옮겨도 접시가 따라 움직이지 않게 함
      · 접시를 그린 뒤 제목 가운데 = (헤더 아래 + 접시 윗선) ÷ 2 로 놓음 (layout 한 곳). 화면이 짧아 접시가 제목 바로 밑까지 올라오는 기기(예 375×667)는 이전과 거의 같은 자리
@@ -564,6 +565,7 @@ function openCookie() {
     drawing = false; paperOut = true;
     mineList.push({ seq: d.seq, no: d.no, body: d.body }); renderHud();   // 서버가 기록한 뒤에만 횟수가 줄어듦
     if (ev.state.me) ev.state.me.fortune_drawn = d.drawn;
+    ev.track('fortune_draw');                                // ← [v1.24] GA: 뽑기 성공만 셈 (실패 · 횟수 초과는 세지 않음)
     $('drawText').textContent = d.body;
     $('againBtn').textContent = d.left > 0 ? '한번 더 뽑기! (' + d.left + '회 남음)' : '닫기';   // ← [v1.22] Figma 148:1301 문구 (이전: 한 번 더 뽑기 (남은 n회))
     setActs(false); shown = { seq: d.seq, body: d.body }; prepareCard();   // ← [v1.3] 저장·공유용 이미지를 미리 만들어 둠
