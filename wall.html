@@ -4,6 +4,13 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v0.45  메모 색 교체 — 고지 확정 12/14 색 목록(제안 A 수정본, 채팅 미리보기에서 고른 값)
+     · 메모 색: 계산식(색조·밝기 범위 + 밝은 메모 .br · 흰 글자 .dk) → 고정 색 6가지 .t0~.t5 (배경·글자 모두). 같은 번호가 트리·하트에서 각자의 색
+         트리  짙은 솔잎 #004d33/#ffffff 22% · 에메랄드 #00f597/#000000 22% · 포레스트 #00fa79/#000000 14% · 잎새 #4fff4d/#002e0c 14% · 연두 #b2fe86/#003d0a 14% · 민트 크림 #dcf3df/#173a1d 14%
+         하트  버건디 #9b1230/#ffffff 22% · 크림슨 #c41e3a/#ffffff 22% · 코랄 레드 #febeda/#240000 14% · 로즈 #ffb8c5/#2e000c 14% · 블러시 #ffb8f2/#0a0003 14% · 핑크 크림 #fde6ea/#570019 14%
+     · 색 값은 CSS .t0~.t5 한 곳, 비중은 스크립트 NOTE_WEIGHTS 한 곳. 메모마다 번호는 글 번호로 정함(noteTone — 누가 언제 열어도 같은 색)
+     · 열어 본 카드: 메모에 칠해진 배경 + 글자색을 그대로 씀, 부서 글자·닫기 ✕ 도 글자색을 따름. 닫기·사진 자리 바탕은 글자가 밝을 때만 밝게(inkIsLight)
+     · 내가 쓴 글 테두리 #ffd978 → #c7ffcd. 나에게 온 글 테두리(#fff)·빈자리·배경·반짝임은 그대로
  - 2026-12-14  v0.44  격려 한마디 글에 복사해 온 HTML 코드가 따라 붙던 것 정리 (고지 지시 12/14 — 제안 C안)
      · 원인: 입력칸은 원래 글자(text/plain)만 받지만, 복사한 곳(AI 답변 창·편집기 원문 등)의 글자 자체에 <strong>…</strong> 같은 태그 글자가 섞여 있었음.
              화면·메일은 글을 글자 그대로 보여 주므로(HTML 로 해석하지 않음) 태그가 글자로 보였음 — 실제 글 115개 중 1개(id 176)
@@ -331,15 +338,22 @@
   .world.near .note .from, .world.near .note .msg { opacity: 1; }   /* 전체 보기에서 조금이라도 확대하면 글자가 나타남  ← [v0.19] 기준 변경 (.near 를 붙이는 곳: apply) */
   .note .from { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note .msg { font-size: 17px; font-weight: 500; line-height: 1.32; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }   /* ← [v0.19] 필기체 25px · 2줄 → Pretendard(본문 글꼴 그대로) 17px · 최대 4줄 */
-  /* ← [v0.18] 메모 색: 크림·연두·아이보리 3색(.n0~.n2) → 모양별 색 계열. --u(색조 위치 0~1)·--v(밝기 위치 0~1)는 메모마다 글 번호로 정함 (noteTone)
-     · 트리: 초록 118~152, 밝기 30~62% / 밝은 메모(.br, 약 28%): 66~90%
-     · 하트: 빨강 343~358, 밝기 51~71% / 밝은 메모: 81~96%  (조절판의 쪽지 밝기 +5 반영)
-     · .dk = 어두운 메모 → 글자 흰색 */
-  .note { background: hsl(calc(118 + var(--u, 0.5) * 34) 72% calc(30% + var(--v, 0.5) * 32%)); }
-  .note.br { background: hsl(calc(118 + var(--u, 0.5) * 34) 62% calc(66% + var(--v, 0.5) * 24%)); }
-  .world.heart .note { background: hsl(calc(343 + var(--u, 0.5) * 15) 72% calc(51% + var(--v, 0.5) * 20%)); }
-  .world.heart .note.br { background: hsl(calc(343 + var(--u, 0.5) * 15) 62% calc(81% + var(--v, 0.5) * 15%)); }
-  .note.dk { color: #fff; }
+  /* ← [v0.45] 메모 색: 계산식(색조·밝기 범위 + .br 밝은 메모 · .dk 흰 글자) → 고정 색 6가지 .t0~.t5 (고지 확정 12/14 — 제안 A 수정본)
+     · 메모마다 t0~t5 중 하나를 글 번호로 정함 (noteTone · 비중은 스크립트 NOTE_WEIGHTS 22·22·14·14·14·14). 같은 번호가 트리·하트에서 각자의 색으로 바뀜
+     · 배경·글자 색은 여기 한 곳에서만 정함 — 열어 본 카드는 메모에 칠해진 배경·글자 색을 그대로 읽어 씀 (openNote)
+     (이전: 트리 hsl 118~152 · 밝기 30~62% / 밝은 메모 66~90%, 하트 hsl 343~358 · 밝기 51~71% / 밝은 메모 81~96%, 글자 #2a2418 · 어두운 메모만 흰색) */
+  .note.t0 { background: #004d33; color: #ffffff; }   /* ← [v0.45] 트리 · 짙은 솔잎 22% */
+  .note.t1 { background: #00f597; color: #000000; }   /* ← [v0.45] 트리 · 에메랄드 22% */
+  .note.t2 { background: #00fa79; color: #000000; }   /* ← [v0.45] 트리 · 포레스트 14% */
+  .note.t3 { background: #4fff4d; color: #002e0c; }   /* ← [v0.45] 트리 · 잎새 14% */
+  .note.t4 { background: #b2fe86; color: #003d0a; }   /* ← [v0.45] 트리 · 연두 14% */
+  .note.t5 { background: #dcf3df; color: #173a1d; }   /* ← [v0.45] 트리 · 민트 크림 14% */
+  .world.heart .note.t0 { background: #9b1230; color: #ffffff; }   /* ← [v0.45] 하트 · 버건디 22% */
+  .world.heart .note.t1 { background: #c41e3a; color: #ffffff; }   /* ← [v0.45] 하트 · 크림슨 22% */
+  .world.heart .note.t2 { background: #febeda; color: #240000; }   /* ← [v0.45] 하트 · 코랄 레드 14% */
+  .world.heart .note.t3 { background: #ffb8c5; color: #2e000c; }   /* ← [v0.45] 하트 · 로즈 14% */
+  .world.heart .note.t4 { background: #ffb8f2; color: #0a0003; }   /* ← [v0.45] 하트 · 블러시 14% */
+  .world.heart .note.t5 { background: #fde6ea; color: #570019; }   /* ← [v0.45] 하트 · 핑크 크림 14% */
   /* ← [v0.18] 반짝임(glint): 붙어 있는 메모 일부가 번갈아 하얗게 빛났다 돌아옴. 미리 그려 둔 빛을 투명도로만 켰다 끔 (작성 뒤 빛 물결 twinkle 과 같은 방식 — 1/8 크기로 그려 8배로 키움)
      세기(--glint-a)는 전체 보기 0.7, 글씨가 보이는 배율에서는 0.3 — 읽는 데 방해되지 않게. 작성 연출(.fresh · .twinkle) 중인 메모에는 붙지 않음 */
   .world { --glint-a: 0.7; } .world.read { --glint-a: 0.3; }   /* ← [v0.19] .near → .read (읽을 만한 배율 0.42 이상. .near 는 이제 글씨 표시 기준이라 따로 둠) */
@@ -352,7 +366,7 @@
   .gl i { position: absolute; left: 50%; top: 50%; width: 18.75px; height: 18.75px; margin: -9.375px 0 0 -9.375px; border-radius: 0; scale: 8; pointer-events: none; background: rgba(255, 255, 255, var(--glint-a)); box-shadow: 0 0 7px 1.5px rgba(255, 255, 255, 0.55); opacity: 0; animation: glintLoop 1.4s ease-in-out infinite; }
   @keyframes glintLoop { 0%, 21.43%, 100% { opacity: 0; } 56.79% { opacity: 1; } }
   .world.morph .gl { transition: translate 1.2s cubic-bezier(0.6, 0, 0.2, 1), rotate 1.2s cubic-bezier(0.6, 0, 0.2, 1); }   /* ← [v0.29] 모양을 바꿀 때 빛나던 조각은 그 메모와 같은 속도로 함께 날아감 */
-  .note.mine { outline: 6px solid #ffd978; outline-offset: 3px; z-index: 3; }
+  .note.mine { outline: 6px solid #c7ffcd; outline-offset: 3px; z-index: 3; }   /* ← [v0.45] 내가 쓴 글 테두리 #ffd978 → #c7ffcd (고지 확정 12/14) */
   .note.tome { outline: 6px solid #fff; outline-offset: 3px; z-index: 2; }
   .note.sel { z-index: 6; box-shadow: 0 0 90px 30px rgba(255, 236, 170, 0.6); }   /* 선택한 메모 주변만 빛이 번짐 */
   /* ← [v0.3] 작성 뒤 연출: 메모가 내려와 붙으며 불이 켜짐 / 빛이 물결처럼 퍼짐 / 빛 조각 */
@@ -408,10 +422,10 @@
   .over.is-in, .over.plain { background: rgba(var(--veil), 0.62); }   /* ← [v0.11] */
   .card { width: min(460px, 100%); max-height: min(86vh, calc(var(--vvh, 100vh) - 32px)); padding: 30px 30px 26px; border-radius: 0; color: var(--text); display: flex; flex-direction: column; gap: 16px; position: relative; box-shadow: 0 0 120px 20px rgba(255, 236, 170, 0.35); transform-origin: top left; transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
-  .card .who small { display: block; font-size: 12px; font-weight: 500; color: #6d6452; }
-  /* ← [v0.19] 어두운 메모를 열었을 때: 카드 글자·부서·닫기 버튼·사진 자리를 밝게 (카드 바탕은 메모와 같은 색 — openNote) */
-  .card.dk { color: #fff; } .card.dk .who small { color: rgba(255, 255, 255, 0.78); }
-  .card.dk .x { background: rgba(255, 255, 255, 0.16); color: #fff; } .card.dk .av { background: rgba(255, 255, 255, 0.18); }
+  .card .who small { display: block; font-size: 12px; font-weight: 500; color: color-mix(in srgb, currentColor 75%, transparent); }   /* ← [v0.45] 부서 글자 = 카드 글자색의 75% (메모마다 글자색이 달라짐. 이전: #6d6452 · 어두운 메모 rgba(255,255,255,0.78)) */
+  .card .x { color: inherit; }   /* ← [v0.45] 닫기 ✕ 도 카드 글자색 (이전: #4a4232 · 어두운 메모 #fff) */
+  /* ← [v0.19] 어두운 메모를 열었을 때: 닫기 버튼·사진 자리 바탕을 밝게 (카드 바탕·글자색은 메모와 같은 색 — openNote)  ← [v0.45] .dk = 흰 글자 메모. 글자색은 openNote 가 넣음 */
+  .card.dk .x { background: rgba(255, 255, 255, 0.16); } .card.dk .av { background: rgba(255, 255, 255, 0.18); }   /* ← [v0.45] color: #fff · .card.dk 글자색 · 부서 글자색 줄 삭제 (위 두 줄이 맡음) */
   .av { width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; }
   .card .body { margin: 0; font-size: 17px; line-height: 1.75; overflow: auto; white-space: pre-wrap; min-height: 96px; }   /* 펼친 본문은 읽기 편한 고딕 */
   .card .who.from { justify-content: flex-end; text-align: right; }
@@ -744,8 +758,11 @@ const drifts = Array.from({ length: DRIFT_N }, (_, i) => {
    ------------------------------------------------------------ */
 function canReceive(id) { const p = byId[id]; return !!p && (MAX_RECEIVE == null || (p.received || 0) < MAX_RECEIVE); }   // ← [v0.16] 제한이 없으면 누구나 받을 수 있음   // ← [v0.15] 받은 횟수는 서버 명단의 값 (최종 판정은 서버)
 // ← [v0.19] noteColor(메모 3색 번호) 삭제 — 열어 본 카드도 메모와 같은 색을 씀 (noteTone)
-// ← [v0.18] 메모의 색조·밝기 위치와 밝은 메모 여부 — 글 번호로 정함 (누가 언제 열어도 같은 색). u·v 는 0~1, bright 는 약 28%
-function noteTone(id) { const t = Math.imul(id, 0x9E3779B1) >>> 0; return { u: (t & 0xffff) / 65535, v: (t >>> 16) / 65535, bright: (Math.imul(id, 0x85EBCA6B) >>> 0) % 100 < 28 }; }
+// ← [v0.45] 메모 색 번호 0~5 (.t0~.t5) — 글 번호로 정함 (누가 언제 열어도 같은 색). 색 6가지의 비중(%)은 여기 한 곳, 색 값은 CSS .t0~.t5 한 곳 (고지 확정 12/14)
+//   (이전 v0.18: 색조·밝기 위치 u·v 와 밝은 메모 여부 bright 를 돌려줌 → CSS 계산식)
+const NOTE_WEIGHTS = [22, 22, 14, 14, 14, 14];               // ← [v0.45] 짙은 솔잎·버건디 / 에메랄드·크림슨 / 포레스트·코랄 레드 / 잎새·로즈 / 연두·블러시 / 민트 크림·핑크 크림
+const NOTE_WEIGHT_SUM = NOTE_WEIGHTS.reduce((a, b) => a + b, 0);   // ← [v0.45]
+function noteTone(id) { let r = (Math.imul(id, 0x9E3779B1) >>> 0) % NOTE_WEIGHT_SUM, k = 0; while (r >= NOTE_WEIGHTS[k]) r -= NOTE_WEIGHTS[k++]; return k; }   // ← [v0.45] 같은 섞기 수(0x9E3779B1)로 0~합계 사이 값을 뽑아 비중 구간에 맞춤
 let noteTotal = 0;                                          // ← [v0.15] 서버에 있는 글 수 (자리가 없어 트리에 못 붙인 글 포함)
 const notes = [];
 
@@ -758,9 +775,7 @@ function addNote(row, fresh) {
   const s = SLOTS[slotIndex];
   const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, toTeam: row.toTeam || null, toLabel: row.toLabel || null, toMembers: row.toMembers || null, text: row.body, x: s.x, y: s.y };   // ← [v0.19] color(카드 3색 번호) 삭제   // ← [v0.17] 팀 글이면 to 는 비고 toTeam(팀 이름)·toLabel(표기)·toMembers(인원)
   const el = document.createElement('button'); el.type = 'button';
-  const tone = noteTone(row.id);                             // ← [v0.18]
-  el.className = 'note' + (tone.bright ? ' br' : tone.v < 0.6 ? ' dk' : '') + (fresh ? ' fresh' : '');   // ← [v0.18] 색 클래스 n0~n2 → 밝은 메모(.br) / 어두운 메모(.dk, 글자 흰색)
-  el.style.setProperty('--u', tone.u.toFixed(3)); el.style.setProperty('--v', tone.v.toFixed(3));   // ← [v0.18]   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
+  el.className = 'note t' + noteTone(row.id) + (fresh ? ' fresh' : '');   // ← [v0.45] 색 클래스 .t0~.t5 하나 (이전 v0.18: .br 밝은 메모 / .dk 흰 글자 + --u·--v 계산값)   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
   place(el, s.x, s.y, s.rot);                                // ← [v0.9]
   el.setAttribute('aria-label', who(n.from).name + ' 님이 ' + toName(n) + '에게 남긴 메모 열기');   // ← [v0.17] 팀 글이면 "○○ 팀 모두에게"   // ← [v0.16] byId[…] → who(…)
   const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = who(n.from).name;
@@ -1048,6 +1063,8 @@ window.addEventListener('resize', () => { const t = fitTarget(); if (cam.k < kMi
    6) 메모 열기 — 누른 메모가 같은 색의 큰 종이 카드로 커짐. 닫으면 보던 위치·배율 그대로
    ------------------------------------------------------------ */
 // ← [v0.19] COLORS(카드 3색) 삭제 — 카드 색은 openNote 가 메모에 칠해진 색을 읽어 씀
+// ← [v0.45] 글자색(getComputedStyle 의 "rgb(r, g, b)")이 밝은지 — 밝기(0.299R+0.587G+0.114B)가 절반을 넘으면 흰 글자 메모로 봄
+function inkIsLight(rgb) { const m = String(rgb).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return false; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255 > 0.5; }
 const over = $('noteOver'), card = $('card');
 let opened = null, closeTimer = 0;
 const small = () => window.innerWidth < 760;
@@ -1058,7 +1075,8 @@ function openNote(n) {
   if (opened) return;
   clearTimeout(closeTimer);
   const to = who(n.to), from = who(n.from);   // ← [v0.16]
-  card.style.background = getComputedStyle(n.el).backgroundColor; card.classList.toggle('dk', n.el.classList.contains('dk'));   // ← [v0.19] 카드 바탕 = 그 메모에 지금 칠해진 색 (모양에 따라 초록·붉은 계열), 어두운 메모면 글자를 밝게 (이전: COLORS 3색)
+  const ns = getComputedStyle(n.el);                         // ← [v0.45]
+  card.style.background = ns.backgroundColor; card.style.color = ns.color; card.classList.toggle('dk', inkIsLight(ns.color));   // ← [v0.45] 카드 바탕·글자 = 그 메모에 지금 칠해진 색 (모양에 따라 바뀜), 글자가 밝으면 닫기·사진 자리 바탕을 밝게 (이전: .dk 클래스로 판단)   // ← [v0.19]
   if (n.toTeam) { const lb = n.toLabel || n.toTeam; $('cTo').textContent = lb + ' 모두에게'; $('cToTeam').textContent = n.toMembers ? n.toMembers + '명' : ''; ev.setAvatar($('cToAv'), teamFace(lb)); }   // ← [v0.17] 팀 글: 팀 표기·인원·사람들 아이콘
   else { $('cTo').textContent = to.name; $('cToTeam').textContent = to.team; ev.setAvatar($('cToAv'), to); }   // ← [v0.15] 사진이 있으면 사진, 없으면 이름 두 글자
   $('cFrom').textContent = from.name; $('cFromTeam').textContent = from.team; ev.setAvatar($('cFromAv'), from);   // ← [v0.15]
