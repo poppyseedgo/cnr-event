@@ -9,10 +9,30 @@
 | `wall.html` | 격려 한마디 & Wall (트리 ↔ 하트) | DB 연결 (실제 직원 명단·실제 글). 받는 대상은 사람 또는 팀 전체 |
 | `photos.html` | 팀·동호회 사진 (아치 휠 / 흐르는 사진) | 구분(전체·팀·동호회·행사) → 묶음 2단 필터. 실제 사진 153장 연결(`assets/photos/` — 폴더 하나가 묶음 하나: 팀 9·동호회 4·행사 7). 흰 배경, 카드는 맨 아래 흐림(색 없음) 위에 구분·이름. 사진을 바꾸려면 `assets/photos/` 파일과 `photos.html` 의 `GROUPS` 목록을 함께 고침 |
 | `saju.html` | 2027 사주풀이 | 자리만 잡음 (격려 작성 여부는 서버에서 확인) |
-| `report.html` | 참여 현황 (MS 본부 전용 · 메뉴에 없는 링크 페이지 `/report`) | 서버 함수 `report_stats()`(마이그레이션 `event_report_0012`)에서 부서별 집계만 받음 — 직원 이름 없음. 볼 수 있는 사람은 조직도 경로에 Management Support 가 있는 재직 직원(MS·HR·GA), 판정은 서버. 30초마다 다시 받음. 휴직자(`employees.on_leave`, 12/01 직원명부 34명)는 분모·집계에서 제외(0013). 탭: Division별 · 부서별 · 참여 순위(재직 3명 이상, 종합 참여율). 배경음악·헤더 메뉴 없음 |
+| `report.html` | 참여 현황 (MS 본부 전용 · 메뉴에 없는 링크 페이지 `/report`) | 서버 함수 `report_stats2(기간)`(마이그레이션 `event_report_v2_0016`)에서 부서별 집계만 받음 — 직원 이름 없음. **기간 선택(오늘 · 오픈 후 전체 · 시험 포함) 하나를 요약 · 부서 표 · 그래프가 함께 씀**(v2.0, 12/14) — 지표 정의의 정본은 이 함수 한 곳(아래 "참여 현황 지표"). 볼 수 있는 사람은 조직도 경로에 Management Support 가 있는 재직 직원(MS·HR·GA), 판정은 서버. 30초마다 다시 받음. 휴직자(`employees.on_leave`, 12/01 직원명부 34명)는 분모·집계에서 제외(0013). 탭: Division별 · 부서별 · 참여 순위(재직 3명 이상, 종합 참여율). 배경음악·헤더 메뉴 없음 |
 | `login.html` | 로그인 (회사 Microsoft 계정) | 로그인이 필요한 동작을 누르면 이 페이지로 왔다가 원래 페이지로 돌아감 |
 | `assets/` | 송년사 영상 (투명 배경 webm + 사파리용 mp4 — 12/09 Figma after 기준 색 보정본), 스크롤로 메뉴 넘기기 (`page-snap.js`·`page-snap.css`), 공통 틀 (`event-core.js`·`event-core.css` — 로그인 상태·헤더 계정 자리·서버 함수 호출), 서버 연결 라이브러리 (`vendor/`) | |
 
+
+## 참여 현황 지표 (2026-12-14 report v2.0)
+
+- **왜 고쳤나**: 요약(12/08 시험부터 누적) · "시험 기록 제외" 체크(오픈 뒤) · 그래프(오늘, 평생 첫 로그인)가 서로 다른 기간·기준이라 로그인이 234 · 232 · 225 로 어긋났고, 포춘 쿠키는 지운 문구가 기록에서 사라졌음.
+- **기간**: `today`(오늘 0시 KST부터) · `open`(오픈 12/14 0시부터, 기본) · `all`(12/08 시험 포함). 요약 · 표 · 그래프가 같은 기간을 씀.
+- **로그인 기록 `login_events`** (0014): (세션, KST 날짜)마다 1줄 — `signin`(새로 로그인) / `visit`(로그인한 채 다른 날 다시 들어옴). 서버 함수 `me()` 가 남김. 12/08~12/14 분은 인증 서버 세션으로 채움.
+- **포춘 쿠키 기록 보존** (0015): 문구를 지우면 줄을 없애지 않고 `fortune_draws.deleted_at` 만 적음. 문구 상자 · 남은 횟수 · 다시 뽑기는 `deleted_at is null` 인 것만 봄. `fortune_draws` 를 읽는 새 코드는 "상자"인지 "뽑은 기록 전체"인지 구분할 것.
+- **지표 정의** (정본 `report_stats2`):
+  | 지표 | 정의 |
+  |---|---|
+  | 재직(분모) | 재직 · 휴직 아님 · 12/01 조직도 부서에 연결된 직원 |
+  | 로그인(명) | 기간 안에 로그인 기록이 있거나 참여 기록이 있는 직원 (참여한 사람 ⊂ 로그인) |
+  | 로그인(회) | 기간 안에 새로 로그인한 횟수 (PC · 휴대폰 각각) |
+  | Wall 작성자 · 글 | 기간 안에 쓴, 숨기지 않은 글. 팀 전체 글은 1건. 글쓴이의 부서로 셈 |
+  | 포춘 쿠키(명 · 회) | 기간 안에 실제로 뽑은 사람 · 횟수 (지운 문구 포함, 0015 적용 뒤 기록부터) |
+  | 사주운세 | 기간 안에 사주를 연 직원 |
+  | 종합 참여 | Wall · 포춘 쿠키 · 사주운세 중 하나라도 한 직원 |
+  | 그래프 | 로그인 = 각 직원이 기간 안에서 처음 확인된 시각에 1번(합계 = 로그인 명) · 포춘 쿠키 · Wall 글 = 건수(합계 = 요약). 하루면 시간 단위, 여러 날이면 날짜 단위 |
+- **그대로 둔 규칙**: Division 묶음(이름이 "… Division" 인 조직, 없으면 2단계 본부 "직속") · 부서별 인원은 그 부서에 직접 소속된 사람만(하위 팀 합산 없음).
+- 옛 함수 `report_stats()` 는 화면이 v2 로 바뀐 뒤 삭제할 것.
 
 ## Google 애널리틱스 (2026-12-14 analytics.js v1.0)
 
@@ -116,7 +136,7 @@
 - **보기는 로그인 없이, 동작은 로그인 뒤에.** 글 쓰기·내가 받은 글/쓴 글·쿠키 뽑기·문구 상자·사주풀이 열람을 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작을 이어서 실행한다.
 - **DB:** Supabase 프로젝트 "C&R EVENT" (`seahygtmjvwmwesofyzo`). 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 쓴다. 규칙 값(글 수 제한 없음·200자·팀 전체 글은 2명 이상인 팀·뽑기 7회)의 정본은 `event_rules()`. 문구 개수(`fortune_total`)는 `fortune_phrases` 행 수를 그대로 셈(12/14 [0011] — 이전: 77 고정값). 문구를 바꿀 때는 표만 1~N 빈틈없이 고치면 됨.
   - 로그인 없이: `wall_list`, `event_rules` / 로그인 뒤: `me`, `directory`, `teams`, `wall_post`, `wall_post_team`, `fortune_draw`, `fortune_mine`, `fortune_delete`(내 문구 지우기 — 지운 만큼 다시 뽑을 수 있음), `admin_hide_note`(숨김 권한자만)
-  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005` → `event_wall_no_limits_0006` → `event_wall_team_0007` → `event_org_units_0008` → `event_drop_team_aliases_0009` → `event_fortune_delete_0010` → `event_fortune_phrases_replace_0011` → `event_report_0012` → `event_report_leave_0013`
+  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005` → `event_wall_no_limits_0006` → `event_wall_team_0007` → `event_org_units_0008` → `event_drop_team_aliases_0009` → `event_fortune_delete_0010` → `event_fortune_phrases_replace_0011` → `event_report_0012` → `event_report_leave_0013` → `event_login_events_0014` → `event_fortune_soft_delete_0015` → `event_report_v2_0016` (0014 부터는 본문을 `db/migrations/` 에 둠)
 - **팀 전체 글 (2026-12-08):** 글 하나의 받는 쪽은 사람 1명 또는 팀 1개(`wall_notes.recipient_id` / `recipient_team` 중 하나만). 팀 글은 트리에 메모 1장, 저장하는 순간 그 팀의 활성 팀원(작성자 제외)마다 메일 대기열 한 줄.
   - 팀의 기준: 실제 조직도("2026.12.01 기준 조직도 및 연락처.xlsx"). 조직 단위는 `org_units`(이름·상위·조직도 순서·고를 수 있는지·경로), 직원의 소속은 `employees.unit`(명부의 부서 = 가장 아래 단위, 메일로 연결). 상위 단위에 쓰면 하위 단위 사람까지 받는다. 회사·본부 5곳은 고를 수 없다.
   - 사람 이름 아래 부서 표기도 조직도 소속(`unit`)이고, 명부에 없는 사람만 계정의 부서 값(`dept`)을 보여 준다. 화면·메일의 단위 표기는 `team_label()`(조직도 이름 그대로).
