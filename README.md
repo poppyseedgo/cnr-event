@@ -30,7 +30,7 @@
   | 포춘 쿠키(명 · 회) | 기간 안에 실제로 뽑은 사람 · 횟수 (지운 문구 포함, 0015 적용 뒤 기록부터) |
   | 사주운세 | 기간 안에 사주를 연 직원 |
   | 종합 참여 | Wall · 포춘 쿠키 · 사주운세 중 하나라도 한 직원 |
-  | 그래프 | 로그인 = 각 직원이 기간 안에서 처음 확인된 시각에 1번(합계 = 로그인 명) · 포춘 쿠키 · Wall 글 = 건수(합계 = 요약). 하루면 시간 단위, 여러 날이면 날짜 단위 |
+  | 그래프 | 보기 2가지(v2.1, 0017). **인원**(기본): 로그인 · 포춘 쿠키 · Wall 작성자 · 사주운세 — 각 직원을 기간 안에서 처음 한 시각에 1번 → 합계 = 카드 인원. **건수**: 로그인 횟수 · 포춘 쿠키 뽑기 · Wall 글 → 합계 = 카드 횟수 · 건수. 하루면 시간 단위, 여러 날이면 날짜 단위. 계열 정의는 `report.html` 의 `CHART` 한 곳 |
 - **그대로 둔 규칙**: Division 묶음(이름이 "… Division" 인 조직, 없으면 2단계 본부 "직속") · 부서별 인원은 그 부서에 직접 소속된 사람만(하위 팀 합산 없음).
 - 옛 함수 `report_stats()` 는 화면이 v2 로 바뀐 뒤 삭제할 것.
 
@@ -136,7 +136,7 @@
 - **보기는 로그인 없이, 동작은 로그인 뒤에.** 글 쓰기·내가 받은 글/쓴 글·쿠키 뽑기·문구 상자·사주풀이 열람을 누르면 로그인 페이지로 갔다가 돌아와 하려던 동작을 이어서 실행한다.
 - **DB:** Supabase 프로젝트 "C&R EVENT" (`seahygtmjvwmwesofyzo`). 표는 전부 잠겨 있고(RLS, 정책 없음) 서버 함수로만 읽고 쓴다. 규칙 값(글 수 제한 없음·200자·팀 전체 글은 2명 이상인 팀·뽑기 7회)의 정본은 `event_rules()`. 문구 개수(`fortune_total`)는 `fortune_phrases` 행 수를 그대로 셈(12/14 [0011] — 이전: 77 고정값). 문구를 바꿀 때는 표만 1~N 빈틈없이 고치면 됨.
   - 로그인 없이: `wall_list`, `event_rules` / 로그인 뒤: `me`, `directory`, `teams`, `wall_post`, `wall_post_team`, `fortune_draw`, `fortune_mine`, `fortune_delete`(내 문구 지우기 — 지운 만큼 다시 뽑을 수 있음), `admin_hide_note`(숨김 권한자만)
-  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005` → `event_wall_no_limits_0006` → `event_wall_team_0007` → `event_org_units_0008` → `event_drop_team_aliases_0009` → `event_fortune_delete_0010` → `event_fortune_phrases_replace_0011` → `event_report_0012` → `event_report_leave_0013` → `event_login_events_0014` → `event_fortune_soft_delete_0015` → `event_report_v2_0016` (0014 부터는 본문을 `db/migrations/` 에 둠)
+  - 마이그레이션 순서: `event_core_0001` → `event_fortune_phrases_0002` → `event_close_roster_import_0003` → `event_public_read_0004` → `event_mail_dispatch_0005` → `event_wall_no_limits_0006` → `event_wall_team_0007` → `event_org_units_0008` → `event_drop_team_aliases_0009` → `event_fortune_delete_0010` → `event_fortune_phrases_replace_0011` → `event_report_0012` → `event_report_leave_0013` → `event_login_events_0014` → `event_fortune_soft_delete_0015` → `event_report_v2_0016` → `event_report_v2_buckets_0017` (0014 부터는 본문을 `db/migrations/` 에 둠)
 - **팀 전체 글 (2026-12-08):** 글 하나의 받는 쪽은 사람 1명 또는 팀 1개(`wall_notes.recipient_id` / `recipient_team` 중 하나만). 팀 글은 트리에 메모 1장, 저장하는 순간 그 팀의 활성 팀원(작성자 제외)마다 메일 대기열 한 줄.
   - 팀의 기준: 실제 조직도("2026.12.01 기준 조직도 및 연락처.xlsx"). 조직 단위는 `org_units`(이름·상위·조직도 순서·고를 수 있는지·경로), 직원의 소속은 `employees.unit`(명부의 부서 = 가장 아래 단위, 메일로 연결). 상위 단위에 쓰면 하위 단위 사람까지 받는다. 회사·본부 5곳은 고를 수 없다.
   - 사람 이름 아래 부서 표기도 조직도 소속(`unit`)이고, 명부에 없는 사람만 계정의 부서 값(`dept`)을 보여 준다. 화면·메일의 단위 표기는 `team_label()`(조직도 이름 그대로).

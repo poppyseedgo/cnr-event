@@ -1,0 +1,7 @@
+-- event_report_v2_buckets_0017 — 참여 현황 그래프 칸에 인원 기준 값 추가 (2026-12-14, 고지 "그래프가 카드 합산수랑 안 맞음")
+-- 실행 순서: event_report_v2_0016 다음. 멱등 (report_stats2 함수 전체 교체)
+-- 왜: 카드의 큰 숫자는 인원인데 그래프는 건수만 그려서 합계가 카드와 달라 보였음
+-- 무엇: 0016 의 report_stats2 에서 아래만 바뀜 (운영 DB 의 함수 본문이 정본 — supabase_migrations 에 전체 본문 기록됨)
+--   · per   : first_note · first_draw · first_saju (각 직원이 기간 안에서 처음 한 시각) 추가
+--   · x     : authors · drawers · saju (인원 기준, 처음 한 시각에 1번) · signins (새 로그인 1번마다) 추가
+--   · buckets: logins · authors · drawers · saju (합계 = 카드 인원) / signins · notes · draws (합계 = 카드 횟수 · 건수)
