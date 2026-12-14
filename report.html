@@ -4,6 +4,7 @@
  cnr-event / report.html — 참여 현황 (MS 본부 전용, 메뉴에 없는 링크 페이지)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.2  휴직자 제외 (고지 12/14 "배포") — 서버(마이그레이션 event_report_leave_0013)가 employees.on_leave 직원을 분모·집계·시간대·조직도 밖에서 모두 뺌, 화면은 안내 문구만 추가
  - 2026-12-14  v1.1  시간대별 그래프 색·순서 변경 (고지 지시 12/14) — 로그인 파랑 · 포춘 쿠키 빨강 · Wall 초록, 막대·범례·말풍선 모두 로그인 → 포춘 쿠키 → Wall 순 (SERIES 한 곳)
  - 2026-12-14  v1.0  최초 작성 (고지 확정 12/14 — 주소 /report · 볼 수 있는 사람 MS 본부 전체 · Division 은 처음 미리보기 기준 · 순위는 종합 참여율)
      · 숫자는 서버 함수 report_stats() 하나에서 받음 (마이그레이션 event_report_0012). 권한 판정도 서버가 함 — 조직도 경로에 Management Support 가 있는 재직 직원(MS·HR·GA)만, 그 밖은 NOT_ALLOWED
@@ -139,7 +140,7 @@
       <tr><td><div class="sk" style="height:16px"></div></td></tr><tr><td><div class="sk" style="height:16px"></div></td></tr>
     </tbody></table></div>
     <p class="note" id="rpOutside"></p>
-    <p class="note">재직 = 12/01 조직도 부서에 연결된 재직 직원 · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈 · 포춘 쿠키는 지금 문구 상자에 남은 뽑기 수</p>
+    <p class="note">재직 = 12/01 조직도 부서에 연결된 재직 직원(휴직자 제외) · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈 · 포춘 쿠키는 지금 문구 상자에 남은 뽑기 수</p>
   </section>
 </main>
 
@@ -209,7 +210,7 @@
     });
 
     var o = data.outside || { headcount: 0, logins: 0 };
-    $('rpOutside').textContent = '조직도(12/01 기준)에 없는 재직 계정 ' + fmtInt(o.headcount) + '개(로그인 ' + fmtInt(o.logins) + '명)는 분모와 집계에서 뺐습니다. 회의실·공용·시험용 계정은 명단에서 이미 비활성화돼 있습니다.';
+    $('rpOutside').textContent = '조직도(12/01 기준)에 없는 재직 계정 ' + fmtInt(o.headcount) + '개(로그인 ' + fmtInt(o.logins) + '명)는 분모와 집계에서 뺐습니다. 휴직자 ' + fmtInt(data.on_leave || 0) + '명(12/01 직원명부 기준)도 분모와 집계에서 뺐습니다. 회의실·공용·시험용 계정은 명단에서 이미 비활성화돼 있습니다.';   // ← [v1.2] 휴직자 제외 안내
   }
 
   /* ---------- 시간대별 막대 (SVG) ---------- */
