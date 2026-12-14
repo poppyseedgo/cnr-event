@@ -1,0 +1,8 @@
+-- event_report_v2_period_0018 — 참여 현황: 시험 기간 지표 삭제, 기간은 전체(오픈 후) 또는 하루 (2026-12-14, 고지 "테스트 시험 때의 지표는 삭제하고 날짜별 시간대별 참여 지표로 통일" → "적용 후 배포")
+-- 실행 순서: event_report_v2_buckets_0017 다음. 멱등 (옛 서명 report_stats2(text) 삭제 후 report_stats2(text, date) 전체 교체)
+-- 무엇: 0017 의 report_stats2 에서 아래만 바뀜 (운영 DB 의 함수 본문이 정본 — supabase_migrations 에 전체 본문 기록됨)
+--   · 서명: report_stats2(p_scope text default 'open', p_day date default null)
+--   · p_scope = 'open' : 오픈(12/14 0시 KST)부터 지금까지 / 'day' : p_day 하루(KST 0시~24시). 그 밖(today · all 포함)은 INVALID_SCOPE
+--   · p_day 는 오픈 날짜 ~ 오늘 사이여야 함 → 오픈 전 시험 기록(12/08~12/13)은 어떤 경로로도 집계되지 않음 (원본 기록은 지우지 않음)
+--   · 기간에 끝(v_to)이 생겨 로그인 · Wall · 포춘 쿠키 · 사주 기록 모두 [v_from, v_to) 로 자름
+--   · 돌려주는 값: from 삭제, day · open_day 추가

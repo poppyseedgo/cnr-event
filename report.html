@@ -4,6 +4,10 @@
  cnr-event / report.html — 참여 현황 (MS 본부 전용, 메뉴에 없는 링크 페이지)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v2.2  시험 기간 지표 삭제 · 날짜별/시간대별 그래프로 통일 (고지 12/14 "테스트 시험 때의 지표는 삭제하고 날짜별 시간대별 참여 지표로 통일" → "적용 후 배포") — 서버 event_report_v2_period_0018
+     · 기간: 전체(오픈 12/14~) · 오늘 · 날짜 선택. "시험 포함"은 없앰 — 서버가 오픈 전 날짜를 거절하므로 12/08~12/13 시험 기록은 집계되지 않음(원본 기록은 그대로)
+     · 그래프 2개로 고정: 날짜별 참여(전체를 골랐을 때) · 시간대별 참여(항상). 둘 다 고른 기간의 값이고 합계 = 카드
+     · 그래프 그리기는 renderBars 한 곳, 인원/건수 전환과 범례는 두 그래프 공통
  - 2026-12-14  v2.1  그래프를 카드와 같은 단위로 (고지 12/14 "날짜별·시간대별 지표가 카드 합산수랑 안 맞음") — 서버 event_report_v2_buckets_0017
      · 원인: 카드의 큰 숫자는 인원(포춘 쿠키 209명 · Wall 작성자 92명)인데 그래프 막대는 건수(601회 · 158건)만 그렸음
      · 그래프 보기 2가지: 인원(기본 — 로그인 · 포춘 쿠키 · Wall 작성자 · 사주운세, 각 직원이 기간 안에서 처음 한 시각에 1번) / 건수(로그인 횟수 · 포춘 쿠키 뽑기 · Wall 글)
@@ -61,6 +65,12 @@
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
   .sum { font-size: 12px; color: var(--muted); margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+  .rp-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }   /* ← [v2.2] 기간 선택 줄 */
+  .rp-date { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; }
+  .rp-date input { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; color: var(--ink); background: #fff; }
+  .rp-date input.is-on { background: var(--ink); color: #fff; border-color: var(--ink); color-scheme: dark; }
+  .rp-unit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+  .rp-unit .legend { margin-bottom: 0; }
   .rp-live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
   .rp-live.is-stale::before { background: #c9a227; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 26px; }
@@ -125,10 +135,12 @@
     <h1>참여 현황</h1>
     <p class="rp-lead" id="rpLead"><span class="sk">조직도 기준 재직 직원 000명 중 000명이 로그인했습니다.</span></p>
     <div class="rp-bar">
-      <div class="seg" id="rpScope" role="group" aria-label="집계 기간">   <!-- ← [v2.0] 체크박스 → 기간 선택 (요약 · 표 · 그래프 공통) -->
-        <button type="button" data-scope="today" aria-pressed="false">오늘</button>
-        <button type="button" data-scope="open" aria-pressed="true">오픈 후 전체</button>
-        <button type="button" data-scope="all" aria-pressed="false">시험 포함</button>
+      <div class="rp-pick">   <!-- ← [v2.2] 기간: 전체 · 오늘 · 날짜 선택 (시험 포함 삭제) -->
+        <div class="seg" id="rpScope" role="group" aria-label="집계 기간">
+          <button type="button" data-scope="open" aria-pressed="true">전체</button>
+          <button type="button" data-scope="today" aria-pressed="false">오늘</button>
+        </div>
+        <label class="rp-date">날짜 선택 <input type="date" id="rpDay" min="2026-12-14"></label>
       </div>
       <span class="rp-live" id="rpLive">불러오는 중</span>
     </div>
@@ -138,16 +150,24 @@
       <div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div>
     </div>
 
-    <div class="card">
-      <h2 id="rpChartTitle">시간대별 참여</h2>   <!-- ← [v2.0] 제목·설명은 기간에 맞춰 스크립트가 채움 -->
-      <p class="sub" id="rpChartSub">로그인은 각 직원이 기간 안에서 처음 확인된 시각에 1번</p>
-      <div class="seg" id="rpMode" role="group" aria-label="그래프 단위" style="margin-bottom:10px">   <!-- ← [v2.1] 그래프 단위: 인원(카드 큰 숫자) / 건수(카드 작은 숫자) -->
+    <div class="rp-unit">   <!-- ← [v2.2] 그래프 단위·범례는 두 그래프 공통 -->
+      <div class="seg" id="rpMode" role="group" aria-label="그래프 단위">
         <button type="button" data-mode="people" aria-pressed="true">인원</button>
         <button type="button" data-mode="count" aria-pressed="false">건수</button>
       </div>
-      <div class="legend" id="rpLegend"></div>   <!-- ← [v2.1] 범례는 보기 단위에 맞춰 스크립트가 채움 -->
+      <div class="legend" id="rpLegend"></div>
+    </div>
+    <div class="card" id="rpDailyCard">   <!-- ← [v2.2] 날짜별 참여 (전체를 골랐을 때만) -->
+      <h2 id="rpDailyTitle">날짜별 참여</h2>
+      <p class="sub" id="rpDailySub"></p>
+      <div class="chart" id="rpDaily"><div class="sk" style="height:220px"></div></div>
+      <p class="sum" id="rpDailySum"></p>
+    </div>
+    <div class="card">   <!-- ← [v2.2] 시간대별 참여 (항상) -->
+      <h2 id="rpChartTitle">시간대별 참여</h2>
+      <p class="sub" id="rpChartSub"></p>
       <div class="chart" id="rpChart"><div class="sk" style="height:220px"></div></div>
-      <p class="sum" id="rpChartSum"></p>   <!-- ← [v2.0] 그래프 합계 = 위 요약 -->
+      <p class="sum" id="rpChartSum"></p>
     </div>
 
     <div class="tabs" role="tablist" id="rpTabs">
@@ -161,7 +181,7 @@
       <tr><td><div class="sk" style="height:16px"></div></td></tr><tr><td><div class="sk" style="height:16px"></div></td></tr>
     </tbody></table></div>
     <p class="note" id="rpOutside"></p>
-    <p class="note">모든 숫자는 위에서 고른 기간 안의 기록입니다. 재직 = 12/01 조직도 부서에 연결된 재직 직원(휴직자 제외) · 로그인 = 기간 안에 로그인했거나 로그인한 채 참여한 직원 · 로그인 횟수 = 새로 로그인한 횟수(PC·휴대폰 각각) · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈(팀 전체 글은 1건) · 포춘 쿠키는 실제로 뽑은 횟수(지운 문구 포함 — 12/14 20:47 이전에 지운 문구는 기록이 없어 빠짐)</p>   <!-- ← [v2.0] 지표 정의 -->
+    <p class="note">모든 숫자는 위에서 고른 기간 안의 기록입니다. 오픈 전 시험 기록(12/08~12/13)은 집계하지 않습니다. 재직 = 12/01 조직도 부서에 연결된 재직 직원(휴직자 제외) · 로그인 = 기간 안에 로그인했거나 로그인한 채 참여한 직원 · 로그인 횟수 = 새로 로그인한 횟수(PC·휴대폰 각각) · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈(팀 전체 글은 1건) · 포춘 쿠키는 실제로 뽑은 횟수(지운 문구 포함 — 12/14 20:47 이전에 지운 문구는 기록이 없어 빠짐)</p>   <!-- ← [v2.0] 지표 정의 -->
   </section>
 </main>
 
@@ -177,8 +197,10 @@
   };
   var mode = 'people';                                             // ← [v2.1] 기본은 인원 (카드의 큰 숫자와 같은 단위)
 
-  var data = null, scope = 'open', tab = 'div', timer = null, loading = false, seq = 0;   // ← [v2.0] scope: today · open · all (기본 오픈 후 전체)
-  var SCOPE_LABEL = { today: '오늘', open: '오픈 후 전체', all: '시험 포함 전체' };   // ← [v2.0]
+  var data = null, scope = 'open', day = null, tab = 'div', timer = null, loading = false, seq = 0;   // ← [v2.2] scope: open(전체) · day(하루, day = 'YYYY-MM-DD')
+  function kstToday() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }   // ← [v2.2] 오늘(KST)
+  function md(d) { return (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일'; }
+  function scopeLabel() { return scope === 'open' ? '전체(12월 14일 오픈~)' : md(day); }   // ← [v2.2]
   var sorts = { div: { key: 'wall_rate', dir: -1 }, dept: { key: 'wall_rate', dir: -1 } };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -216,7 +238,7 @@
   function drawSummary() {
     var t = sumRows(deptRows(), '전체');
     var lead = $('rpLead'); lead.replaceChildren();
-    var parts = [SCOPE_LABEL[scope] + ' 기준 — 조직도 재직 직원 ', [t.headcount], '명 중 ', [t.logins], '명(', [fmtPct(t.login_rate)], ')이 로그인했고, Wall에는 ', [t.authors], '명(', [fmtPct(t.wall_rate)], ')이 참여했습니다. 하나라도 참여한 사람은 ', [t.engaged], '명(', [fmtPct(t.engaged_rate)], ')입니다.'];
+    var parts = [scopeLabel() + ' 기준 — 조직도 재직 직원 ', [t.headcount], '명 중 ', [t.logins], '명(', [fmtPct(t.login_rate)], ')이 로그인했고, Wall에는 ', [t.authors], '명(', [fmtPct(t.wall_rate)], ')이 참여했습니다. 하나라도 참여한 사람은 ', [t.engaged], '명(', [fmtPct(t.engaged_rate)], ')입니다.'];
     parts.forEach(function (p) { lead.appendChild(Array.isArray(p) ? el('b', null, typeof p[0] === 'number' ? fmtInt(p[0]) : p[0]) : document.createTextNode(p)); });
 
     var k = [
@@ -238,57 +260,36 @@
     $('rpOutside').textContent = '조직도(12/01 기준)에 없는 재직 계정 ' + fmtInt(o.headcount) + '개(로그인 ' + fmtInt(o.logins) + '명)는 분모와 집계에서 뺐습니다. 휴직자 ' + fmtInt(data.on_leave || 0) + '명(12/01 직원명부 기준)과 조직도에 있지만 비활성(퇴사 등)인 계정 ' + fmtInt(data.inactive_in_org || 0) + '개도 뺐습니다 — 직원명부 ' + fmtInt(t.headcount + (data.on_leave || 0) + (data.inactive_in_org || 0)) + '명 = 재직 ' + fmtInt(t.headcount) + ' + 휴직 ' + fmtInt(data.on_leave || 0) + ' + 비활성 ' + fmtInt(data.inactive_in_org || 0) + '. 회의실·공용·시험용 계정은 명단에서 이미 비활성화돼 있습니다.';   // ← [v2.0] 비활성 계정 수 · 직원명부 인원 맞춤 식 추가
   }
 
-  /* ---------- 시간대별 막대 (SVG) ---------- */
-  function drawChart() {
-    var box = $('rpChart'); box.replaceChildren();
-    var ser = CHART[mode], keys = ser.map(function (c) { return c[0]; });   // ← [v2.1] 지금 보기의 계열
-    var blank = function (o) { keys.forEach(function (k) { o[k] = 0; }); return o; };
-    var bk = (data.buckets || []).map(function (h) { var o = { day: String(h.day), hour: +h.hour }; keys.forEach(function (k) { o[k] = +h[k] || 0; }); return o; });   // ← [v2.1] 서버가 기간 안의 (날짜 · 시) 칸을 보냄
-    var days = []; bk.forEach(function (r) { if (days.indexOf(r.day) < 0) days.push(r.day); });
-    var daily = days.length > 1, rows;                                // ← [v2.0] 하루면 시간 단위, 여러 날이면 날짜 단위
-    if (daily) {
-      rows = days.map(function (d) { var t = blank({ label: (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)), tip: (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' }); bk.forEach(function (r) { if (r.day === d) keys.forEach(function (k) { t[k] += r[k]; }); }); return t; });   // ← [v2.1]
-    } else {
-      var day = days[0] || String(data.today), isToday = day === String(data.today);
-      var nowH = Number(data.now_hour); if (!isFinite(nowH) || !isToday) nowH = 0;
-      var active = bk.map(function (r) { return r.hour; });
-      var start = Math.min(8, active.length ? Math.min.apply(null, active) : 8);
-      var end = Math.max(nowH, active.length ? Math.max.apply(null, active) : nowH, start);
-      rows = [];
-      for (var hh = start; hh <= end; hh++) { var t = blank({ label: hh + '시', tip: hh + '시대' }); bk.forEach(function (r) { if (r.hour === hh) keys.forEach(function (k) { t[k] += r[k]; }); }); rows.push(t); }   // ← [v2.1]
-    }
-    var tot = blank({}); rows.forEach(function (r) { keys.forEach(function (k) { tot[k] += r[k]; }); });
-    $('rpChartTitle').textContent = (daily ? '날짜별 참여' : '시간대별 참여') + ' — ' + SCOPE_LABEL[scope];
-    $('rpChartSub').textContent = mode === 'people'
-      ? (daily ? '하루' : '한 시간') + ' 단위 인원 · 각 직원을 기간 안에서 처음 한 ' + (daily ? '날' : '시각') + '에 1번만 셈 → 합계가 카드의 인원과 같음'
-      : (daily ? '하루' : '한 시간') + ' 단위 건수 · 같은 직원이 여러 번 하면 모두 셈 → 합계가 카드의 횟수 · 건수와 같음';   // ← [v2.1]
-    $('rpChartSum').textContent = '그래프 합계 — ' + ser.map(function (c) { return c[1] + ' ' + fmtInt(tot[c[0]]) + c[3]; }).join(' · ');   // ← [v2.1]
-    var lg = $('rpLegend'); lg.replaceChildren();
-    ser.forEach(function (c) { var sp = el('span'), sw = el('span', 'sw'); sw.style.background = c[2]; sp.appendChild(sw); sp.appendChild(document.createTextNode(c[1])); lg.appendChild(sp); });   // ← [v2.1]
+  /* ---------- 그래프 (SVG) — 날짜별 · 시간대별 ---------- */
+  function renderBars(boxId, sumId, rows, ser) {                    // ← [v2.2] 막대 그리기 한 곳 (두 그래프 공통)
+    var box = $(boxId); box.replaceChildren();
+    var keys = ser.map(function (c) { return c[0]; });
+    var tot = {}; keys.forEach(function (k) { tot[k] = 0; }); rows.forEach(function (r) { keys.forEach(function (k) { tot[k] += r[k]; }); });
+    $(sumId).textContent = '그래프 합계 — ' + ser.map(function (c) { return c[1] + ' ' + fmtInt(tot[c[0]]) + c[3]; }).join(' · ');
     var W = Math.max(300, box.clientWidth || 600), H = 220, m = { t: 8, r: 6, b: 24, l: 36 };
-    var max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return Math.max.apply(null, keys.map(function (k) { return r[k]; })); })));   // ← [v2.1]
+    var max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return Math.max.apply(null, keys.map(function (k) { return r[k]; })); }).concat([1])));
     var stepY = Math.pow(10, Math.floor(Math.log10(max))); var niceMax = Math.ceil(max / stepY) * stepY; if (niceMax / stepY < 3) { stepY /= 2; }
     var y = function (v) { return H - m.b - (v / niceMax) * (H - m.t - m.b); };
     var NS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '기간 안 로그인, 포춘 쿠키, Wall 글 건수');   // ← [v2.0]
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', ser.map(function (c) { return c[1]; }).join(', '));
     function add(tag, attrs, text) { var n = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (a) { n.setAttribute(a, attrs[a]); }); if (text != null) n.textContent = text; svg.appendChild(n); return n; }
     for (var v = 0; v <= niceMax + 1e-9; v += stepY) {
       add('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? '#cfccc5' : '#efece6', 'stroke-width': 1 });
       add('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, fmtInt(v));
     }
-    var band = (W - m.l - m.r) / Math.max(1, rows.length), inner = band * 0.78, ns = ser.length, bw = Math.max(1, Math.min(16, inner / ns - 2));   // ← [v2.1] 계열 수만큼 나눔
+    var band = (W - m.l - m.r) / Math.max(1, rows.length), inner = Math.min(band * 0.78, 120), ns = ser.length, bw = Math.max(1, Math.min(16, inner / ns - 2));
     var tip = el('div', 'tip'); tip.hidden = true;
+    var step = Math.max(1, Math.ceil(rows.length / (W < 460 ? 8 : 16)));
     rows.forEach(function (r, i) {
       var x0 = m.l + i * band + (band - inner) / 2;
-      ser.forEach(function (c, j) {   // ← [v2.1] CHART 순서
+      ser.forEach(function (c, j) {
         var k = c[0], x = x0 + j * (inner / ns) + (inner / ns - bw) / 2;
         add('rect', { x: x, y: y(r[k]), width: bw, height: Math.max(0, y(0) - y(r[k])), rx: 2, fill: c[2] });
       });
-      var step = W < 460 ? 2 : 1;
-      if (i % step === 0) add('text', { x: m.l + i * band + band / 2, y: H - 6, 'text-anchor': 'middle' }, r.label);   // ← [v2.0] 시 또는 날짜
+      if (i % step === 0) add('text', { x: m.l + i * band + band / 2, y: H - 6, 'text-anchor': 'middle' }, r.label);
       var hit = add('rect', { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: 'transparent' });
       function show(e) {
-        tip.replaceChildren.apply(tip, [el('div', null, r.tip)].concat(ser.map(function (c) { return el('div', null, c[1] + ' ' + fmtInt(r[c[0]]) + c[3]); })));   // ← [v2.1]
+        tip.replaceChildren.apply(tip, [el('div', null, r.tip)].concat(ser.map(function (c) { return el('div', null, c[1] + ' ' + fmtInt(r[c[0]]) + c[3]); })));
         tip.hidden = false;
         var b = box.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - b.left;
         tip.style.left = Math.max(0, Math.min(b.width - tip.offsetWidth, px + 12)) + 'px'; tip.style.top = '4px';
@@ -297,6 +298,40 @@
       hit.addEventListener('mouseleave', function () { tip.hidden = true; });
     });
     box.appendChild(svg); box.appendChild(tip);
+  }
+  function drawChart() {                                            // ← [v2.2] 날짜별(전체일 때) + 시간대별(항상), 둘 다 고른 기간의 값
+    var ser = CHART[mode], keys = ser.map(function (c) { return c[0]; });
+    var blank = function (o) { keys.forEach(function (k) { o[k] = 0; }); return o; };
+    var bk = (data.buckets || []).map(function (h) { var o = { day: String(h.day), hour: +h.hour }; keys.forEach(function (k) { o[k] = +h[k] || 0; }); return o; });
+    var lg = $('rpLegend'); lg.replaceChildren();
+    ser.forEach(function (c) { var sp = el('span'), sw = el('span', 'sw'); sw.style.background = c[2]; sp.appendChild(sw); sp.appendChild(document.createTextNode(c[1])); lg.appendChild(sp); });
+    var people = mode === 'people', today = String(data.today);
+
+    // 날짜별 — 전체를 골랐을 때만: 오픈 날짜부터 오늘까지 하루 1칸
+    $('rpDailyCard').hidden = scope !== 'open';
+    if (scope === 'open') {
+      var drows = [], d = new Date(String(data.open_day) + 'T00:00:00Z'), endD = new Date(today + 'T00:00:00Z');
+      for (; d <= endD; d = new Date(d.getTime() + 86400000)) {
+        var ds = d.toISOString().slice(0, 10), t = blank({ label: (+ds.slice(5, 7)) + '/' + (+ds.slice(8, 10)), tip: md(ds) });
+        bk.forEach(function (r) { if (r.day === ds) keys.forEach(function (k) { t[k] += r[k]; }); });
+        drows.push(t);
+      }
+      $('rpDailyTitle').textContent = '날짜별 참여 — ' + scopeLabel();
+      $('rpDailySub').textContent = people ? '하루 단위 인원 · 각 직원을 처음 한 날에 1번만 셈 → 합계가 카드의 인원과 같음' : '하루 단위 건수 → 합계가 카드의 횟수 · 건수와 같음';
+      renderBars('rpDaily', 'rpDailySum', drows, ser);
+    }
+
+    // 시간대별 — 항상: 고른 기간을 시(0~23시)로 묶음. 전체일 때는 여러 날의 같은 시를 더함
+    var isToday = scope === 'day' && day === today, single = scope === 'day' || String(data.open_day) === today;
+    var active = bk.filter(function (r) { return keys.some(function (k) { return r[k] > 0; }); }).map(function (r) { return r.hour; });
+    var nowH = Number(data.now_hour); if (!isFinite(nowH)) nowH = 0;
+    var start = Math.min(8, active.length ? Math.min.apply(null, active) : 8);
+    var end = Math.max(active.length ? Math.max.apply(null, active) : start, (isToday || (scope === 'open' && single)) ? nowH : (scope === 'open' ? 20 : start), start);
+    var hrows = [];
+    for (var hh = start; hh <= end; hh++) { var th = blank({ label: hh + '시', tip: hh + '시대' }); bk.forEach(function (r) { if (r.hour === hh) keys.forEach(function (k) { th[k] += r[k]; }); }); hrows.push(th); }
+    $('rpChartTitle').textContent = '시간대별 참여 — ' + scopeLabel();
+    $('rpChartSub').textContent = (people ? '한 시간 단위 인원 · 각 직원을 기간 안에서 처음 한 시각에 1번만 셈 → 합계가 카드의 인원과 같음' : '한 시간 단위 건수 → 합계가 카드의 횟수 · 건수와 같음') + (scope === 'open' && !single ? ' · 여러 날의 같은 시간대를 더함' : '');
+    renderBars('rpChart', 'rpChartSum', hrows, ser);
   }
 
   /* ---------- 표 (탭) ---------- */
@@ -373,9 +408,9 @@
   async function load() {
     if (loading) return; loading = true;
     try {
-      var my = ++seq, want = scope, got = await ev.rpc('report_stats2', { p_scope: want });   // ← [v2.0] 기간을 서버에 넘김
-      if (my !== seq || want !== scope) return;                      // ← [v2.0] 기간을 바꾼 뒤 늦게 온 응답은 버림
-      data = got;
+      var my = ++seq, want = scope, wantDay = day, got = await ev.rpc('report_stats2', want === 'open' ? { p_scope: 'open' } : { p_scope: 'day', p_day: wantDay });   // ← [v2.2] 전체 또는 하루
+      if (my !== seq || want !== scope || wantDay !== day) return;                      // ← [v2.0] 기간을 바꾼 뒤 늦게 온 응답은 버림
+      data = got; $('rpDay').max = String(data.today);   // ← [v2.2] 날짜 선택은 오늘까지
       showBody(); drawAll(); stamp(true);
     } catch (e) {
       if (e.code === 'NOT_ALLOWED') gate('이 페이지는 Management Support 본부(MS·HR·GA) 직원만 볼 수 있어요.', false);
@@ -394,13 +429,20 @@
   function showBody() { $('rpGate').hidden = true; $('rpBody').hidden = false; }
 
   $('rpGateBtn').addEventListener('click', function () { ev.goLogin(null); });
-  Array.prototype.forEach.call(document.querySelectorAll('#rpScope button'), function (b) {   // ← [v2.0] 기간 선택 → 서버에서 그 기간으로 다시 받음
-    b.addEventListener('click', function () {
-      scope = b.getAttribute('data-scope');
-      Array.prototype.forEach.call(document.querySelectorAll('#rpScope button'), function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-      $('rpLive').textContent = '불러오는 중'; loading = false; load();
+  function setScope(sc, d) {                                       // ← [v2.2] 기간 바꾸기 한 곳 → 서버에서 그 기간으로 다시 받음
+    scope = sc; day = sc === 'day' ? d : null;
+    var t = kstToday();
+    Array.prototype.forEach.call(document.querySelectorAll('#rpScope button'), function (o) {
+      var k = o.getAttribute('data-scope'); o.setAttribute('aria-pressed', (k === 'open' && scope === 'open') || (k === 'today' && scope === 'day' && day === t) ? 'true' : 'false');
     });
+    var inp = $('rpDay'); inp.value = scope === 'day' ? day : ''; inp.classList.toggle('is-on', scope === 'day' && day !== t);
+    $('rpLive').textContent = '불러오는 중'; loading = false; load();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#rpScope button'), function (b) {
+    b.addEventListener('click', function () { if (b.getAttribute('data-scope') === 'open') setScope('open'); else setScope('day', kstToday()); });
   });
+  $('rpDay').max = kstToday();
+  $('rpDay').addEventListener('change', function () { var v = this.value; if (!v) { setScope('open'); return; } if (v < this.min) v = this.min; if (v > this.max) v = this.max; setScope('day', v); });
   Array.prototype.forEach.call(document.querySelectorAll('#rpTabs button'), function (b) {
     b.addEventListener('click', function () {
       tab = b.getAttribute('data-tab');
