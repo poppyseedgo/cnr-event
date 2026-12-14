@@ -4,6 +4,11 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v0.44  격려 한마디 글에 복사해 온 HTML 코드가 따라 붙던 것 정리 (고지 지시 12/14 — 제안 C안)
+     · 원인: 입력칸은 원래 글자(text/plain)만 받지만, 복사한 곳(AI 답변 창·편집기 원문 등)의 글자 자체에 <strong>…</strong> 같은 태그 글자가 섞여 있었음.
+             화면·메일은 글을 글자 그대로 보여 주므로(HTML 로 해석하지 않음) 태그가 글자로 보였음 — 실제 글 115개 중 1개(id 176)
+     · 수정: cleanBody() — 태그·특수 표기(&nbsp; 등)·폭 없는 공백을 걷고 <br>·</p> 등은 줄바꿈으로. <3 · <감사> 같은 꺾쇠, 이모지는 그대로
+             붙여넣는 순간(paste) + 저장 직전(submit) 두 번 정리. 서버 저장 함수(wall_post · wall_post_team)도 같은 규칙의 public.wall_clean_body() 로 최종 정리
  - 2026-12-14  v0.43  격려 한마디 작성 창 — 받는 사람·팀 검색 고침 (고지 보고 12/14 "이름 검색 안 되는 사람 많음, 심각")
      · 원인: 글자가 그대로 들어 있을 때만 찾음(p.name.includes(q)) — 실제 명단 499명 중 영문이 들어간 102명은 소문자로 치면 못 찾음,
              밑줄·띄어쓰기·쉼표·하이픈이 다르면 못 찾음(예: 이승하_Seungha_Lee), 한글을 치는 중(김혀)·초성(ㄱㅎㅈ)·한/영을 잘못 친 경우도 못 찾음
@@ -1190,6 +1195,26 @@ function srchFilter(items, q, fields) {
   return hit.map(h => h.it);
 }
 // @search-end
+/* ← [v0.44] 격려 한마디 글 정리 — 복사해 온 글에 섞인 HTML 태그·특수 표기·보이지 않는 문자를 걷어 글자만 남김 (고지 지시 12/14)
+   서버 public.wall_clean_body() 와 같은 규칙·같은 순서 (서버가 최종 기준 — 화면은 붙여넣는 순간과 저장 직전에 미리 정리해 보여 줌)
+   ① 줄바꿈 \r\n → \n ② &lt; &gt; &quot; &apos; &#숫자; &#x16진수; &nbsp; 를 글자로, &amp; 는 맨 마지막 ③ <!-- --> 지움
+   ④ <br>·</p>·</div>·</li>·</h1~6>·</tr>·</blockquote> → 줄바꿈 ⑤ 나머지 영문 태그(<strong> 등) 지움 — <3 · <감사> 같은 꺾쇠는 그대로
+   ⑥ 줄 안 띄움(nbsp) → 보통 띄움, 폭 없는 공백(200B·FEFF·2060) 지움 — 이모지를 잇는 200D 는 그대로 ⑦ 줄 끝 공백 지움 · 빈 줄 3개 이상 → 2개 · 앞뒤 공백 지움 */
+// @clean-begin (시뮬레이션이 이 사이를 그대로 읽음)
+function cleanBody(s) {
+  let t = String(s == null ? '' : s).replace(/\r\n?/g, '\n');
+  t = t.replace(/&#(\d{1,7});/g, (m, d) => { const c = Number(d); return c > 0 && c <= 0x10FFFF && (c < 0xD800 || c > 0xDFFF) ? String.fromCodePoint(c) : m; })
+       .replace(/&#x([0-9a-fA-F]{1,6});/g, (m, h) => { const c = parseInt(h, 16); return c > 0 && c <= 0x10FFFF && (c < 0xD800 || c > 0xDFFF) ? String.fromCodePoint(c) : m; })
+       .replace(/&nbsp;/gi, '\u00A0').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
+       .replace(/&amp;/gi, '&');
+  t = t.replace(/<!--[\s\S]*?-->/g, '');
+  t = t.replace(/<br[ \t\n]*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6]|tr|blockquote)[ \t\n]*>/gi, '\n');
+  t = t.replace(/<\/?[A-Za-z][A-Za-z0-9-]*([ \t\n][^<>]*)?\/?>/g, '');
+  t = t.replace(/\u00A0/g, ' ').replace(/[\u200B\uFEFF\u2060]/g, '');
+  t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return t.replace(/^[ \t\n]+|[ \t\n]+$/g, '');
+}
+// @clean-end
 // ← [v0.17] 팀 목록 그리기
 function renderTeams(q, box) {
   if (!TEAMS) {
@@ -1294,6 +1319,20 @@ $('search').addEventListener('input', renderPeople);
 $('modePerson').addEventListener('click', () => setMode('person'));   // ← [v0.17]
 $('modeTeam').addEventListener('click', () => setMode('team'));       // ← [v0.17]
 $('pkChange').addEventListener('click', unpick);
+// ← [v0.44] 붙여넣기: 복사해 온 글을 정리해 글자만 넣음 — 붙이는 즉시 정리된 모습을 보여 줌. insertText 로 넣어 되돌리기(Ctrl+Z)·글자 수 상한(maxlength)·input 이벤트(글자 수 표시)가 그대로 동작
+$('msg').addEventListener('paste', (e) => {
+  const raw = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+  if (!raw) return;                                         // 글자가 없는 붙여넣기(그림 등)는 브라우저 기본 동작에 맡김 — 입력칸에는 글자만 들어감
+  const clean = cleanBody(raw);
+  if (clean === raw) return;                                // 정리할 것이 없으면 기본 붙여넣기 그대로
+  e.preventDefault();
+  const el = $('msg');
+  if (!(document.execCommand && document.execCommand('insertText', false, clean))) {   // insertText 를 못 쓰는 브라우저: 직접 넣고 상한·글자 수를 맞춤
+    const room = Math.max(0, el.maxLength - (el.value.length - (el.selectionEnd - el.selectionStart)));
+    el.setRangeText(clean.slice(0, room), el.selectionStart, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
 $('msg').addEventListener('input', () => { $('msgCnt').textContent = $('msg').value.length; if ($('msg').value.trim()) $('errMsg').hidden = true; });
 $('writeBtn').addEventListener('click', () => openWrite());   // ← [v0.15] 클릭 정보가 draft 로 넘어가지 않게
 $('writeClose').addEventListener('click', closeWrite); $('writeCancel').addEventListener('click', closeWrite);
@@ -1302,7 +1341,7 @@ $('writeClose').addEventListener('click', closeWrite); $('writeCancel').addEvent
 $('writeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (sending || posting) return;
-  const text = $('msg').value.trim().slice(0, MAX_LEN);
+  const text = cleanBody($('msg').value).slice(0, MAX_LEN);   // ← [v0.44] 저장 직전에 글 정리 — 직접 친 태그도 걷어냄 (서버도 같은 규칙으로 한 번 더 정리, 이전: .trim() 만)
   const okTo = pickedTeam ? !pickedTeam.written : (!!pickedId && canReceive(pickedId)), okMsg = text.length > 0;   // ← [v0.17] 팀을 골랐으면 아직 쓰지 않은 팀인지
   $('errSend').hidden = true;
   if (okTo) $('errTo').hidden = true; else showErr('errTo', '받는 사람을 골라 주세요.');
