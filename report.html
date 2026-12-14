@@ -4,6 +4,7 @@
  cnr-event / report.html — 참여 현황 (MS 본부 전용, 메뉴에 없는 링크 페이지)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.1  시간대별 그래프 색·순서 변경 (고지 지시 12/14) — 로그인 파랑 · 포춘 쿠키 빨강 · Wall 초록, 막대·범례·말풍선 모두 로그인 → 포춘 쿠키 → Wall 순 (SERIES 한 곳)
  - 2026-12-14  v1.0  최초 작성 (고지 확정 12/14 — 주소 /report · 볼 수 있는 사람 MS 본부 전체 · Division 은 처음 미리보기 기준 · 순위는 종합 참여율)
      · 숫자는 서버 함수 report_stats() 하나에서 받음 (마이그레이션 event_report_0012). 권한 판정도 서버가 함 — 조직도 경로에 Management Support 가 있는 재직 직원(MS·HR·GA)만, 그 밖은 NOT_ALLOWED
      · 서버는 부서별 집계만 돌려주고 직원 이름은 보내지 않음
@@ -120,9 +121,9 @@
       <h2>오늘 시간대별 참여</h2>
       <p class="sub">한 시간 단위 건수 · 로그인은 그 시간에 처음 로그인한 사람</p>
       <div class="legend">
-        <span><span class="sw" style="background:#257de0"></span>첫 로그인</span>
-        <span><span class="sw" style="background:#c23a2b"></span>Wall 글</span>
-        <span><span class="sw" style="background:#00a888"></span>포춘 쿠키</span>
+        <span><span class="sw" style="background:#257de0"></span>첫 로그인</span>   <!-- ← [v1.1] 순서 로그인 → 포춘 쿠키 → Wall -->
+        <span><span class="sw" style="background:#c23a2b"></span>포춘 쿠키</span>   <!-- ← [v1.1] 포춘 쿠키 빨강 -->
+        <span><span class="sw" style="background:#0a8f3c"></span>Wall 글</span>   <!-- ← [v1.1] Wall 초록 -->
       </div>
       <div class="chart" id="rpChart"><div class="sk" style="height:220px"></div></div>
     </div>
@@ -148,7 +149,8 @@
   var ev = window.cnrEvent;
   var REFRESH_MS = 30000;                                          // 열어 둔 동안 다시 받는 간격
   var RANK_MIN = 3;                                                // 참여 순위에 넣는 최소 재직 인원 (1·2인 부서의 100% 왜곡 제외)
-  var COLORS = { logins: '#257de0', notes: '#c23a2b', draws: '#00a888' };
+  var COLORS = { logins: '#257de0', draws: '#c23a2b', notes: '#0a8f3c' };   // ← [v1.1] 로그인 파랑 · 포춘 쿠키 빨강 · Wall 초록
+  var SERIES = ['logins', 'draws', 'notes'];                       // ← [v1.1] 막대·범례·말풍선 순서 한 곳 (로그인 → 포춘 쿠키 → Wall)
 
   var data = null, scopeOpen = false, tab = 'div', timer = null, loading = false;
   var sorts = { div: { key: 'wall_rate', dir: -1 }, dept: { key: 'wall_rate', dir: -1 } };
@@ -224,7 +226,7 @@
     var stepY = Math.pow(10, Math.floor(Math.log10(max))); var niceMax = Math.ceil(max / stepY) * stepY; if (niceMax / stepY < 3) { stepY /= 2; }
     var y = function (v) { return H - m.b - (v / niceMax) * (H - m.t - m.b); };
     var NS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '오늘 시간대별 첫 로그인, Wall 글, 포춘 쿠키 건수');
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '오늘 시간대별 첫 로그인, 포춘 쿠키, Wall 글 건수');   // ← [v1.1] 순서
     function add(tag, attrs, text) { var n = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (a) { n.setAttribute(a, attrs[a]); }); if (text != null) n.textContent = text; svg.appendChild(n); return n; }
     for (var v = 0; v <= niceMax + 1e-9; v += stepY) {
       add('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? '#cfccc5' : '#efece6', 'stroke-width': 1 });
@@ -234,7 +236,7 @@
     var tip = el('div', 'tip'); tip.hidden = true;
     rows.forEach(function (r, i) {
       var x0 = m.l + i * band + (band - inner) / 2;
-      ['logins', 'notes', 'draws'].forEach(function (k, j) {
+      SERIES.forEach(function (k, j) {   // ← [v1.1] SERIES 순서
         var x = x0 + j * (inner / 3) + (inner / 3 - bw) / 2;
         add('rect', { x: x, y: y(r[k]), width: bw, height: Math.max(0, y(0) - y(r[k])), rx: 2, fill: COLORS[k] });
       });
@@ -242,7 +244,7 @@
       if (i % step === 0) add('text', { x: m.l + i * band + band / 2, y: H - 6, 'text-anchor': 'middle' }, r.hour + '시');
       var hit = add('rect', { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: 'transparent' });
       function show(e) {
-        tip.replaceChildren(el('div', null, r.hour + '시대'), el('div', null, '첫 로그인 ' + fmtInt(r.logins)), el('div', null, 'Wall 글 ' + fmtInt(r.notes)), el('div', null, '포춘 쿠키 ' + fmtInt(r.draws)));
+        tip.replaceChildren(el('div', null, r.hour + '시대'), el('div', null, '첫 로그인 ' + fmtInt(r.logins)), el('div', null, '포춘 쿠키 ' + fmtInt(r.draws)), el('div', null, 'Wall 글 ' + fmtInt(r.notes)));   // ← [v1.1] 순서
         tip.hidden = false;
         var b = box.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - b.left;
         tip.style.left = Math.max(0, Math.min(b.width - tip.offsetWidth, px + 12)) + 'px'; tip.style.top = '4px';
