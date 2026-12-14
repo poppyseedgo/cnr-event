@@ -4,6 +4,18 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v0.46  메모 글씨를 한 번만 그림으로 그려 두고 다시 그리지 않음 — Wall 끊김의 주원인 해결 (고지 승인 12/14 "한번 그린 글씨를 다시 안 그리는 방향", 미리보기 진행)
+     · 원인(실측, 고지 PC 브라우저): 글씨가 나타나는 순간(.near) · 0.3초 페이드 동안 · 배율 단계가 바뀔 때마다 브라우저가 화면 안 메모 글자 수천 개를 새로 그림
+             메모 124장: 글씨가 나타날 때 평균 171ms 손실(한 번에 최대 116ms 멈춤) / 461장 시험: 진입 연출 1회 1.1~1.4초 손실, 최대 0.45초 멈춤
+             글꼴·4줄 말줄임·기울기·빛 번짐·반짝임·떠다님은 원인이 아님(하나씩 끄고 잰 결과). 작성자 이름만 남기면 끊김 없음 = 본문 글자 양에 비례
+     · 수정: 4-1) 글씨 그림 — 메모마다 글씨(작성자·본문)를 캔버스로 한 번 그려 PNG 그림으로 만들고, 메모 안 .txg 에 붙인 뒤 진짜 글자(.in)는 뺌
+             줄바꿈·말줄임은 숨긴 자(.tx-ruler)에 같은 글을 배치해 브라우저가 실제로 바꾼 자리를 읽어 그대로 옮김. 글꼴·색은 CSS 값을 그대로 읽음(따로 적지 않음)
+             글자색이 모양마다 달라서 두 색의 그림을 겹쳐 둠(모양을 바꾸는 1.2초 동안 겹쳐 바뀜 — 진짜 글자의 색 전환과 같은 시간). 이모지는 원래 색 그대로
+             해상도 2단계: 기본 그림(이 기기의 진입 멈춤 배율에서 선명한 크기 128~256px)은 모든 메모, 더 확대해 멈추면 보이는 메모만 큰 그림으로 바꿔 끼움
+             화면이 쉬고 있을 때만 조금씩 만듦. 기본 그림은 이 브라우저(IndexedDB)에 보관해 다음 방문에는 새 글만 그림
+             그림이 준비되기 전 · 그릴 수 없는 브라우저에서는 지금까지처럼 진짜 글자 → 어떤 경우에도 지금보다 나빠지지 않음
+     · 그대로: 메모 자리·색·크기·글꼴·글씨가 나타나는 기준과 페이드, 진입 연출·모양 바꾸기·작성 연출, 메모 열기(상세 카드는 진짜 글자), 서버
+     · 달라지는 점: 처음 들어온 기기는 기본 그림을 만드는 동안(메모 수에 비례, 쉬는 시간에) 진짜 글자로 보임 / 크게 확대한 직후 잠깐(큰 그림을 만드는 동안) 글씨가 조금 흐릴 수 있음
  - 2026-12-14  v0.45  메모 색 교체 — 고지 확정 12/14 색 목록(제안 A 수정본, 채팅 미리보기에서 고른 값)
      · 메모 색: 계산식(색조·밝기 범위 + 밝은 메모 .br · 흰 글자 .dk) → 고정 색 6가지 .t0~.t5 (배경·글자 모두). 같은 번호가 트리·하트에서 각자의 색
          트리  짙은 솔잎 #004d33/#ffffff 22% · 에메랄드 #00f597/#000000 22% · 포레스트 #00fa79/#000000 14% · 잎새 #4fff4d/#002e0c 14% · 연두 #b2fe86/#003d0a 14% · 민트 크림 #dcf3df/#173a1d 14%
@@ -354,6 +366,24 @@
   .world.heart .note.t3 { background: #ffb8c5; color: #2e000c; }   /* ← [v0.45] 하트 · 로즈 14% */
   .world.heart .note.t4 { background: #ffb8f2; color: #0a0003; }   /* ← [v0.45] 하트 · 블러시 14% */
   .world.heart .note.t5 { background: #fde6ea; color: #570019; }   /* ← [v0.45] 하트 · 핑크 크림 14% */
+  /* ← [v0.46] 글씨 그림(txg): 메모 글씨(작성자·본문)를 한 번만 그림으로 만들어 두고 그 그림을 계속 씀 — 글씨가 나타날 때·페이드 동안·배율 단계가 바뀔 때 글자 수천 개를 다시 그리지 않음
+     · 글자색이 모양(트리·하트)마다 달라서 그림을 두 장 겹쳐 둠: 아래 .t = 트리 색, 위 .h = 하트 색. 이모지는 원래 색 그대로
+     · 그림이 준비된 메모에만 .tx 를 붙임 — 그 전까지는 지금까지처럼 진짜 글자(.in)를 보여 줌
+     · 나타나고 사라지는 기준(.near)·0.3초 페이드는 진짜 글자(.from · .msg)와 같음 */
+  .note .txg { display: none; position: absolute; left: 0; top: 0; width: 150px; height: 150px; pointer-events: none; opacity: 0; transition: opacity 0.3s; }   /* ← [v0.46] 메모 칸(150px)과 같은 크기 — 배율 단계(zoom)를 그대로 따라감 */
+  .note .txg img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }   /* ← [v0.46] 그림 크기(128~1152px)와 무관하게 칸에 꽉 맞춤 */
+  .note .txg .h { opacity: 0; transition: opacity 1.2s; }   /* ← [v0.46] 하트 색 그림: 모양을 바꾸는 1.2초 동안 겹쳐 바뀜 (진짜 글자의 색 전환과 같은 시간) */
+  .world.heart .note .txg .h { opacity: 1; }           /* ← [v0.46] */
+  .world.heart:not(.morph) .note .txg .t { visibility: hidden; }   /* ← [v0.46] 하트로 바뀐 뒤에는 밑의 트리 색 그림을 숨김 — 글자 가장자리에 다른 색이 비치지 않게 */
+  .note.tx .txg { display: block; }                    /* ← [v0.46] 그림이 준비된 메모: 그림을 보이고 */
+  .note.tx .in { display: none; }                      /* ← [v0.46] 진짜 글자는 배치·그리기에서 뺌 (읽기 프로그램은 버튼의 aria-label 을 읽으므로 그대로) */
+  .world.near .note .txg { opacity: 1; }               /* ← [v0.46] 글씨가 보이는 배율 — 진짜 글자와 같은 기준(.near) */
+  /* ← [v0.46] 글씨 자로 재기(tx-ruler): 메모와 같은 글꼴·여백·줄 간격의 숨긴 상자 — 브라우저가 실제로 줄을 바꾼 자리를 읽어 그림에 그대로 옮김 (화면 밖·보이지 않음) */
+  .tx-ruler { position: fixed !important; left: 0 !important; top: 0 !important; margin: 0 !important; translate: -10000px 0 !important; rotate: none !important; visibility: hidden; pointer-events: none; contain: strict; box-shadow: none !important; transition: none !important; animation: none !important; }
+  .tx-probe { position: fixed !important; left: 0; top: 0; translate: -10000px 0; transform: none !important; will-change: auto !important; visibility: hidden; pointer-events: none; }   /* ← [v0.46] 모양별 글자색을 읽는 숨긴 상자 (CSS 의 색 값을 그대로 읽음) */
+  .tx-ruler .in { zoom: 1; transform: none; height: auto; }   /* ← [v0.46] 배율 단계와 무관한 원래 크기, 본문이 4줄을 넘어도 끝까지 배치 */
+  .tx-ruler .msg { display: block; -webkit-line-clamp: unset; overflow: visible; }   /* ← [v0.46] 줄 수 제한 없이 — 4줄 뒤가 있는지(말줄임 여부)를 알기 위해 */
+  .tx-ruler .tx-probe-line { position: absolute; left: 13px; top: 400px; display: block; width: 124px; }   /* ← [v0.46] 기준선 재기 줄 — 글 흐름 밖(아래)에 따로 */
   /* ← [v0.18] 반짝임(glint): 붙어 있는 메모 일부가 번갈아 하얗게 빛났다 돌아옴. 미리 그려 둔 빛을 투명도로만 켰다 끔 (작성 뒤 빛 물결 twinkle 과 같은 방식 — 1/8 크기로 그려 8배로 키움)
      세기(--glint-a)는 전체 보기 0.7, 글씨가 보이는 배율에서는 0.3 — 읽는 데 방해되지 않게. 작성 연출(.fresh · .twinkle) 중인 메모에는 붙지 않음 */
   .world { --glint-a: 0.7; } .world.read { --glint-a: 0.3; }   /* ← [v0.19] .near → .read (읽을 만한 배율 0.42 이상. .near 는 이제 글씨 표시 기준이라 따로 둠) */
@@ -775,7 +805,8 @@ function addNote(row, fresh) {
   const s = SLOTS[slotIndex];
   const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, toTeam: row.toTeam || null, toLabel: row.toLabel || null, toMembers: row.toMembers || null, text: row.body, x: s.x, y: s.y };   // ← [v0.19] color(카드 3색 번호) 삭제   // ← [v0.17] 팀 글이면 to 는 비고 toTeam(팀 이름)·toLabel(표기)·toMembers(인원)
   const el = document.createElement('button'); el.type = 'button';
-  el.className = 'note t' + noteTone(row.id) + (fresh ? ' fresh' : '');   // ← [v0.45] 색 클래스 .t0~.t5 하나 (이전 v0.18: .br 밝은 메모 / .dk 흰 글자 + --u·--v 계산값)   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
+  n.tone = noteTone(row.id);                                // ← [v0.46] 색 번호를 기억 — 글씨 그림의 글자색(모양별)을 고를 때 씀
+  el.className = 'note t' + n.tone + (fresh ? ' fresh' : '');   // ← [v0.46] noteTone(row.id) → n.tone (값은 같음)   // ← [v0.45] 색 클래스 .t0~.t5 하나 (이전 v0.18: .br 밝은 메모 / .dk 흰 글자 + --u·--v 계산값)   // ← [v0.15] 내 글·받은 글 표시는 markMine 이 붙임
   place(el, s.x, s.y, s.rot);                                // ← [v0.9]
   el.setAttribute('aria-label', who(n.from).name + ' 님이 ' + toName(n) + '에게 남긴 메모 열기');   // ← [v0.17] 팀 글이면 "○○ 팀 모두에게"   // ← [v0.16] byId[…] → who(…)
   const fr = document.createElement('span'); fr.className = 'from'; fr.textContent = who(n.from).name;
@@ -787,6 +818,7 @@ function addNote(row, fresh) {
   n.rot = s.rot; n.glintBy = null; n.drift = drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N]; n.drift.list.push(n); glintPlanSoon();   // ← [v0.29] 기울기·담긴 층을 기억 (빛 조각이 같은 자리·같은 층에 놓임), 메모 수가 바뀌었으니 조각 수를 다시 맞춤
   n.el = el; n.drift.inner.appendChild(el); notes.push(n);   // ← [v0.29] 담을 층을 위 줄에서 정함 (고르는 식은 그대로)   // ← [v0.14] 층 → 층 안의 배율 단계 상자   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
   markMine(n);
+  txAdd(n);                                                  // ← [v0.46] 글씨 그림 — 시작(txStart) 뒤에 붙은 메모(방금 쓴 글)도 쉬는 시간에 그림으로
   return n;
 }
 function renderCounts() {
@@ -795,6 +827,301 @@ function renderCounts() {
   if (!me) { b.textContent = '내가 받은 격려 보기'; b.hidden = false; return; }   // ← [v0.15] 로그인 전: 누르면 로그인으로
   const toMe = notes.filter(n => isToMe(n, me)).length;   // ← [v0.17] 내 팀이 받은 글 포함
   b.textContent = '내가 받은 격려 ' + toMe; b.hidden = toMe === 0;
+}
+
+/* ------------------------------------------------------------
+   4-1) ← [v0.46] 글씨 그림 — 메모 글씨를 한 번만 그려 두고 다시 그리지 않음 (고지 승인 12/14 "한번 그린 글씨를 다시 안 그리는 방향")
+   · 왜: 글씨가 나타나는 순간(.near) · 0.3초 페이드 동안 · 배율 단계가 바뀔 때마다 브라우저가 화면 안 메모의 글자 수천 개를 새로 그렸음 (Wall 이 끊기는 주원인)
+         실측(고지 PC 브라우저, 메모 124장): 글씨가 나타날 때 평균 171ms 손실 → 글씨를 그림으로 바꾸면 21ms (글씨를 아예 끈 19ms 와 같은 수준)
+         메모가 늘수록 커짐 — 461장 시험에서 진입 연출 1회에 1.1~1.4초 손실, 한 번에 최대 0.45초 멈춤
+   · 어떻게: ① 숨긴 자(.tx-ruler — 메모와 같은 글꼴·여백·줄 간격)에 같은 글을 배치해 브라우저가 실제로 줄을 바꾼 자리·첫 줄 기준선을 읽음
+            ② 캔버스에 그 줄을 같은 글꼴·같은 자리로 그리고(4줄을 넘으면 넷째 줄 끝을 … 로), PNG 그림으로 만듦
+            ③ 메모 안 .txg 에 그림을 붙이고 진짜 글자(.in)는 뺌 — 나타나는 기준·0.3초 페이드는 그대로
+   · 색: 글자색이 모양(트리·하트)마다 달라서 두 색의 그림을 만들어 겹쳐 둠(.t · .h). 모양을 바꾸는 1.2초 동안은 두 그림을 겹쳐 바꿈(진짜 글자의 색 전환과 같은 시간)
+         이모지는 원래 색 그대로 그려짐 (글자 모양만 따서 칠하는 방식은 이모지 색이 사라져서 쓰지 않음)
+   · 해상도: 멀리 볼 그림(TX.far 128px — 모든 메모, 두 모양 색)과 가까이 볼 그림(화면에 보이는 크기의 1.6배 이상 — 화면에 보이는 메모만, 지금 모양 색)
+         화면이 멈추면(txSettle) 그 배율에 맞는 크기를 정해 보이는 메모만 바꿔 끼움. 화면 밖으로 나가거나 멀어지거나 모양을 바꾸면 놓음(메모리)
+         처음 들어온 기기에서도 진짜 글자 → 선명한 그림으로 바로 바뀜(흐린 그림을 거치지 않음). 다음에 들어오면 보관된 그림으로 처음부터 선명
+   · 만드는 때: 화면이 쉬고 있을 때만 조금씩 (진입 연출 · 모양 바꾸기 · 글 붙이기 · 끌기 · 확대 중 · 글 받는 중 · 화면이 가려진 동안은 멈춤)
+   · 보관: 기본 그림은 이 브라우저 저장소(IndexedDB)에 보관 — 다음에 들어오면 새 글만 그림. 저장소를 못 쓰는 환경이면 매번 새로 그림(동작은 같음)
+   · 그림이 준비되기 전, 또는 그릴 수 없는 브라우저에서는 지금까지처럼 진짜 글자를 보여 줌 → 어떤 경우에도 지금보다 나빠지지 않음
+   ------------------------------------------------------------ */
+const TX = {                                                // ← [v0.46] 값은 여기 한 곳
+  ver: 1,           // 그림을 그리는 방식이 바뀌면 올림 → 보관해 둔 옛 그림을 쓰지 않음. 메모 글씨 스타일(.note .in · .from · .msg 의 글꼴·크기·여백·줄 간격)을 바꿀 때도 함께 올릴 것
+  far: 128,         // 멀리서 볼 때의 그림 한 변(px) — 모든 메모, 두 모양 색. 글씨가 처음 나타나는 배율에서 메모 한 장이 화면 약 10~40px 이므로 충분히 선명
+  step: 1.25,       // 가까이 볼 때의 그림 크기 단계: 128 → 160 → 200 → 248 → 312 → 392 → … (1.25배씩, 8px 단위)
+  over: 1.6,        // 화면에 보이는 크기의 이 배수 이상인 그림을 씀 — 기울어진 메모의 그림을 1:1 에 가깝게 그리면 흐려 보여서 크게 그려 줄여 보임 (실측: 1.07배는 흐림, 1.4배 이상부터 진짜 글자에 가까움)
+  keepMax: 400,     // 이 크기 이하의 그림만 보관(IndexedDB) — 진입 뒤 멈추는 화면(PC 312~392px)까지. 더 큰 그림은 크게 확대했을 때만 그때그때 만듦
+  inflight: 4,      // 동시에 PNG 로 바꾸는 수 (변환은 브라우저가 뒤에서 함)
+  slice: 8,         // 한 번에 일하는 시간(ms)
+  quietMs: 250,     // 마지막 움직임(확대·이동) 뒤 이만큼 지나야 일함
+  settleMs: 300,    // 화면이 멈춘 뒤 이만큼 지나면 가까이 볼 그림이 필요한지 판단
+  dbName: 'cnr-event-wall', dbStore: 'tx'
+};
+const TX_SHAPES = ['tree', 'heart'];                        // ← [v0.46] 그림을 만드는 모양(글자색) — img.t = 트리 색, img.h = 하트 색
+let txOn = false, txRulerEl = null, txInk = null, txFont = null, txTiers = [], txCache = new Map();   // ← [v0.46] 작동 중 · 자 · 모양별 글자색(번호 0~5) · 글꼴(작성자·본문) · 크기 단계 · 보관된 그림
+let txBusy = 0, txPumpT = 0, txMovedAt = 0, txSettledAt = -1, txSettleT = 0, txTarget = 0;   // ← [v0.46] 만드는 중인 수 · 다음 일 예약 · 마지막 움직임 시각 · 마지막 멈춤 판단 시각 · 멈춤 판단 예약 · 지금 배율에 필요한 크기
+const txJobs = new Map();                                   // ← [v0.46] 만들 일: 메모 → 크기 (같은 메모는 한 건만, 큰 쪽)
+const txSeg = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;   // ← [v0.46] 글자 단위(이모지 묶음 포함)로 자르기
+function txGraphemes(s) {                                   // ← [v0.46] [{ s: 글자, i: 시작 위치 }]
+  if (txSeg) return Array.from(txSeg.segment(s), (g) => ({ s: g.segment, i: g.index }));
+  const out = []; let i = 0; for (const ch of s) { out.push({ s: ch, i }); i += ch.length; } return out;   // Segmenter 가 없는 브라우저: 코드 포인트 단위
+}
+function txHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }   // ← [v0.46] 보관 이름에 쓰는 짧은 지문 (FNV-1a)
+function txFontOf(el) { const c = getComputedStyle(el); return c.fontStyle + ' ' + c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily; }   // ← [v0.46] 캔버스 글꼴 = CSS 가 실제로 정한 글꼴 (값을 따로 적지 않음)
+// ← [v0.46] 자: 메모와 같은 스타일(.note .in .from .msg)을 받는 숨긴 버튼 — 메모 버튼과 같은 기본 스타일을 받도록 같은 요소(button)로 만듦
+//   기준선 재기(pf · pm): 글 흐름 밖에 같은 글꼴의 한 줄("가" 앞에 높이 0 인 표시)을 따로 둠 — 표시를 글 앞에 두면 긴 영어 단어가 다음 줄로 밀림(실측)
+function txRuler() {
+  if (txRulerEl) return txRulerEl;
+  const box = document.createElement('button'); box.type = 'button'; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true'); box.className = 'note tx-ruler';
+  const inn = document.createElement('span'); inn.className = 'in';
+  const fr = document.createElement('span'); fr.className = 'from';
+  const msg = document.createElement('span'); msg.className = 'msg';
+  inn.append(fr, msg);
+  const probe = (cls) => { const el = document.createElement('span'); el.className = cls + ' tx-probe-line'; const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; const t = document.createTextNode('가'); el.append(m, t); return { el, m, t }; };
+  const pf = probe('from'), pm = probe('msg');
+  box.append(inn, pf.el, pm.el); document.body.appendChild(box);
+  const off = (p) => { const rg = document.createRange(); rg.selectNodeContents(p.t); const q = rg.getClientRects()[0]; return { d: p.m.getBoundingClientRect().top - q.top, h: q.height }; };   // 글자 상자 윗변 → 기준선 거리, 기본 글꼴 글자 상자 높이
+  txRulerEl = { box, inn, fr, msg, pf, pm, off };
+  return txRulerEl;
+}
+// ← [v0.46] 모양별 글자색(번호 0~5) — CSS .t0~.t5 · .world.heart .note.t0~t5 가 정한 값을 그대로 읽음 (색 값은 CSS 한 곳)
+function txReadInk() {
+  const wrap = document.createElement('div'); wrap.className = 'world tx-probe'; wrap.setAttribute('aria-hidden', 'true');
+  const el = document.createElement('span'); wrap.appendChild(el); document.body.appendChild(wrap);
+  const ink = { tree: [], heart: [] };
+  for (const sh of TX_SHAPES) { wrap.classList.toggle('heart', sh === 'heart'); for (let t = 0; t < NOTE_WEIGHTS.length; t++) { el.className = 'note t' + t; ink[sh][t] = getComputedStyle(el).color; } }
+  wrap.remove();
+  return ink;
+}
+// ← [v0.46] 글 한 덩어리를 줄로 나눔: 글자(그래핌)마다 브라우저가 놓은 자리를 읽어, 줄마다 { 글, 시작 x, 기준선 y }
+//   기준선: 그 줄의 기본 글꼴 글자 상자 윗변 + (pf·pm 에서 잰 거리). 기본 글꼴 글자가 없는 줄(이모지만 있는 줄)은 줄 간격으로 계산
+function txLines(node, text, o, top, lh, base) {
+  const rows = [], rg = document.createRange();
+  for (const g of txGraphemes(text)) {
+    rg.setStart(node, g.i); rg.setEnd(node, g.i + g.s.length);
+    const q = rg.getClientRects()[0]; if (!q) continue;      // 접힌 공백(연속 공백·줄바꿈 문자)은 자리가 없음
+    const li = Math.floor((q.top + q.height / 2 - top) / lh);
+    const row = rows[li] = rows[li] || { cs: [], y: null };
+    row.cs.push({ s: /^\s+$/.test(g.s) ? ' ' : g.s, x: q.left - o.left });
+    if (row.y === null && Math.abs(q.height - base.h) < 0.05 && g.s.trim()) row.y = q.top - o.top + base.d;   // 기본 글꼴로 그려진 글자 → 그 줄의 정확한 기준선
+  }
+  const lines = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row) { lines.push({ s: '', x: 0, y: 0 }); continue; }
+    let a = 0, b = row.cs.length; while (a < b && row.cs[a].s === ' ') a++; while (b > a && row.cs[b - 1].s === ' ') b--;   // 줄 앞뒤 공백은 보이지 않음
+    lines.push({ s: row.cs.slice(a, b).map((c) => c.s).join('').replace(/ {2,}/g, ' '), x: a < b ? row.cs[a].x : 0, y: row.y !== null ? row.y : top - o.top + i * lh + base.d0 });   // 이어진 공백은 하나로 보임 (white-space: normal)
+  }
+  return lines;
+}
+// ← [v0.46] 브라우저가 실제로 배치한 모습을 읽음: 작성자 한 줄 + 본문 줄들, 그리고 잘라 보이는 상자(넘치는 글은 상자 밖이 보이지 않음)
+function txLayout(from, text) {
+  const r = txRuler();
+  r.fr.textContent = from; r.msg.textContent = text;
+  const o = r.inn.getBoundingClientRect();                   // 메모 칸의 왼쪽 위 (.in 은 메모 칸 0,0 에 놓임)
+  const fb = r.fr.getBoundingClientRect(), mb = r.msg.getBoundingClientRect();
+  const lh = parseFloat(getComputedStyle(r.msg).lineHeight), fh = fb.height;
+  const bf = r.off(r.pf), bm = r.off(r.pm);
+  bf.d0 = r.pf.m.getBoundingClientRect().top - r.pf.el.getBoundingClientRect().top; bm.d0 = r.pm.m.getBoundingClientRect().top - r.pm.el.getBoundingClientRect().top;   // 줄 윗변 → 기준선 (기본 글꼴 글자가 없는 줄에 씀)
+  const fl = r.fr.firstChild ? txLines(r.fr.firstChild, from, o, fb.top, fh, bf) : [];
+  const ml = r.msg.firstChild ? txLines(r.msg.firstChild, text, o, mb.top, lh, bm) : [];
+  return {
+    from: fl[0] || null, fromOver: r.fr.scrollWidth > r.fr.clientWidth, fromBox: { x: fb.left - o.left, y: fb.top - o.top, w: r.fr.clientWidth, h: fh },
+    lines: ml, msgBox: { x: mb.left - o.left, y: mb.top - o.top, w: r.msg.clientWidth, h: lh * Math.min(TX_LINES, Math.max(1, ml.length)) }, lh
+  };
+}
+// ← [v0.46] 넘치는 글을 … 로 줄임 — 글자 단위로 뒤에서부터 빼서 "남은 글 + …" 가 폭 안에 들어오게
+function txEllipsis(ctx, s, w) {
+  const gs = txGraphemes(s).map((g) => g.s);
+  while (gs.length && ctx.measureText(gs.join('') + '…').width > w) gs.pop();
+  return gs.join('') + '…';
+}
+const TX_LINES = 4;                                         // ← [v0.46] 본문 최대 줄 수 — .note .msg 의 -webkit-line-clamp 와 같은 값
+const TX_SNAP_CSS = !!navigator.userAgentData;              // ← [v0.46] 글자 기준선을 맞추는 단위 — 크로미움 계열(크롬·엣지·삼성 인터넷)은 CSS 1px, 사파리 계열(아이폰의 모든 브라우저)은 기기 픽셀 (실측). userAgentData 는 크로미움 계열에만 있음
+// ← [v0.46] 그림 한 장: 한 변 size px, 투명 바탕에 글자색 color. 작성자·본문 각각 자기 상자 밖으로 넘친 글은 잘림 (overflow: hidden 과 같게)
+function txDraw(L, size, color) {
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d'); if (!ctx) return null;
+  ctx.scale(size / NOTE, size / NOTE);
+  const ry = TX_SNAP_CSS ? (y) => Math.round(y) : (y) => Math.round(y * size / NOTE) / (size / NOTE);   // 기준선을 브라우저와 같은 방식으로 픽셀에 맞춤 (실측: 맞추지 않으면 줄 간격 22.44px 의 짝수 줄이 1px 어긋남). 가로 위치는 그대로(소수 자리까지)
+  if ('lang' in ctx) ctx.lang = 'ko';                        // 한·중·일 글자 모양을 페이지 언어(ko)와 같게
+  ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const clip = (b) => { ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); };
+  if (L.from && L.from.s) {
+    ctx.font = txFont.from; clip(L.fromBox);
+    ctx.fillText(L.fromOver ? txEllipsis(ctx, L.from.s, L.fromBox.x + L.fromBox.w - L.from.x) : L.from.s, L.from.x, ry(L.from.y));
+    ctx.restore();
+  }
+  ctx.font = txFont.msg; clip(L.msgBox);
+  const more = L.lines.length > TX_LINES;
+  for (let i = 0; i < Math.min(TX_LINES, L.lines.length); i++) {
+    const ln = L.lines[i]; if (!ln.s) continue;
+    ctx.fillText(more && i === TX_LINES - 1 ? txEllipsis(ctx, ln.s, L.msgBox.x + L.msgBox.w - ln.x) : ln.s, ln.x, ry(ln.y));
+  }
+  ctx.restore();
+  return c;
+}
+function txBlob(c) { return new Promise((res) => { try { c.toBlob((b) => { c.width = c.height = 0; res(b || null); }, 'image/png'); } catch (_) { res(null); } }); }   // ← [v0.46] 변환이 끝나면 캔버스 메모리를 바로 놓음
+function txKey(n, tier, color) { const fr = n.el.querySelector('.from').textContent, ms = n.el.querySelector('.msg').textContent; return TX.ver + '|' + n.id + '|' + txHash(fr + '\u0001' + ms + '\u0001' + txFont.from + '\u0001' + txFont.msg) + '|' + tier + '|' + color; }   // ← [v0.46] 보관 이름: 방식·글·글꼴·크기·색이 같아야 같은 그림
+function txKeyNote(k) { return k.split('|').slice(0, 3).join('|'); }   // ← [v0.46] 보관 이름에서 "어느 메모의 어느 글"까지
+/* ← [v0.46] 보관 (IndexedDB). 실패하면 조용히 넘어가고 새로 그림 */
+let txDbP = null;
+function txDb() {
+  if (!txDbP) txDbP = new Promise((res) => {
+    try { const rq = indexedDB.open(TX.dbName, 1); rq.onupgradeneeded = () => rq.result.createObjectStore(TX.dbStore); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); rq.onblocked = () => res(null); } catch (_) { res(null); }
+  });
+  return txDbP;
+}
+function txCacheAll() {                                     // 보관된 그림 전부 → Map(이름 → 그림 파일). 메모 540장 기준 약 10~20MB
+  return txDb().then((db) => new Promise((res) => {
+    const m = new Map(); if (!db) { res(m); return; }
+    try { const rq = db.transaction(TX.dbStore, 'readonly').objectStore(TX.dbStore).openCursor(); rq.onsuccess = () => { const cur = rq.result; if (cur) { const v = cur.value; if (v && v.b) m.set(cur.key, new Blob([v.b], { type: 'image/png' })); cur.continue(); } else res(m); }; rq.onerror = () => res(m); } catch (_) { res(m); }
+  }));
+}
+function txStore(key, blob) { txCache.set(key, blob); Promise.all([txDb(), blob.arrayBuffer()]).then(([db, buf]) => { if (!db) return; try { db.transaction(TX.dbStore, 'readwrite').objectStore(TX.dbStore).put({ b: buf }, key); } catch (_) {} }).catch(() => {}); }   // ← [v0.46] 그림 파일(Blob)이 아니라 바이트(ArrayBuffer)로 보관 — 사파리 계열은 Blob 보관이 실패하는 경우가 있음(실측)
+function txPrune(live) {                                    // ← [v0.46] 지금 메모에 쓰이지 않는 그림(옛 방식·숨겨진 글·글이나 이름이 바뀜)은 지움
+  for (const k of [...txCache.keys()]) if (!live.has(txKeyNote(k))) txCache.delete(k);
+  txDb().then((db) => { if (!db) return; try { const st = db.transaction(TX.dbStore, 'readwrite').objectStore(TX.dbStore); const rq = st.openKeyCursor(); rq.onsuccess = () => { const cur = rq.result; if (!cur) return; if (!live.has(txKeyNote(String(cur.key)))) st.delete(cur.key); cur.continue(); }; } catch (_) {} });
+}
+const txCacheP = ('indexedDB' in window) ? txCacheAll().catch(() => new Map()) : Promise.resolve(new Map());   // ← [v0.46] 글을 받는 동안 미리 읽어 둠
+/* ← [v0.46] 메모에 붙이기 — 메모 안 .txg > img.t(트리 색, 아래) + img.h(하트 색, 위). 지금 모양의 그림만 풀어 두고(메모리), 다른 모양 그림은 모양을 바꿀 때만 */
+function txEl(n) {
+  const x = n.tx; if (x.g) return x.g;
+  const g = document.createElement('i'); g.className = 'txg'; g.setAttribute('aria-hidden', 'true');
+  x.img = {}; x.cur = { tree: '', heart: '' };
+  for (const sh of TX_SHAPES) { const im = document.createElement('img'); im.className = sh === 'tree' ? 't' : 'h'; im.alt = ''; im.draggable = false; im.decoding = 'async'; x.img[sh] = im; g.appendChild(im); }   // 트리 색이 아래, 하트 색이 위 — 요소는 계속 두고 그림만 바꿈 (모양을 바꿀 때 투명도 전환이 이어지게)
+  n.el.appendChild(g); x.g = g;
+  return g;
+}
+async function txSrc(n, sh, url) {                          // 그림 바꿔 끼우기: 새 그림을 먼저 풀어 둔 뒤에 바꿈 (빈 칸·깜빡임 없음). url 이 '' 이면 그림을 놓음(메모리 반환)
+  const x = n.tx; if (x.cur[sh] === url) return; x.cur[sh] = url;
+  const el = x.img[sh];
+  if (!url) { el.removeAttribute('src'); return; }
+  const pre = new Image(); pre.decoding = 'async'; pre.src = url;
+  try { await pre.decode(); } catch (_) {}
+  if (x.cur[sh] !== url) return;                             // 그사이 다른 그림으로 바뀜
+  el.src = url;                                              // 이미 풀어 둔 그림 → 바로 보임
+}
+function txWantTier(need) { return txTiers.find((t) => t >= need * TX.over) || txTiers[txTiers.length - 1]; }   // ← [v0.46] 화면 크기(기기 px) → 쓸 그림 크기
+function txNearMissing(n) { const x = n.tx; return !n.cut && txTarget > TX.far && !(x.hi && x.hi.shape === shapeKey); }   // 보이는 메모인데 가까이 볼 그림이 아직 없음
+async function txShow(n) {                                  // 지금 모양의 그림을 붙이고, 처음이면 진짜 글자 대신 그림을 보임
+  const x = n.tx; if (!x || !x.far) return;
+  if (!n.el.classList.contains('tx') && txNearMissing(n)) return;   // 가까이 볼 그림이 곧 생기는 메모는 진짜 글자에서 바로 선명한 그림으로 (흐린 그림을 거치지 않게)
+  txEl(n);
+  const url = x.hi && x.hi.shape === shapeKey ? x.hi.url : x.far[shapeKey];
+  await txSrc(n, shapeKey, url);
+  if (world.classList.contains('morph')) { const o = shapeKey === 'tree' ? 'heart' : 'tree'; if (!x.cur[o]) txSrc(n, o, x.far[o]); }
+  if (x.cur[shapeKey] === url) n.el.classList.add('tx');
+}
+function txDropHi(n) {                                      // 가까이 볼 그림을 놓고 멀리 볼 그림으로
+  const x = n.tx; if (!x || !x.hi) return;
+  const h = x.hi; x.hi = null;
+  if (x.cur[h.shape] === h.url) txSrc(n, h.shape, h.shape === shapeKey ? x.far[h.shape] : '');
+  setTimeout(() => URL.revokeObjectURL(h.url), 2000);       // 바꿔 붙인 뒤 버림
+}
+function txShapeSwap() {                                    // ← [v0.46] 모양을 바꾸는 순간(setShape): 새 모양 색의 그림을 겹쳐 둠 — 1.2초 동안 위 그림의 투명도로 바뀜
+  if (!txOn) return;
+  for (const n of notes) if (n.tx && n.tx.g) txSrc(n, shapeKey, n.tx.far[shapeKey]);
+}
+function txShapeDone() {                                    // ← [v0.46] 모양 바꾸기가 끝난 뒤: 옛 모양 그림은 놓고, 가까이 볼 그림이 필요하면 다시 판단
+  if (!txOn) return;
+  const o = shapeKey === 'tree' ? 'heart' : 'tree';
+  for (const n of notes) { const x = n.tx; if (!x || !x.g) continue; if (x.hi && x.hi.shape !== shapeKey) txDropHi(n); txSrc(n, o, ''); }
+  txSettle();
+}
+/* ← [v0.46] 일 — 화면이 쉬는 동안 조금씩 (Wall 은 늘 떠다녀서 브라우저의 "쉬는 시간" 알림이 거의 오지 않음 → 직접 시간을 나눠 씀) */
+function txCanWork() { return txOn && !document.hidden && !introOn && !posting && !world.classList.contains('morph') && !world.classList.contains('loading') && ptrs.size === 0 && performance.now() - txMovedAt > TX.quietMs && txSettledAt >= txMovedAt; }   // 마지막 움직임 뒤 멈춤 판단(txSettle)까지 끝난 뒤에만 — 어떤 크기가 필요한지 정해진 다음에 그림
+function txPost(fn) { if (window.scheduler && scheduler.postTask) scheduler.postTask(fn, { priority: 'background' }).catch(() => {}); else setTimeout(fn, 0); }   // 다른 일(그리기·입력)보다 뒤로
+function txPumpSoon(ms) { if (txPumpT || !txJobs.size) return; txPumpT = setTimeout(() => txPost(() => { txPumpT = 0; txPump(); }), ms || 0); }
+function txWant(n, tier) { const cur = txJobs.get(n) || 0; if (tier > cur) txJobs.set(n, tier); txPumpSoon(0); }
+function txPick() {                                         // 보이는 메모의 멀리 볼 그림 → 보이는 메모의 가까이 볼 그림 → 화면 밖 메모, 같은 무리에서는 화면 가운데에 가까운 것부터
+  const cx = (window.innerWidth / 2 - cam.x) / cam.k, cy = (window.innerHeight / 2 - cam.y) / cam.k;
+  let best = null, bs = Infinity;
+  for (const [n, tier] of txJobs) { const s = (n.cut ? 2e9 : (tier > TX.far && n.tx && n.tx.far) ? 1e9 : 0) + Math.hypot(n.x - cx, n.y - cy); if (s < bs) { bs = s; best = n; } }
+  return best;
+}
+function txPump() {
+  if (!txJobs.size) return;
+  if (!txCanWork()) { txPumpSoon(TX.quietMs); return; }
+  const t0 = performance.now();
+  while (txJobs.size && txBusy < TX.inflight && performance.now() - t0 < TX.slice) { const n = txPick(), tier = txJobs.get(n); txJobs.delete(n); txMake(n, tier); }
+  if (txJobs.size) txPumpSoon(txBusy >= TX.inflight ? 40 : 0);
+}
+async function txImage(n, tier, color, L) {                 // 그림 한 장의 주소 — 보관된 것이 있으면 그것, 없으면 그려서 (보관 대상이면 보관)
+  const k = txKey(n, tier, color);
+  let blob = txCache.get(k);
+  if (!blob) {
+    if (!L.v) { const fr = n.el.querySelector('.from').textContent, ms = n.el.querySelector('.msg').textContent; await Promise.all([document.fonts.load(txFont.from, fr || ' '), document.fonts.load(txFont.msg, ms || ' ')]); L.v = txLayout(fr, ms); }   // 글꼴 조각(유니코드 범위별)을 다 받은 뒤에 재기 — 한 메모에 한 번
+    const c = txDraw(L.v, tier, color); if (!c) return null;
+    blob = await txBlob(c); if (!blob) return null;
+    if (tier <= TX.keepMax) txStore(k, blob);
+  }
+  return URL.createObjectURL(blob);
+}
+async function txMake(n, tier) {                            // 메모 한 장: 멀리 볼 그림이면 두 모양 색, 가까이 볼 그림이면 지금 모양 색만
+  txBusy++;
+  try {
+    const x = n.tx = n.tx || {}, L = {};
+    if (tier <= TX.far || !x.far) {
+      const far = {};
+      for (const sh of TX_SHAPES) {
+        const color = txInk[sh][n.tone];
+        if (sh === 'heart' && color === txInk.tree[n.tone]) { far.heart = far.tree; continue; }   // 두 모양의 글자색이 같으면 그림 하나로
+        far[sh] = await txImage(n, TX.far, color, L); if (!far[sh]) return;
+      }
+      x.far = far;                                           // 가까이 볼 그림이 필요하면 아래에서 이어서 만듦 (멀리 볼 그림은 모양 바꾸기·멀어질 때 씀)
+    }
+    if (tier > TX.far) {
+      const sh = shapeKey;
+      if (n.cut || txTarget < tier || (x.hi && x.hi.shape === sh && x.hi.tier >= tier)) { await txShow(n); return; }   // 그사이 필요가 없어짐
+      const url = await txImage(n, tier, txInk[sh][n.tone], L); if (!url) return;
+      if (n.cut || txTarget < tier || sh !== shapeKey) { URL.revokeObjectURL(url); await txShow(n); return; }
+      const old = x.hi; x.hi = { shape: sh, tier, url };
+      if (old) setTimeout(() => URL.revokeObjectURL(old.url), 2000);
+    }
+    await txShow(n);
+  } catch (_) {
+    // 그리지 못하면 이 메모는 진짜 글자 그대로 (다른 메모는 계속)
+  } finally { txBusy--; txPumpSoon(0); }
+}
+function txSettle() {                                       // ← [v0.46] 화면이 멈췄을 때: 지금 배율에 필요한 크기를 정하고, 보이는 메모에 가까이 볼 그림이 필요하면 올림
+  if (!txOn) return;
+  txSettledAt = performance.now();
+  txTarget = txWantTier(NOTE * cam.k * (window.devicePixelRatio || 1));
+  for (const n of notes) {
+    const x = n.tx; if (!x) continue;
+    if (x.hi && (n.cut || x.hi.shape !== shapeKey || txTarget <= TX.far || x.hi.tier > txTarget * 2)) txDropHi(n);   // 화면 밖 · 다른 모양 · 멀어짐 · 필요한 크기의 2배를 넘음 → 놓음 (메모리)
+    if (!n.cut && txTarget > TX.far && (!x.hi || x.hi.tier < txTarget)) txWant(n, txTarget);
+    else if (!x.far) txWant(n, TX.far);
+    else if (!n.el.classList.contains('tx')) txShow(n);
+  }
+}
+function txMoved() { txMovedAt = performance.now(); if (txOn) { clearTimeout(txSettleT); txSettleT = setTimeout(txSettle, TX.settleMs); } }   // ← [v0.46] 보는 위치가 바뀔 때마다 (apply)
+function txAdd(n) { if (txOn) txWant(n, TX.far); }         // ← [v0.46] 시작 뒤에 붙은 메모 (방금 쓴 글) — 쉬는 시간에 그림으로
+async function txAdopt(n, tier) {                           // ← [v0.46] 보관된 그림이 있으면 그리지 않고 바로 씀. 하나라도 없으면 만들 일로
+  const x = n.tx = n.tx || {}, far = {};
+  for (const sh of TX_SHAPES) { const b = txCache.get(txKey(n, TX.far, txInk[sh][n.tone])); if (!b) { txWant(n, TX.far); return; } far[sh] = URL.createObjectURL(b); }
+  x.far = far;
+  if (tier > TX.far) { const b = txCache.get(txKey(n, tier, txInk[shapeKey][n.tone])); if (b) x.hi = { shape: shapeKey, tier, url: URL.createObjectURL(b) }; }
+  await txShow(n);
+}
+async function txStart() {                                  // ← [v0.46] 글을 다 받은 뒤 한 번
+  if (txOn) return;
+  try {
+    if (!window.HTMLCanvasElement || !HTMLCanvasElement.prototype.toBlob || !window.URL || !URL.createObjectURL || !document.fonts || !document.createRange) return;   // 그릴 수 없는 브라우저: 진짜 글자 그대로
+    await document.fonts.ready;
+    const r = txRuler(); txFont = { from: txFontOf(r.fr), msg: txFontOf(r.msg) }; txInk = txReadInk();
+    const top = NOTE * K_MAX * (window.devicePixelRatio || 1) * TX.over;
+    txTiers = []; for (let t = TX.far; ; t = Math.round(t * TX.step / 8) * 8) { txTiers.push(t); if (t >= top) break; }   // 128 · 160 · 200 · 248 · 312 · 392 · 488 · …
+    txCache = await txCacheP; txOn = true;
+    const it = introTarget(), dpr = window.devicePixelRatio || 1, introTier = txWantTier(NOTE * it.k * dpr);   // 진입 뒤 멈추는 화면 — 보관된 가까이 볼 그림이 있으면 처음부터 씀 (멈춘 뒤 흐렸다 선명해지는 일 없게)
+    const vx0 = -it.x / it.k - NOTE, vx1 = (window.innerWidth - it.x) / it.k + NOTE, vy0 = -it.y / it.k - NOTE, vy1 = (window.innerHeight - it.y) / it.k + NOTE;
+    const live = new Set();
+    for (const n of notes) { live.add(txKeyNote(txKey(n, 0, ''))); txAdopt(n, n.x > vx0 && n.x < vx1 && n.y > vy0 && n.y < vy1 ? introTier : TX.far); }
+    txPrune(live);
+    txMoved();
+  } catch (_) { txOn = false; }
 }
 
 /* ------------------------------------------------------------
@@ -929,6 +1256,7 @@ function apply() {
   if (ampChanged && s0 === lodS) setAmp();                   // ← [v0.9] 층 8개에만 적용  ← [v0.14] 단계가 바뀐 경우는 lodSet 이 이미 적용
   if (cam.k !== lodK) { lodK = cam.k; clearTimeout(lodTimer); lodTimer = setTimeout(() => lodCheck(true), LOD_SETTLE_MS); }   // ← [v0.14] 배율이 멈추면 맞는 단계로 정리
   cull(false);                                               // ← [v0.28] 보는 위치가 바뀔 때마다: 화면 밖으로 나간 것은 가리고 들어올 것은 미리 그림
+  txMoved();                                                 // ← [v0.46] 글씨 그림: 움직이는 동안은 그리지 않고, 멈추면 이 배율에 큰 그림이 필요한지 판단
 }
 // ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
 function placeAll() {
@@ -953,6 +1281,7 @@ function setShape(key) {
   cull(true); void world.offsetWidth;                                              // ← [v0.28] 가려 둔 메모·빈자리를 먼저 옛 자리·옛 색으로 되살려 놓고(배치 확정) 바꿈 — 화면 밖에 있던 것도 전과 같이 옛 자리에서 새 자리로 날아가며 색이 넘어감
   world.classList.toggle('heart', key === 'heart'); document.documentElement.classList.toggle('heart', key === 'heart');   // ← [v0.18] 배경색도 함께
   placeAll(); renderShapeUi();
+  txShapeSwap();                                                                   // ← [v0.46] 글씨 그림: 새 모양 색의 그림을 겹쳐 둠 (1.2초 동안 바뀜 — 진짜 글자의 색 전환과 같은 시간)
   shapeZoomStop();                                                                 // ← [v0.13] 연달아 바꾸면 앞의 확대는 버림
   if (calm.matches) flyTo(introTarget(), 0);                                       // ← [v0.13] 움직임 줄이기: 확대된 상태로 바로 (진입 연출과 같은 규칙)
   else if (small()) flyTo(introTarget(), 1100);                                    // ← [v0.32] 휴대폰: 전체 보기로 물러났다 다시 다가가지 않고, 새 모양의 멈추는 자리로 한 번에 (메모가 날아가는 1.1초와 같은 시간)
@@ -964,7 +1293,7 @@ function setShape(key) {
       setTimeout(() => { shapeZoomOn = false; }, INTRO.zoomAt + INTRO.zoom + 60)     // ← [v0.13] 확대가 끝난 뒤에는 조작이 들어와도 멈출 것이 없음
     ];
   }
-  clearTimeout(morphTimer); morphTimer = setTimeout(() => { world.classList.remove('morph'); cull(true); }, 1300);   // ← [v0.28] 날아가는 움직임이 끝나면 화면 밖은 다시 가림
+  clearTimeout(morphTimer); morphTimer = setTimeout(() => { world.classList.remove('morph'); cull(true); txShapeDone(); }, 1300);   // ← [v0.46] txShapeDone: 옛 모양 색 그림을 놓음 (메모리)   // ← [v0.28] 날아가는 움직임이 끝나면 화면 밖은 다시 가림
 }
 const SHAPE_NAME = { tree: '트리', heart: '하트' };   // ← [v0.24] 화면 글자에 쓰는 모양 이름 (한 곳에서만 정함)
 function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; const sb = $('writeSubmit'); if (!sb.disabled) sb.textContent = submitLabel(); }   // ← [v0.25] 작성 창 붙이기 버튼도 함께 (저장 중에는 "붙이는 중…" 을 건드리지 않음)
@@ -1527,6 +1856,7 @@ renderWriteUi();                                            // 받기 전: 기�
 (async function start() {
   let failed = false;
   try { await loadNotes(); } catch (_) { failed = true; }
+  txStart();                                                 // ← [v0.46] 글씨 그림 시작 — 기다리지 않음 (보관된 그림을 붙이고, 없는 것은 쉬는 시간에 그림. 준비 전에는 진짜 글자)
   await Promise.race([Promise.all([ev.ready, ev.rulesReady]), new Promise(r => setTimeout(r, 4000))]);   // 로그인 확인이 늦어도 화면은 먼저 보여 줌 (확인되면 syncMe 가 다시 맞춤)
   dataReady = true; syncMe();
   if (failed) ev.toast('메모를 불러오지 못했어요. 새로고침해 주세요.');
