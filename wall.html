@@ -4,6 +4,12 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v0.43  격려 한마디 작성 창 — 받는 사람·팀 검색 고침 (고지 보고 12/14 "이름 검색 안 되는 사람 많음, 심각")
+     · 원인: 글자가 그대로 들어 있을 때만 찾음(p.name.includes(q)) — 실제 명단 499명 중 영문이 들어간 102명은 소문자로 치면 못 찾음,
+             밑줄·띄어쓰기·쉼표·하이픈이 다르면 못 찾음(예: 이승하_Seungha_Lee), 한글을 치는 중(김혀)·초성(ㄱㅎㅈ)·한/영을 잘못 친 경우도 못 찾음
+     · 수정: 검색 맞춤 함수 한 곳(srchFilter)을 사람 검색·팀 검색이 함께 씀 — ① 글자·숫자만 남기고 소문자로 ② 한글은 자모로 풀어서·자음만 치면 초성으로
+             ③ 두벌식 자판 키로 바꿔서 한 번 더 비교. 그대로 맞은 이름 → 자모·초성 → 한/영 실수 순, 이름으로 맞은 사람을 팀으로만 맞은 사람보다 위로
+     · 사람 검색칸 안내 문구: 이름이나 팀으로 찾기 → 팀즈 이름으로 검색 (팀 검색칸은 그대로). 서버·DB 는 그대로
  - 2026-12-14  v0.42  Google 애널리틱스 — 격려 한마디가 저장되면 wall_post 이벤트(target_type: person | team)를 보냄 (고지 승인 12/14 · ev.track → 바깥 틀 assets/analytics.js). 받는 사람 · 팀 이름 · 글 내용은 보내지 않음. 화면 · 동작은 그대로
  - 2026-12-11  v0.41  헤더 메뉴 가운데 정렬 — 메뉴 두 묶음(nav)을 .menu-track 으로 감쌈 (고지 확정 12/11 휴대폰 A안 · PC B안). 동작·모양은 assets/event-core.js v1.10 · event-core.css v1.22, 이 페이지의 다른 코드는 그대로
  - 2026-12-11  v0.40  헤더 메뉴 이름 동호회*팀*사진첩 → 동호회 팀 사진첩 (고지 지시 12/11 — 별표 삭제, 띄어쓰기만)
@@ -534,7 +540,7 @@
     <label class="f" for="search">받는 사람 <small>필수 · 다음 주자</small></label>
     <div id="pickArea">
       <div class="seg" role="group" aria-label="받는 대상"><button type="button" id="modePerson" aria-pressed="true">사람</button><button type="button" id="modeTeam" aria-pressed="false">팀 전체</button></div>   <!-- ← [v0.17] 사람에게 / 팀 전체에게 -->
-      <input class="inp" id="search" type="search" placeholder="이름이나 팀으로 찾기" autocomplete="off">
+      <input class="inp" id="search" type="search" placeholder="팀즈 이름으로 검색" autocomplete="off">   <!-- ← [v0.43] 안내 문구 변경 (이전: 이름이나 팀으로 찾기) -->
       <div class="people" id="people"></div>
     </div>
     <div class="picked" id="picked" hidden><span class="av" id="pkAv"></span><span><span id="pkName"></span><small id="pkTeam"></small></span><button type="button" id="pkChange">바꾸기</button></div>
@@ -1121,6 +1127,69 @@ function skRows(box) {
     box.appendChild(r);
   }
 }
+/* ← [v0.43] 받는 사람·팀 검색 맞춤 — 사람 검색과 팀 검색이 함께 쓰는 한 곳 (고지 지시 12/14 "어떤 알파벳과 어떤 한글을 써도 검색에 걸리도록")
+   이전: 글자가 그대로 들어 있을 때만 찾음 (p.name.includes(q)) → 대소문자·띄어쓰기·밑줄, 한글 치는 중, 한/영 잘못 친 경우 못 찾음
+   비교 단계 (작을수록 위에 보임):
+     0  글자·숫자만 남기고 소문자로 맞춰 비교          예: "seungha lee" → "이승하_Seungha_Lee"
+     1  한글을 자모로 풀어 비교 · 자음만 쳤으면 초성 비교 예: "김혀"(치는 중) → "김현정", "ㄱㅎㅈ" → "고현정"
+     2  두벌식 자판 키로 바꿔 비교 (한/영 잘못 친 경우)  예: "rlagus" → "김현…", "ㅛㄷㅓㅑㅜ" → "Yejin Hyun"   */
+// @search-begin (시뮬레이션이 이 사이를 그대로 읽음)
+const HG_CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];   // ← [v0.43] 첫소리 19
+const HG_JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅗㅏ','ㅗㅐ','ㅗㅣ','ㅛ','ㅜ','ㅜㅓ','ㅜㅔ','ㅜㅣ','ㅠ','ㅡ','ㅡㅣ','ㅣ'];   // ← [v0.43] 가운뎃소리 21 — 겹모음은 치는 순서대로 풀어 둠
+const HG_JONG = ['','ㄱ','ㄲ','ㄱㅅ','ㄴ','ㄴㅈ','ㄴㅎ','ㄷ','ㄹ','ㄹㄱ','ㄹㅁ','ㄹㅂ','ㄹㅅ','ㄹㅌ','ㄹㅍ','ㄹㅎ','ㅁ','ㅂ','ㅂㅅ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];   // ← [v0.43] 끝소리 28 — 겹받침도 풀어 둠
+const HG_SPLIT = { 'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ','ㅘ':'ㅗㅏ','ㅙ':'ㅗㅐ','ㅚ':'ㅗㅣ','ㅝ':'ㅜㅓ','ㅞ':'ㅜㅔ','ㅟ':'ㅜㅣ','ㅢ':'ㅡㅣ' };   // ← [v0.43] 낱자로 친 겹자모도 같은 모양으로
+const HG_KEY = { 'ㅂ':'q','ㅈ':'w','ㄷ':'e','ㄱ':'r','ㅅ':'t','ㅛ':'y','ㅕ':'u','ㅑ':'i','ㅐ':'o','ㅔ':'p','ㅁ':'a','ㄴ':'s','ㅇ':'d','ㄹ':'f','ㅎ':'g','ㅗ':'h','ㅓ':'j','ㅏ':'k','ㅣ':'l','ㅋ':'z','ㅌ':'x','ㅊ':'c','ㅍ':'v','ㅠ':'b','ㅜ':'n','ㅡ':'m','ㅃ':'q','ㅉ':'w','ㄸ':'e','ㄲ':'r','ㅆ':'t','ㅒ':'o','ㅖ':'p' };   // ← [v0.43] 두벌식 자판 (Shift 자모는 소문자 키로 — 비교는 소문자끼리)
+const srchBase = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');   // ← [v0.43] 글자·숫자만, 소문자 — 띄어쓰기·_·,·-·&·괄호 무시
+function srchJamo(s) {                                      // ← [v0.43] 한글 음절 → 자모 (김 → ㄱㅣㅁ), 다른 글자는 그대로
+  let out = '';
+  for (const ch of s) {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    if (c >= 0 && c < 11172) out += HG_CHO[Math.floor(c / 588)] + HG_JUNG[Math.floor((c % 588) / 28)] + HG_JONG[c % 28];
+    else out += HG_SPLIT[ch] || ch;
+  }
+  return out;
+}
+function srchCho(s) {                                       // ← [v0.43] 한글 음절은 첫소리만 (고현정 → ㄱㅎㅈ)
+  let out = '';
+  for (const ch of s) { const c = ch.charCodeAt(0) - 0xAC00; out += c >= 0 && c < 11172 ? HG_CHO[Math.floor(c / 588)] : ch; }
+  return out;
+}
+const srchKeys = (jamo) => { let out = ''; for (const ch of jamo) out += HG_KEY[ch] || ch; return out; };   // ← [v0.43] 자모 → 자판 키 (영문은 그대로)
+const SRCH_CACHE = new Map();                               // ← [v0.43] 같은 이름·팀 표기는 한 번만 풀어 둠
+function srchIndex(s) {
+  const k = String(s || '');
+  let x = SRCH_CACHE.get(k);
+  if (!x) { const b = srchBase(k), j = srchJamo(b); x = { b, j, c: srchCho(b), k: srchKeys(j) }; SRCH_CACHE.set(k, x); }
+  return x;
+}
+function srchQuery(q) {                                     // ← [v0.43] 검색어를 한 번만 풀어 둠 — 빈 값이면 null(전체 보기)
+  const b = srchBase(q);
+  if (!b) return null;
+  const j = srchJamo(b);
+  return { b, j, choOnly: /^[ㄱ-ㅎ]+$/.test(b), k: srchKeys(j) };
+}
+function srchTier(text, sq) {                               // ← [v0.43] 맞으면 0·1·2 단계, 안 맞으면 -1
+  const x = srchIndex(text);
+  if (!x.b) return -1;
+  if (x.b.includes(sq.b)) return 0;
+  if (x.j.includes(sq.j) || (sq.choOnly && x.c.includes(sq.b))) return 1;
+  if (sq.k.length >= 2 && x.k.includes(sq.k)) return 2;    // 키 한 개짜리는 엉뚱한 이름이 너무 많이 걸려 제외
+  return -1;
+}
+// ← [v0.43] 목록 거르기 + 정렬 — fields(item) 의 앞 칸(이름)으로 맞은 것을 뒤 칸(팀)으로만 맞은 것보다 위로. 같은 점수 안에서는 원래 순서
+function srchFilter(items, q, fields) {
+  const sq = srchQuery(q);
+  if (!sq) return items.slice();
+  const hit = [];
+  items.forEach((it, i) => {
+    let best = -1;
+    fields(it).forEach((f, fi) => { const t = srchTier(f, sq); if (t >= 0) { const sc = t * 2 + (fi ? 1 : 0); if (best < 0 || sc < best) best = sc; } });
+    if (best >= 0) hit.push({ it, sc: best, i });
+  });
+  hit.sort((a, b) => a.sc - b.sc || a.i - b.i);
+  return hit.map(h => h.it);
+}
+// @search-end
 // ← [v0.17] 팀 목록 그리기
 function renderTeams(q, box) {
   if (!TEAMS) {
@@ -1132,8 +1201,7 @@ function renderTeams(q, box) {
     }
     skRows(box); return;
   }
-  const k = q.toLowerCase();
-  const list = TEAMS.filter(t => !k || t.label.toLowerCase().includes(k) || t.team.toLowerCase().includes(k));
+  const list = srchFilter(TEAMS, q, t => [t.label, t.team]);   // ← [v0.43] 공통 검색 맞춤으로 (이전: 소문자 includes)
   if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '찾는 팀이 없어요. 팀 이름을 다시 확인해 주세요.'; box.appendChild(d); return; }
   for (const t of list) {
     const b = document.createElement('button'); b.type = 'button';
@@ -1160,7 +1228,7 @@ function renderPeople() {
     skRows(box);                                            // 받는 동안: 스켈레톤 네 줄   ← [v0.17] 같은 내용을 skRows 로 옮김 (팀 목록과 같이 씀)
     return;
   }
-  const list = PEOPLE.filter(p => !q || p.name.includes(q) || p.team.includes(q)).slice(0, 40);
+  const list = srchFilter(PEOPLE, q, p => [p.name, p.team]).slice(0, 40);   // ← [v0.43] 공통 검색 맞춤으로 — 대소문자·띄어쓰기·치는 중인 한글·초성·한/영 실수도 찾음 (이전: p.name.includes(q) || p.team.includes(q))
   if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '찾는 사람이 없어요. 이름이나 팀을 다시 확인해 주세요.'; box.appendChild(d); return; }
   for (const p of list) {
     const b = document.createElement('button'); b.type = 'button';
@@ -1203,7 +1271,7 @@ function setMode(mode) {
   pickMode = mode === 'team' ? 'team' : 'person';
   $('modePerson').setAttribute('aria-pressed', String(pickMode === 'person'));
   $('modeTeam').setAttribute('aria-pressed', String(pickMode === 'team'));
-  $('search').placeholder = pickMode === 'team' ? '팀 이름으로 찾기' : '이름이나 팀으로 찾기';
+  $('search').placeholder = pickMode === 'team' ? '팀 이름으로 찾기' : '팀즈 이름으로 검색';   // ← [v0.43] 사람 검색 안내 문구 변경 (이전: 이름이나 팀으로 찾기)
   $('search').value = ''; renderPeople();
 }
 function showErr(id, text) { const el = $(id); if (text) el.textContent = text; el.hidden = false; }   // ← [v0.15] 작성 창 안의 오류 문구
