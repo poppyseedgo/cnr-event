@@ -4,6 +4,10 @@
  cnr-event / report.html — 참여 현황 (MS 본부 전용, 메뉴에 없는 링크 페이지)
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v2.4  "Wall 글" 카드의 큰 숫자를 전체 글 수로 (고지 12/14 "WALL 글 숫자는 전체값을 표기해야지") — 서버 변경 없음(0019 의 두 값 사용)
+     · 기간이 전체일 때: 큰 숫자 = 14일 전 + 오픈 이후 (Wall 화면에 보이는 글 수), 아래 줄 "14일 전 n건, 오픈 이후 n건" · "오픈 이후 팀 전체 n · 개인 n"
+     · 하루(오늘 · 날짜 선택)를 골랐을 때: 큰 숫자는 그날 쓴 글 수 그대로
+     · 표 · 그래프(건수)의 Wall 글은 오픈 이후 기준 그대로 → 카드의 "오픈 이후" 건수와 같음 (그래프 설명 · 아래 안내에 적음)
  - 2026-12-14  v2.3  "Wall 글" 카드에 14일 전 · 오픈 이후 건수 표기 (고지 12/14 "A로 가돼, 14일 전 47건, 오픈 이후 000건 이렇게 표기") — 서버 event_report_wall_split_0019
      · 원인: Wall 화면에는 시험 기간(12/08~12/13) 글 47건까지 213건이 보이는데 카드는 오픈 이후 글만 세서 숫자가 달라 보였음
      · 카드의 큰 숫자 · 그래프 · 표의 집계 기준은 그대로(오픈 이후). 카드 아래에 한 줄만 덧붙임 — 두 값은 서버가 돌려주는 wall_pre_open · wall_since_open, 고른 기간과 상관없이 같은 기준
@@ -184,7 +188,7 @@
       <tr><td><div class="sk" style="height:16px"></div></td></tr><tr><td><div class="sk" style="height:16px"></div></td></tr>
     </tbody></table></div>
     <p class="note" id="rpOutside"></p>
-    <p class="note">모든 숫자는 위에서 고른 기간 안의 기록입니다. 오픈 전 시험 기록(12/08~12/13)은 집계하지 않습니다(Wall 글 카드의 "14일 전" 건수만 참고로 표시 — Wall 화면에는 그 글도 보임). 재직 = 12/01 조직도 부서에 연결된 재직 직원(휴직자 제외) · 로그인 = 기간 안에 로그인했거나 로그인한 채 참여한 직원 · 로그인 횟수 = 새로 로그인한 횟수(PC·휴대폰 각각) · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈(팀 전체 글은 1건) · 포춘 쿠키는 실제로 뽑은 횟수(지운 문구 포함 — 12/14 20:47 이전에 지운 문구는 기록이 없어 빠짐)</p>   <!-- ← [v2.0] 지표 정의 -->
+    <p class="note">모든 숫자는 위에서 고른 기간 안의 기록입니다. 오픈 전 시험 기록(12/08~12/13)은 집계하지 않습니다(예외: Wall 글 카드의 큰 숫자는 기간이 전체일 때 Wall 화면에 보이는 글 전체 = 14일 전 + 오픈 이후. 표 · 그래프의 Wall 글과 팀 전체 · 개인 구분은 오픈 이후 글만). 재직 = 12/01 조직도 부서에 연결된 재직 직원(휴직자 제외) · 로그인 = 기간 안에 로그인했거나 로그인한 채 참여한 직원 · 로그인 횟수 = 새로 로그인한 횟수(PC·휴대폰 각각) · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈(팀 전체 글은 1건) · 포춘 쿠키는 실제로 뽑은 횟수(지운 문구 포함 — 12/14 20:47 이전에 지운 문구는 기록이 없어 빠짐)</p>   <!-- ← [v2.0] 지표 정의 -->
   </section>
 </main>
 
@@ -244,11 +248,13 @@
     var parts = [scopeLabel() + ' 기준 — 조직도 재직 직원 ', [t.headcount], '명 중 ', [t.logins], '명(', [fmtPct(t.login_rate)], ')이 로그인했고, Wall에는 ', [t.authors], '명(', [fmtPct(t.wall_rate)], ')이 참여했습니다. 하나라도 참여한 사람은 ', [t.engaged], '명(', [fmtPct(t.engaged_rate)], ')입니다.'];
     parts.forEach(function (p) { lead.appendChild(Array.isArray(p) ? el('b', null, typeof p[0] === 'number' ? fmtInt(p[0]) : p[0]) : document.createTextNode(p)); });
 
+    var wallAll = scope === 'open' && data.wall_pre_open != null;   // ← [v2.4] 전체 기간이면 Wall 글 카드는 시험 기간 글까지 더한 값
     var k = [
       ['로그인', fmtInt(t.logins), '명', '재직 ' + fmtInt(t.headcount) + '명 중 ' + fmtPct(t.login_rate) + ' · 로그인 ' + fmtInt(t.signins) + '회'],   // ← [v2.0] 로그인 횟수 따로 표시
       ['Wall 작성자', fmtInt(t.authors), '명', '참여율 ' + fmtPct(t.wall_rate)],
-      ['Wall 글', fmtInt(t.notes), '건', '팀 전체 ' + fmtInt(t.team_notes) + ' · 개인 ' + fmtInt(t.notes - t.team_notes),
-        data.wall_pre_open == null ? '' : '14일 전 ' + fmtInt(data.wall_pre_open) + '건, 오픈 이후 ' + fmtInt(data.wall_since_open) + '건'],   // ← [v2.3] Wall 화면 글 수와 맞춰 보는 줄 (서버 0019)
+      ['Wall 글', fmtInt(wallAll ? data.wall_pre_open + data.wall_since_open : t.notes), '건',   // ← [v2.4] 전체일 때 큰 숫자 = 14일 전 + 오픈 이후 (이전: 오픈 이후만)
+        data.wall_pre_open == null ? '' : '14일 전 ' + fmtInt(data.wall_pre_open) + '건, 오픈 이후 ' + fmtInt(data.wall_since_open) + '건',   // ← [v2.3] 서버 0019 · [v2.4] 첫째 줄로 올림
+        (wallAll ? '오픈 이후 ' : '') + '팀 전체 ' + fmtInt(t.team_notes) + ' · 개인 ' + fmtInt(t.notes - t.team_notes)],   // ← [v2.4] 팀 · 개인 구분은 오픈 이후 글 기준임을 표시
       ['포춘 쿠키', fmtInt(t.drawers), '명', fmtInt(t.draws) + '회 뽑음 (지운 문구 포함)'],   // ← [v2.0]
       ['사주운세', fmtInt(t.saju), '명', 'Wall 작성 후 열림'],
       ['종합 참여', fmtInt(t.engaged), '명', '참여율 ' + fmtPct(t.engaged_rate)]
@@ -257,7 +263,7 @@
     k.forEach(function (x) {
       var c = el('div', 'kpi'); c.appendChild(el('div', 'kpi-l', x[0]));
       var v = el('div', 'kpi-v', x[1]); v.appendChild(el('small', null, x[2])); c.appendChild(v);
-      c.appendChild(el('div', 'kpi-s', x[3]));
+      if (x[3]) c.appendChild(el('div', 'kpi-s', x[3]));   // ← [v2.4] 빈 줄은 만들지 않음
       if (x[4]) c.appendChild(el('div', 'kpi-s', x[4]));   // ← [v2.3] 둘째 줄(있을 때만)
       box.appendChild(c);
     });
@@ -323,7 +329,7 @@
         drows.push(t);
       }
       $('rpDailyTitle').textContent = '날짜별 참여 — ' + scopeLabel();
-      $('rpDailySub').textContent = people ? '하루 단위 인원 · 각 직원을 처음 한 날에 1번만 셈 → 합계가 카드의 인원과 같음' : '하루 단위 건수 → 합계가 카드의 횟수 · 건수와 같음';
+      $('rpDailySub').textContent = people ? '하루 단위 인원 · 각 직원을 처음 한 날에 1번만 셈 → 합계가 카드의 인원과 같음' : '하루 단위 건수 → 합계가 카드의 횟수 · 건수와 같음 (Wall 글은 카드의 "오픈 이후" 건수)';
       renderBars('rpDaily', 'rpDailySum', drows, ser);
     }
 
@@ -336,7 +342,7 @@
     var hrows = [];
     for (var hh = start; hh <= end; hh++) { var th = blank({ label: hh + '시', tip: hh + '시대' }); bk.forEach(function (r) { if (r.hour === hh) keys.forEach(function (k) { th[k] += r[k]; }); }); hrows.push(th); }
     $('rpChartTitle').textContent = '시간대별 참여 — ' + scopeLabel();
-    $('rpChartSub').textContent = (people ? '한 시간 단위 인원 · 각 직원을 기간 안에서 처음 한 시각에 1번만 셈 → 합계가 카드의 인원과 같음' : '한 시간 단위 건수 → 합계가 카드의 횟수 · 건수와 같음') + (scope === 'open' && !single ? ' · 여러 날의 같은 시간대를 더함' : '');
+    $('rpChartSub').textContent = (people ? '한 시간 단위 인원 · 각 직원을 기간 안에서 처음 한 시각에 1번만 셈 → 합계가 카드의 인원과 같음' : '한 시간 단위 건수 → 합계가 카드의 횟수 · 건수와 같음' + (scope === 'open' ? ' (Wall 글은 카드의 "오픈 이후" 건수)' : '')) + (scope === 'open' && !single ? ' · 여러 날의 같은 시간대를 더함' : '');
     renderBars('rpChart', 'rpChartSum', hrows, ser);
   }
 
