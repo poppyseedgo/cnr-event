@@ -3,6 +3,7 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-14  v1.13  로그인 뒤 돌아갈 수 있는 페이지에 report(참여 현황, MS 본부 전용 링크 페이지) 추가 (고지 확정 12/14). 다른 동작은 그대로
  - 2026-12-14  v1.12  Google 애널리틱스 행동 이벤트 보내기 — ev.track(이름, 값, done) (고지 승인 12/14 — 분석·설계는 assets/analytics.js v1.0)
      · 메뉴 페이지는 틀 안쪽 창에 있어 GA 를 직접 읽지 않음 → 화면 전체 문서(바깥 틀 · 로그인)의 cnrTrack 으로 넘김. 없으면(미리보기 · 파일로 열기) 조용히 지나감
      · 띠 배너 영상 창을 열 때 gift_film_play 를 보냄. 다른 동작 · 화면은 그대로
@@ -75,7 +76,7 @@
      ------------------------------------------------------------ */
   var SUPABASE_URL = 'https://seahygtmjvwmwesofyzo.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_TlO8Uye608K71uDKvthNbA_OATdAE-h';
-  var PAGES = ['index', 'fortune', 'wall', 'photos', 'saju'];      // 로그인 뒤 돌아갈 수 있는 페이지 — 이 밖의 주소로는 보내지 않음
+  var PAGES = ['index', 'fortune', 'wall', 'photos', 'saju', 'report'];   // 로그인 뒤 돌아갈 수 있는 페이지 — 이 밖의 주소로는 보내지 않음   // ← [v1.13] report(참여 현황) 추가
   var INTENT_KEY = 'cnr-event:intent', INTENT_TTL = 10 * 60 * 1000;
   var SAJU_HINT_KEY = 'cnr-event:saju-open';                       // ← [v1.3] 지난 확인에서 사주운세가 열려 있었는지 (자물쇠를 먼저 그리는 용도로만 씀)
   var TOKEN_KEY = 'sb-seahygtmjvwmwesofyzo-auth-token';            // 로그인 기록이 저장되는 자리 (라이브러리 기본값)

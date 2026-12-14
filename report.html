@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<!--
+============================================================
+ cnr-event / report.html — 참여 현황 (MS 본부 전용, 메뉴에 없는 링크 페이지)
+------------------------------------------------------------
+ 변경 이력
+ - 2026-12-14  v1.0  최초 작성 (고지 확정 12/14 — 주소 /report · 볼 수 있는 사람 MS 본부 전체 · Division 은 처음 미리보기 기준 · 순위는 종합 참여율)
+     · 숫자는 서버 함수 report_stats() 하나에서 받음 (마이그레이션 event_report_0012). 권한 판정도 서버가 함 — 조직도 경로에 Management Support 가 있는 재직 직원(MS·HR·GA)만, 그 밖은 NOT_ALLOWED
+     · 서버는 부서별 집계만 돌려주고 직원 이름은 보내지 않음
+     · 분모(재직)는 12/01 조직도 부서에 연결된 재직 직원만. 조직도 밖 재직 계정은 따로 개수만 표시
+     · 열어 둔 동안 30초마다 다시 받음(탭이 보일 때만). 탭으로 돌아오면 바로 다시 받음
+     · Division: 경로에 "… Division" 이 있으면 그 조직, 없으면 본부. 그 본부 아래 Division 이 따로 있으면 "<본부> 직속" (판정은 서버 한 곳)
+     · 탭 3개 — Division별 · 부서별(머리글로 정렬) · 참여 순위(3명 이상 부서, 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직)
+     · "오픈 전 시험 기록 제외"를 켜면 12/14 0시 이후 기록만 셈 (로그인은 그 뒤에 로그인한 사람)
+     · 배경음악·헤더 메뉴·띠 배너는 넣지 않음 (bgm.js · header.top 없음)
+============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>참여 현황 · 2026 C&amp;R Year-End Celebration</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=Nanum+Myeongjo&family=Instrument+Serif&family=42dot+Sans:wght@400&display=swap">
+<link rel="stylesheet" href="assets/event-core.css">
+<script src="assets/vendor/supabase-2.120.0.js"></script>
+<script src="assets/event-core.js"></script>
+<style>
+  :root { --ink: #1a1a1a; --muted: #6b6b6b; --line: #e8e6e1; --soft: #f6f5f2; --accent: #770000; --bar: #c23a2b; --ok: #0a7d32; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); }
+  body { font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .rp { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+  .rp-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 6px; }
+  .rp-brand { font-family: 'Instrument Serif', serif; font-size: 18px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--accent); }
+  .rp-who { font-size: 12px; color: var(--muted); }
+  .rp-who button { border: 0; background: none; padding: 0; margin-left: 8px; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+  h1 { font-family: 'Instrument Serif', 'Noto Serif KR', serif; font-weight: 400; font-size: 40px; line-height: 1.15; margin: 4px 0 6px; }
+  .rp-lead { color: var(--muted); margin: 0 0 18px; }
+  .rp-lead b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .rp-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); cursor: pointer; font-size: 13px; }
+  .rp-live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+  .rp-live.is-stale::before { background: #c9a227; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 26px; }
+  .kpi { background: var(--soft); border-radius: 12px; padding: 14px 16px; }
+  .kpi-l { font-size: 12px; color: var(--muted); }
+  .kpi-v { font-family: 'Instrument Serif', serif; font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; margin: 2px 0 1px; }
+  .kpi-v small { font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 12px; color: var(--muted); margin-left: 2px; }
+  .kpi-s { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 26px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+  .sub { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .chart { position: relative; min-height: 220px; }
+  .chart svg { display: block; width: 100%; height: 220px; }
+  .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,0.08); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tbl { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: right; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px; border-bottom: 1px solid #d8d5cf; white-space: nowrap; cursor: pointer; user-select: none; background: #fff; }
+  th[aria-sort="descending"]::after { content: ' ↓'; }
+  th[aria-sort="ascending"]::after { content: ' ↑'; }
+  td { text-align: right; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th.l, td.l { text-align: left; }
+  th.nosort { cursor: default; }
+  td.name, th.name { position: sticky; left: 0; background: #fff; z-index: 1; }
+  td.rk { color: var(--muted); width: 36px; }
+  tr.top3 td.rk { color: var(--accent); font-weight: 700; }
+  td.div { color: var(--muted); font-size: 12px; }
+  .zero { color: #b5b2ab; }
+  .rate { display: inline-flex; align-items: center; gap: 8px; }
+  .track { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: #efece6; overflow: hidden; }
+  .fill { display: block; height: 6px; border-radius: 3px; background: var(--bar); }
+  .note { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.6; }
+  .gate { max-width: 440px; margin: 12vh auto 0; text-align: center; }
+  .gate p { color: var(--muted); }
+  .gate button { margin-top: 10px; border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 11px 22px; font: inherit; font-size: 14px; cursor: pointer; }
+  .sk { position: relative; overflow: hidden; background: #eeece7; border-radius: 6px; color: transparent !important; }
+  .sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent); animation: rpShimmer 1.3s infinite; }
+  @keyframes rpShimmer { to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+  @media (max-width: 560px) { h1 { font-size: 32px; } .kpi-v { font-size: 28px; } .rp { padding: 20px 14px 48px; } .rp-brand { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main class="rp" id="rp">
+  <div class="rp-top">
+    <div class="rp-brand">2026 C&amp;R Year-End Celebration</div>
+    <div class="rp-who" id="rpWho" hidden></div>
+  </div>
+
+  <section id="rpGate" class="gate" hidden>
+    <h1>참여 현황</h1>
+    <p id="rpGateMsg"></p>
+    <button type="button" id="rpGateBtn" hidden>회사 계정으로 로그인</button>
+  </section>
+
+  <section id="rpBody" hidden>
+    <h1>참여 현황</h1>
+    <p class="rp-lead" id="rpLead"><span class="sk">조직도 기준 재직 직원 000명 중 000명이 로그인했습니다.</span></p>
+    <div class="rp-bar">
+      <label><input type="checkbox" id="rpScope"> 오픈 전 시험 기록 제외 (12/14 0시 이후만)</label>
+      <span class="rp-live" id="rpLive">불러오는 중</span>
+    </div>
+
+    <div class="kpis" id="rpKpis">
+      <div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div>
+      <div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div><div class="kpi sk" style="height:92px"></div>
+    </div>
+
+    <div class="card">
+      <h2>오늘 시간대별 참여</h2>
+      <p class="sub">한 시간 단위 건수 · 로그인은 그 시간에 처음 로그인한 사람</p>
+      <div class="legend">
+        <span><span class="sw" style="background:#257de0"></span>첫 로그인</span>
+        <span><span class="sw" style="background:#c23a2b"></span>Wall 글</span>
+        <span><span class="sw" style="background:#00a888"></span>포춘 쿠키</span>
+      </div>
+      <div class="chart" id="rpChart"><div class="sk" style="height:220px"></div></div>
+    </div>
+
+    <div class="tabs" role="tablist" id="rpTabs">
+      <button type="button" role="tab" data-tab="div" aria-selected="true">Division별</button>
+      <button type="button" role="tab" data-tab="dept" aria-selected="false">부서별</button>
+      <button type="button" role="tab" data-tab="rank" aria-selected="false">참여 순위</button>
+    </div>
+    <p class="sub" id="rpTabNote"></p>
+    <div class="tbl"><table id="rpTable"><thead></thead><tbody>
+      <tr><td><div class="sk" style="height:16px"></div></td></tr><tr><td><div class="sk" style="height:16px"></div></td></tr>
+      <tr><td><div class="sk" style="height:16px"></div></td></tr><tr><td><div class="sk" style="height:16px"></div></td></tr>
+    </tbody></table></div>
+    <p class="note" id="rpOutside"></p>
+    <p class="note">재직 = 12/01 조직도 부서에 연결된 재직 직원 · Wall 참여율 = Wall 작성자 ÷ 재직 · 종합 참여율 = Wall·포춘 쿠키·사주운세 중 하나라도 한 사람 ÷ 재직 · Wall 글은 숨김 처리한 글을 빼고 셈 · 포춘 쿠키는 지금 문구 상자에 남은 뽑기 수</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var ev = window.cnrEvent;
+  var REFRESH_MS = 30000;                                          // 열어 둔 동안 다시 받는 간격
+  var RANK_MIN = 3;                                                // 참여 순위에 넣는 최소 재직 인원 (1·2인 부서의 100% 왜곡 제외)
+  var COLORS = { logins: '#257de0', notes: '#c23a2b', draws: '#00a888' };
+
+  var data = null, scopeOpen = false, tab = 'div', timer = null, loading = false;
+  var sorts = { div: { key: 'wall_rate', dir: -1 }, dept: { key: 'wall_rate', dir: -1 } };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function pct(n, d) { return d ? n / d : 0; }
+  function fmtPct(v) { return (Math.round(v * 1000) / 10).toFixed(1) + '%'; }
+  function fmtInt(v) { return Math.round(v || 0).toLocaleString('ko-KR'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ---------- 기간 선택에 맞춘 값 ---------- */
+  function pick(u, key) { return Number(scopeOpen ? u[key + '_open'] : u[key]) || 0; }
+  function shape(u) {
+    var h = Number(u.headcount) || 0;
+    var r = {
+      name: u.unit, division: u.division, headcount: h,
+      logins: pick(u, 'logins'), authors: pick(u, 'authors'), notes: pick(u, 'notes'), team_notes: pick(u, 'team_notes'),
+      drawers: pick(u, 'drawers'), draws: pick(u, 'draws'), saju: pick(u, 'saju'), engaged: pick(u, 'engaged')
+    };
+    r.login_rate = pct(r.logins, h); r.wall_rate = pct(r.authors, h); r.engaged_rate = pct(r.engaged, h);
+    return r;
+  }
+  function sumRows(rows, name) {
+    var t = { name: name, headcount: 0, logins: 0, authors: 0, notes: 0, team_notes: 0, drawers: 0, draws: 0, saju: 0, engaged: 0 };
+    rows.forEach(function (r) { Object.keys(t).forEach(function (k) { if (k !== 'name') t[k] += r[k]; }); });
+    t.login_rate = pct(t.logins, t.headcount); t.wall_rate = pct(t.authors, t.headcount); t.engaged_rate = pct(t.engaged, t.headcount);
+    return t;
+  }
+  function deptRows() { return (data.units || []).map(shape); }
+  function divRows() {
+    var by = {}, order = [];
+    deptRows().forEach(function (r) { if (!by[r.division]) { by[r.division] = []; order.push(r.division); } by[r.division].push(r); });
+    return order.map(function (d) { return sumRows(by[d], d); });
+  }
+
+  /* ---------- 위쪽 요약 ---------- */
+  function drawSummary() {
+    var t = sumRows(deptRows(), '전체');
+    var lead = $('rpLead'); lead.replaceChildren();
+    var parts = ['조직도 기준 재직 직원 ', [t.headcount], '명 중 ', [t.logins], '명(', [fmtPct(t.login_rate)], ')이 로그인했고, Wall에는 ', [t.authors], '명(', [fmtPct(t.wall_rate)], ')이 참여했습니다. 하나라도 참여한 사람은 ', [t.engaged], '명(', [fmtPct(t.engaged_rate)], ')입니다.'];
+    parts.forEach(function (p) { lead.appendChild(Array.isArray(p) ? el('b', null, typeof p[0] === 'number' ? fmtInt(p[0]) : p[0]) : document.createTextNode(p)); });
+
+    var k = [
+      ['로그인', fmtInt(t.logins), '명', '재직 ' + fmtInt(t.headcount) + '명 중 ' + fmtPct(t.login_rate)],
+      ['Wall 작성자', fmtInt(t.authors), '명', '참여율 ' + fmtPct(t.wall_rate)],
+      ['Wall 글', fmtInt(t.notes), '건', '팀 전체 ' + fmtInt(t.team_notes) + ' · 개인 ' + fmtInt(t.notes - t.team_notes)],
+      ['포춘 쿠키', fmtInt(t.drawers), '명', fmtInt(t.draws) + '회 뽑음'],
+      ['사주운세', fmtInt(t.saju), '명', 'Wall 작성 후 열림'],
+      ['종합 참여', fmtInt(t.engaged), '명', '참여율 ' + fmtPct(t.engaged_rate)]
+    ];
+    var box = $('rpKpis'); box.replaceChildren();
+    k.forEach(function (x) {
+      var c = el('div', 'kpi'); c.appendChild(el('div', 'kpi-l', x[0]));
+      var v = el('div', 'kpi-v', x[1]); v.appendChild(el('small', null, x[2])); c.appendChild(v);
+      c.appendChild(el('div', 'kpi-s', x[3])); box.appendChild(c);
+    });
+
+    var o = data.outside || { headcount: 0, logins: 0 };
+    $('rpOutside').textContent = '조직도(12/01 기준)에 없는 재직 계정 ' + fmtInt(o.headcount) + '개(로그인 ' + fmtInt(o.logins) + '명)는 분모와 집계에서 뺐습니다. 회의실·공용·시험용 계정은 명단에서 이미 비활성화돼 있습니다.';
+  }
+
+  /* ---------- 시간대별 막대 (SVG) ---------- */
+  function drawChart() {
+    var box = $('rpChart'); box.replaceChildren();
+    var rows = (data.hourly || []).map(function (h) { return { hour: +h.hour, logins: +h.logins || 0, notes: +h.notes || 0, draws: +h.draws || 0 }; });
+    var nowH = Number(data.now_hour); if (!isFinite(nowH)) nowH = 23;
+    var active = rows.filter(function (r) { return r.logins + r.notes + r.draws > 0; }).map(function (r) { return r.hour; });
+    var start = Math.min(8, active.length ? Math.min.apply(null, active) : 8);
+    var end = Math.max(nowH, active.length ? Math.max.apply(null, active) : nowH, start);
+    rows = rows.filter(function (r) { return r.hour >= start && r.hour <= end; });
+    var W = Math.max(300, box.clientWidth || 600), H = 220, m = { t: 8, r: 6, b: 24, l: 36 };
+    var max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return Math.max(r.logins, r.notes, r.draws); })));
+    var stepY = Math.pow(10, Math.floor(Math.log10(max))); var niceMax = Math.ceil(max / stepY) * stepY; if (niceMax / stepY < 3) { stepY /= 2; }
+    var y = function (v) { return H - m.b - (v / niceMax) * (H - m.t - m.b); };
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '오늘 시간대별 첫 로그인, Wall 글, 포춘 쿠키 건수');
+    function add(tag, attrs, text) { var n = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (a) { n.setAttribute(a, attrs[a]); }); if (text != null) n.textContent = text; svg.appendChild(n); return n; }
+    for (var v = 0; v <= niceMax + 1e-9; v += stepY) {
+      add('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? '#cfccc5' : '#efece6', 'stroke-width': 1 });
+      add('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, fmtInt(v));
+    }
+    var band = (W - m.l - m.r) / Math.max(1, rows.length), inner = band * 0.78, bw = Math.min(16, inner / 3 - 2);
+    var tip = el('div', 'tip'); tip.hidden = true;
+    rows.forEach(function (r, i) {
+      var x0 = m.l + i * band + (band - inner) / 2;
+      ['logins', 'notes', 'draws'].forEach(function (k, j) {
+        var x = x0 + j * (inner / 3) + (inner / 3 - bw) / 2;
+        add('rect', { x: x, y: y(r[k]), width: bw, height: Math.max(0, y(0) - y(r[k])), rx: 2, fill: COLORS[k] });
+      });
+      var step = W < 460 ? 2 : 1;
+      if (i % step === 0) add('text', { x: m.l + i * band + band / 2, y: H - 6, 'text-anchor': 'middle' }, r.hour + '시');
+      var hit = add('rect', { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: 'transparent' });
+      function show(e) {
+        tip.replaceChildren(el('div', null, r.hour + '시대'), el('div', null, '첫 로그인 ' + fmtInt(r.logins)), el('div', null, 'Wall 글 ' + fmtInt(r.notes)), el('div', null, '포춘 쿠키 ' + fmtInt(r.draws)));
+        tip.hidden = false;
+        var b = box.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - b.left;
+        tip.style.left = Math.max(0, Math.min(b.width - tip.offsetWidth, px + 12)) + 'px'; tip.style.top = '4px';
+      }
+      hit.addEventListener('mousemove', show); hit.addEventListener('touchstart', show, { passive: true });
+      hit.addEventListener('mouseleave', function () { tip.hidden = true; });
+    });
+    box.appendChild(svg); box.appendChild(tip);
+  }
+
+  /* ---------- 표 (탭) ---------- */
+  var COLS = {
+    div: [['name', 'Division', 'l name'], ['headcount', '재직'], ['logins', '로그인'], ['login_rate', '로그인율'], ['authors', 'Wall 작성자'], ['wall_rate', 'Wall 참여율', 'bar'], ['notes', 'Wall 글'], ['drawers', '포춘 쿠키'], ['saju', '사주운세'], ['engaged_rate', '종합 참여율']],
+    dept: [['name', '부서', 'l name'], ['division', 'Division', 'l div'], ['headcount', '재직'], ['logins', '로그인'], ['login_rate', '로그인율'], ['authors', 'Wall 작성자'], ['wall_rate', 'Wall 참여율', 'bar'], ['notes', 'Wall 글'], ['team_notes', '팀 전체 글'], ['drawers', '포춘 쿠키'], ['draws', '뽑기'], ['saju', '사주운세'], ['engaged_rate', '종합 참여율']],
+    rank: [['rank', '#', 'rk'], ['name', '부서', 'l name'], ['division', 'Division', 'l div'], ['headcount', '재직'], ['engaged', '참여 인원'], ['engaged_rate', '종합 참여율', 'bar'], ['authors', 'Wall'], ['drawers', '포춘 쿠키'], ['saju', '사주운세'], ['logins', '로그인']]
+  };
+  var NOTES = {
+    div: 'Division 단위 합계 · 머리글을 누르면 정렬이 바뀝니다 · Division 이 없는 팀은 본부 단위로 묶음',
+    dept: '조직도 기준 전체 부서 · 머리글을 누르면 정렬이 바뀝니다',
+    rank: '재직 ' + RANK_MIN + '명 이상 부서 · 종합 참여율 높은 순 (같으면 참여 인원 많은 순)'
+  };
+  function cmp(key, dir) {
+    return function (a, b) {
+      if (key === 'name' || key === 'division') return dir * String(a[key]).localeCompare(String(b[key]), 'ko');
+      var d = (a[key] || 0) - (b[key] || 0); if (d) return dir * d;
+      return (b.headcount - a.headcount) || String(a.name).localeCompare(String(b.name), 'ko');
+    };
+  }
+  function cell(row, c) {
+    var key = c[0], kind = c[2] || '', td = el('td', kind.replace('bar', '').trim() || null);
+    var v = row[key];
+    if (key === 'name' || key === 'division') { td.textContent = v; return td; }
+    if (key === 'rank') { td.textContent = v; return td; }
+    var text = /rate$/.test(key) ? fmtPct(v) : fmtInt(v);
+    if (kind.indexOf('bar') >= 0) {
+      var w = el('span', 'rate'), tr = el('span', 'track'), f = el('span', 'fill');
+      f.style.width = Math.min(100, Math.round(v * 100)) + '%'; tr.appendChild(f); w.append(tr, el('span', null, text)); td.appendChild(w);
+    } else td.textContent = text;
+    if (!(v > 0)) td.classList.add('zero');
+    return td;
+  }
+  function drawTable() {
+    var cols = COLS[tab], rows;
+    if (tab === 'rank') {
+      rows = deptRows().filter(function (r) { return r.headcount >= RANK_MIN; })
+        .sort(function (a, b) { return (b.engaged_rate - a.engaged_rate) || (b.engaged - a.engaged) || (b.headcount - a.headcount) || String(a.name).localeCompare(String(b.name), 'ko'); });
+      rows.forEach(function (r, i) { r.rank = (i > 0 && rows[i - 1].engaged_rate === r.engaged_rate && rows[i - 1].engaged === r.engaged) ? rows[i - 1].rank : i + 1; });
+    } else {
+      rows = (tab === 'div' ? divRows() : deptRows()).sort(cmp(sorts[tab].key, sorts[tab].dir));
+    }
+    $('rpTabNote').textContent = NOTES[tab];
+    var head = document.createElement('tr');
+    cols.forEach(function (c) {
+      var th = el('th', (c[2] || '').replace('bar', '').replace('rk', '').trim() || null, c[1]);
+      if (tab === 'rank') th.classList.add('nosort');
+      else {
+        if (sorts[tab].key === c[0]) th.setAttribute('aria-sort', sorts[tab].dir < 0 ? 'descending' : 'ascending');
+        th.addEventListener('click', function () {
+          var s = sorts[tab]; if (s.key === c[0]) s.dir = -s.dir; else { s.key = c[0]; s.dir = (c[0] === 'name' || c[0] === 'division') ? 1 : -1; }
+          drawTable();
+        });
+      }
+      head.appendChild(th);
+    });
+    $('rpTable').tHead.replaceChildren(head);
+    $('rpTable').tBodies[0].replaceChildren.apply($('rpTable').tBodies[0], rows.map(function (r) {
+      var tr = document.createElement('tr'); if (tab === 'rank' && r.rank <= 3) tr.className = 'top3';
+      cols.forEach(function (c) { tr.appendChild(cell(r, c)); }); return tr;
+    }));
+  }
+
+  function drawAll() { if (!data) return; drawSummary(); drawChart(); drawTable(); }
+
+  /* ---------- 받기 ---------- */
+  function stamp(ok) {
+    var live = $('rpLive');
+    if (ok) {
+      var d = new Date(data.as_of), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+      live.textContent = hh + ':' + mm + ':' + ss + ' 기준 · 30초마다 새로 불러옴'; live.classList.remove('is-stale');
+    } else { live.textContent = '새로 불러오지 못했어요 — 잠시 후 다시 시도합니다'; live.classList.add('is-stale'); }
+  }
+  async function load() {
+    if (loading) return; loading = true;
+    try {
+      data = await ev.rpc('report_stats');
+      showBody(); drawAll(); stamp(true);
+    } catch (e) {
+      if (e.code === 'NOT_ALLOWED') gate('이 페이지는 Management Support 본부(MS·HR·GA) 직원만 볼 수 있어요.', false);
+      else if (e.code === 'NOT_SIGNED_IN') gate('회사 계정으로 로그인하면 볼 수 있어요.', true);
+      else if (data) stamp(false);
+      else gate('참여 현황을 불러오지 못했어요. 잠시 후 새로고침해 주세요.', false);
+    } finally { loading = false; }
+  }
+  function schedule() { clearInterval(timer); timer = setInterval(function () { if (document.visibilityState === 'visible') load(); }, REFRESH_MS); }
+
+  function gate(msg, withLogin) {
+    clearInterval(timer);
+    $('rpBody').hidden = true; $('rpGate').hidden = false;
+    $('rpGateMsg').textContent = msg; $('rpGateBtn').hidden = !withLogin;
+  }
+  function showBody() { $('rpGate').hidden = true; $('rpBody').hidden = false; }
+
+  $('rpGateBtn').addEventListener('click', function () { ev.goLogin(null); });
+  $('rpScope').addEventListener('change', function () { scopeOpen = this.checked; drawAll(); });
+  Array.prototype.forEach.call(document.querySelectorAll('#rpTabs button'), function (b) {
+    b.addEventListener('click', function () {
+      tab = b.getAttribute('data-tab');
+      Array.prototype.forEach.call(document.querySelectorAll('#rpTabs button'), function (o) { o.setAttribute('aria-selected', o === b ? 'true' : 'false'); });
+      if (data) drawTable();
+    });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !$('rpBody').hidden) load(); });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (data) drawChart(); }, 150); });
+
+  ev.ready.then(function (st) {
+    if (st.status !== 'ok') {
+      gate(st.status === 'not_in_roster' ? '직원 명단에 없는 계정이에요. 회사 계정으로 다시 로그인해 주세요.' : '회사 계정으로 로그인하면 볼 수 있어요.', true);
+      return;
+    }
+    var who = $('rpWho'); who.hidden = false; who.textContent = (st.me && st.me.name ? st.me.name : '') + ' 님';
+    var out = el('button', null, '로그아웃'); out.type = 'button'; out.addEventListener('click', function () { ev.logout(); }); who.appendChild(out);
+    showBody(); load(); schedule();
+  });
+})();
+</script>
+</body>
+</html>
