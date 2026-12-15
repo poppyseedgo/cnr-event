@@ -4,6 +4,11 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.50  아래 '격려 한마디 남기기' 버튼 모양 · 메시지 수 색 · PC 첫 진입 배율 (고지 지시 12/15)
+     · 버튼: 높이 54 → 72px · 좌우 여백 28 → 57px · 모서리 둥글기 999 → 0 · 바탕 #ffe9a8 → #ffffff · 글자 16px 700 → 20px 500 (글자색 · 빛 번짐은 그대로)
+     · 휴대폰(760px 이하): 화면 폭 가득 · 높이 64px · 좌우 여백 16px · 글자 18px · 한 줄 고정 — 320px 화면에서도 잘리지 않음
+     · 왼쪽 위 메시지 수 숫자 색 #ffe9a8 → #ffffff
+     · PC 첫 진입 뒤 멈추는 배율 0.50 → 0.60 (위치 그대로)
  - 2026-12-15  v0.49  왼쪽 위 제목 "30년을 함께 만든 우리의 이야기" 삭제 (고지 지시 12/15) — 메시지 수 · 모양 바꾸기가 그 자리(위쪽)로 올라감. 다른 동작은 그대로
  - 2026-12-15  v0.48  PC 첫 진입 뒤 멈추는 배율 0.40 → 0.50 (고지 지시 12/15). 멈추는 위치(모양 한가운데) · 연출 · 휴대폰은 그대로
      · 가벼움 확인(1707×1000 실측): 그려 두는 메모 수 · 층 크기가 0.70 때보다 작고, 글씨 그림은 보관 크기(keepMax 400) 안
@@ -427,7 +432,7 @@
   .hud { position: fixed; left: 28px; top: calc(88px + var(--gift-h)); z-index: 10; pointer-events: none; max-width: min(360px, calc(100vw - 56px)); }
   /* ← [v0.49] 제목(.hud h1) 규칙 삭제 — 제목 문구를 뺌 */
   .hud p { margin: 0; font-size: 15px; color: var(--ink-sub); }
-  .hud p b { color: #ffe9a8; font-size: 18px; }
+  .hud p b { color: #ffffff; font-size: 18px; }   /* ← [v0.50] 강조 색 #ffe9a8 → 흰색 */
   /* ← [v0.5] 모양 바꾸기 (트리 ↔ 하트, 정식 기능) */
   .cmp { pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; margin-top: 14px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); }
   .cmp span { font-size: 12px; color: var(--ink-sub); padding: 0 8px 0 10px; }
@@ -444,7 +449,7 @@
   .hint.off { opacity: 0; }
   .hint .t { display: none; }
   @media (pointer: coarse) { .hint .m { display: none; } .hint .t { display: inline; } }
-  .cta { height: 54px; padding: 0 28px; border-radius: 999px; border: 0; background: #ffe9a8; color: #2a2418; font-size: 16px; font-weight: 700; box-shadow: 0 0 40px rgba(255, 233, 160, 0.35); }
+  .cta { height: 72px; padding: 0 57px; border-radius: 0; border: 0; background: #ffffff; color: #2a2418; font-size: 20px; font-weight: 500; white-space: nowrap; box-shadow: 0 0 40px rgba(255, 233, 160, 0.35); }   /* ← [v0.50] 고지 지정 값 — 높이 72 · 여백 57 · 각진 모서리 · 흰 바탕 · 20px 500 (이전: 54 · 28 · 알약 · #ffe9a8 · 16px 700) */
   .cta.done { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
   .zoom { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; min-width: 150px; }
   .zoom .grp { display: flex; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); }
@@ -515,7 +520,7 @@
     .dock { bottom: 12px; padding: 0 12px; flex-wrap: wrap; }
     .chips, .zoom { min-width: 0; }
     .mid { order: 3; width: 100%; }
-    .cta { width: 100%; }
+    .cta { width: 100%; height: 64px; padding: 0 16px; font-size: 18px; }   /* ← [v0.50] 휴대폰: 화면 폭 가득 · 좌우 여백을 줄여 320px 화면에서도 한 줄로 */
     .paper { padding: 22px 18px 18px; }
     #writeForm .scroll { padding: 22px 18px 0; } #writeForm .row { padding: 18px; }   /* ← [v0.14] */
     /* 휴대폰: 메모는 아래에서 올라오는 종이 카드로 열림 */
@@ -1878,7 +1883,7 @@ renderWriteUi();                                            // 받기 전: 기�
    10) ← [v0.7] 진입 연출 — 열릴 때마다: 메모가 쏟아져 내려 모양을 만듦 → 글씨가 보이는 배율까지 확대 → 멈춤
    ------------------------------------------------------------ */
 const INTRO = {
-  k: 0.50,        // ← [v0.48] 0.40 → 0.50 (고지 지시 12/15 — 메모 한 장이 화면에서 약 75px)   ← [v0.47] 0.70 → 0.40   // 멈추는 배율 (메모 한 장이 화면에서 약 105px, 글씨 약 12px — 작성자와 글이 읽히는 정도)   ← [v0.22] 0.46 → 0.70: 글꼴이 25px → 17px 로 작아진 만큼 더 확대
+  k: 0.60,        // ← [v0.50] 0.50 → 0.60 (고지 지시 12/15)   ← [v0.48] 0.40 → 0.50 (고지 지시 12/15 — 메모 한 장이 화면에서 약 75px)   ← [v0.47] 0.70 → 0.40   // 멈추는 배율 (메모 한 장이 화면에서 약 105px, 글씨 약 12px — 작성자와 글이 읽히는 정도)   ← [v0.22] 0.46 → 0.70: 글꼴이 25px → 17px 로 작아진 만큼 더 확대
   fall: 600,      // 메모 한 장이 떨어지는 시간 (ms)
   spread: 650,    // 아래쪽 메모부터 위쪽 메모까지 출발 시차 (ms)
   zoomAt: 1150,   // 쏟아지기 시작한 뒤 확대를 시작하는 시점 (ms)
