@@ -3,6 +3,11 @@
  cnr-event / assets/event-core.js — 공통 틀: 로그인 상태 · 헤더의 로그인 버튼/이름 알약 · 서버 함수 호출
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v1.14  띠 배너 교체 — 영상 연결 삭제 · 문구 4개로 (고지 지시 12/15 · Figma 'C&R Event · 메뉴별 화면 디자인' 169:169 · 모양은 event-core.css v1.25)
+     · 문구: "준비한 선물이 메일로 도착했습니다!" · "Strawberry Chocolate Shortcake" · "올 한 해도 고생 많으셨어요" · "Strawberry Chocolate Shortcake" (이전: "12월 15일 특별한 선물이 찾아옵니다!" · "SECRET GIFT")
+     · 띠를 눌러 여는 영상 창(openFilm · closeFilm · buildFilm · GIFT.film)과 GA 이벤트 gift_film_play 를 통째로 삭제 — 띠는 더 이상 누르는 요소가 아님(role=button · tabIndex · aria-label 삭제)
+     · 마우스를 올리면 멈추던 동작도 삭제 (누르기 위해 멈추던 것 — 고지 승인 12/15). 흐름 속도 30px/초 · 오른쪽 방향 · 페이지를 옮겨도 이어지는 위치는 그대로
+     · 영상 파일 assets/gift-film.mp4 · gift-film-poster.jpg 삭제
  - 2026-12-14  v1.13  로그인 뒤 돌아갈 수 있는 페이지에 report(참여 현황, MS 본부 전용 링크 페이지) 추가 (고지 확정 12/14). 다른 동작은 그대로
  - 2026-12-14  v1.12  Google 애널리틱스 행동 이벤트 보내기 — ev.track(이름, 값, done) (고지 승인 12/14 — 분석·설계는 assets/analytics.js v1.0)
      · 메뉴 페이지는 틀 안쪽 창에 있어 GA 를 직접 읽지 않음 → 화면 전체 문서(바깥 틀 · 로그인)의 cnrTrack 으로 넘김. 없으면(미리보기 · 파일로 열기) 조용히 지나감
@@ -249,21 +254,18 @@
   document.addEventListener('click', closeMenu);
 
   /* ← [v1.6] 헤더 위 흐르는 띠 배너 — 문구·속도는 여기 한 곳 */
-  /* ← [v1.8] 누르면 뜨는 영상(film)의 파일·이름도 여기 한 곳 */
-  var GIFT = { speed: 30, texts: [['ko', '12월 15일 특별한 선물이 찾아옵니다!'], ['en', 'SECRET GIFT']],   // speed: 초당 px, 오른쪽으로
-    film: { src: 'assets/gift-film.mp4', poster: 'assets/gift-film-poster.jpg', label: '선물 예고 영상' } };   // ← [v1.8]
+  var GIFT = { speed: 30, texts: [['ko', '준비한 선물이 메일로 도착했습니다!'], ['en', 'Strawberry Chocolate Shortcake'],   // speed: 초당 px, 오른쪽으로   // ← [v1.14] 문구 4개 (Figma 169:169) · 영문 대문자는 CSS 가 바꿈
+    ['ko', '올 한 해도 고생 많으셨어요'], ['en', 'Strawberry Chocolate Shortcake']] };   // ← [v1.14] 영상(film) 항목 삭제
   var GIFT_T0 = 'cnr-gift-t0';                                     // ← [v1.8] 흐름이 시작된 시각을 탭에 기억하는 이름 (이전: 글자 그대로 두 번 적음)
-  var giftBar = null, giftAnim = null;                             // ← [v1.8] 띠와 띠의 흐름 (영상 창이 여닫을 때 멈추고 이어 감)
+  var giftBar = null, giftAnim = null;                             // ← [v1.8] 띠와 띠의 흐름   // ← [v1.14] 영상 창 설명 삭제
   function giftT0() { var t = 0; try { t = +sessionStorage.getItem(GIFT_T0) || 0; } catch (_) {} return t; }   // ← [v1.8]
   function giftKeep() {                                            // ← [v1.8] 지금 흐름 위치를 탭에 기억 — 다음 페이지가 이어받음
     if (!giftAnim) return;
     try { sessionStorage.setItem(GIFT_T0, String(Math.round(Date.now() - (giftAnim.currentTime || 0)))); } catch (_) {}
   }
-  function giftRun(on) { if (!giftAnim) return; if (on) { giftAnim.play(); giftKeep(); } else giftAnim.pause(); }   // ← [v1.8]
   function mountGift() {
     var top = document.querySelector('header.top'); if (!top || giftBar) return;   // ← [v1.8] 한 번만 (이전: .ev-gift 를 찾아서 확인)
     var bar = giftBar = document.createElement('div'); bar.className = 'ev-gift';
-    bar.setAttribute('role', 'button'); bar.tabIndex = 0; bar.setAttribute('aria-label', GIFT.film.label + ' 보기');   // ← [v1.8] 누를 수 있는 띠
     var track = document.createElement('div'); track.className = 'ev-gift-track'; bar.appendChild(track);
     top.parentNode.insertBefore(bar, top);
     var n = GIFT.texts.length, sets = 0, unit = 0;                 // ← [v1.8] sets: 지금까지 넣은 묶음 수, unit: 한 묶음의 폭
@@ -281,13 +283,11 @@
       var need = Math.ceil(window.innerWidth / u) + 1; while (sets < need) addSet(true);   // 화면 폭 + 한 묶음을 채울 만큼만 덧붙임
       if (giftAnim && Math.abs(u - unit) < 0.5) return;            // 묶음 폭이 그대로면 흐름은 건드리지 않음
       var px = giftAnim ? (giftAnim.currentTime || 0) / 1000 * GIFT.speed : (Date.now() - giftT0()) / 1000 * GIFT.speed;   // 지금까지 흘러온 거리
-      var paused = giftAnim && giftAnim.playState === 'paused';
       if (giftAnim) giftAnim.cancel();
       unit = u; px = ((px % unit) + unit) % unit;
       giftAnim = track.animate([{ transform: 'translate3d(' + (-unit).toFixed(2) + 'px,0,0)' }, { transform: 'translate3d(0,0,0)' }],
         { duration: unit / GIFT.speed * 1000, iterations: Infinity });   // 한 묶음 폭만큼 오른쪽으로 가면 제자리 — 이음매 없음, 늘 30px/초
       giftAnim.currentTime = px / GIFT.speed * 1000;
-      if (paused) giftAnim.pause();
       giftKeep();
     }
     function resync() { if (giftAnim && unit) { giftAnim.currentTime = (((Date.now() - giftT0()) / 1000 * GIFT.speed) % unit) / GIFT.speed * 1000; } }   // ← [v1.8] 미리 그려 둔 페이지·되살아난 페이지: 떠나온 페이지의 위치에 맞춤
@@ -296,13 +296,7 @@
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fit, 150); });
     if (document.prerendering) document.addEventListener('prerenderingchange', resync, { once: true });   // ← [v1.8]
     window.addEventListener('pageshow', function (e) { if (e.persisted) resync(); });   // ← [v1.8]
-    window.addEventListener('pagehide', function () { if (!filmOpen) giftKeep(); });   // ← [v1.8]
-    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {   // ← [v1.8] 마우스를 올리면 멈춤 (이전: CSS 로 멈춤)
-      bar.addEventListener('mouseenter', function () { giftRun(false); });
-      bar.addEventListener('mouseleave', function () { if (!filmOpen) giftRun(true); });
-    }
-    bar.addEventListener('click', function () { openFilm(bar); });   // ← [v1.8] 누르면 영상
-    bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFilm(bar); } });   // ← [v1.8]
+    window.addEventListener('pagehide', giftKeep);                  // ← [v1.14] 영상 창 확인 삭제 (이전: 창이 닫혀 있을 때만) · 마우스 올리면 멈춤 · 누르면 영상 삭제
   }
   // ← [v1.8] 띠는 헤더가 읽히는 순간 바로 넣음 — 첫 화면에 띠가 이미 있음 (이전: 페이지를 다 읽은 뒤에 넣어 첫 화면·메뉴 전환에서 띠가 뒤늦게 나타남)
   function mountGiftEarly() {
@@ -313,74 +307,7 @@
     document.addEventListener('DOMContentLoaded', function () { mo.disconnect(); });
   }
 
-  /* ------------------------------------------------------------
-     5-1b) 띠 배너를 누르면 뜨는 영상 창   ← [v1.8]
-     ------------------------------------------------------------ */
-  var film = null, filmV = null, filmX = null, filmS = null, filmFrom = null, filmOpen = false, filmHeld = [];
-  function filmSound(on) {                                         // 소리 버튼 모양·이름을 지금 상태에 맞춤 (송년사 소리 버튼과 같은 규칙)
-    filmV.muted = !on; filmS.classList.toggle('is-on', on);
-    filmS.setAttribute('aria-pressed', String(on)); filmS.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-  }
-  function filmKeys(e) {                                           // 창이 열려 있는 동안의 키 — 뒤 페이지(메뉴 넘김·Wall·확대 보기)로 넘기지 않음
-    e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); closeFilm(); return; }
-    if (e.key === 'Tab') {                                         // Tab 은 닫기 ↔ 소리 두 버튼 사이에서만 돎
-      e.preventDefault();
-      (document.activeElement === filmX ? filmS : filmX).focus({ preventScroll: true });
-      return;
-    }
-    var onBtn = e.target === filmX || e.target === filmS;
-    if (!(onBtn && (e.key === 'Enter' || e.key === ' '))) e.preventDefault();   // 버튼 누르기만 남기고 나머지(화살표·스페이스 스크롤 등)는 막음
-  }
-  function buildFilm() {
-    film = document.createElement('div'); film.className = 'ev-film is-loading'; film.hidden = true;
-    film.setAttribute('role', 'dialog'); film.setAttribute('aria-modal', 'true'); film.setAttribute('aria-label', GIFT.film.label);
-    var icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-    film.innerHTML = '<div class="ev-film-rot"><div class="ev-film-stage"><video playsinline webkit-playsinline preload="auto" disablepictureinpicture></video></div>' +
-      '<button type="button" class="ev-film-x" aria-label="닫기">' + icon + '<path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
-      '<button type="button" class="ev-film-snd is-on" aria-pressed="true" aria-label="소리 끄기">' +
-        icon.replace('<svg ', '<svg class="i-off" ') + '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M3 3l18 18"/></svg>' +
-        icon.replace('<svg ', '<svg class="i-on" ') + '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>';
-    filmV = film.querySelector('video'); filmX = film.querySelector('.ev-film-x'); filmS = film.querySelector('.ev-film-snd');
-    filmV.poster = GIFT.film.poster; filmV.src = GIFT.film.src;    // 영상은 띠를 처음 누를 때 받기 시작 — 페이지 첫 로딩과 무관
-    filmV.addEventListener('playing', function () { film.classList.remove('is-loading'); });
-    filmV.addEventListener('waiting', function () { film.classList.add('is-loading'); });
-    filmV.addEventListener('ended', function () { film.classList.remove('is-loading'); });   // 끝나면 마지막 장면에 멈춤
-    filmV.addEventListener('error', function () { if (!filmOpen) return; closeFilm(); toast('영상을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.'); });
-    filmX.addEventListener('click', closeFilm);
-    filmS.addEventListener('click', function () { filmSound(filmV.muted); });
-    ['wheel', 'touchmove'].forEach(function (t) { film.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });   // 뒤 페이지가 스크롤·확대되지 않게
-    ['touchstart', 'touchend', 'pointerdown'].forEach(function (t) { film.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });   // 메뉴 넘김(page-snap)이 손짓을 받지 않게
-    document.body.appendChild(film);
-  }
-  function openFilm(from) {
-    if (filmOpen) return;
-    gaTrack('gift_film_play');                                     // ← [v1.12] GA: 선물 예고 영상 열기
-    if (!film) buildFilm();
-    filmOpen = true; filmFrom = from || null; filmHeld = [];
-    var vs = document.querySelectorAll('video');                   // 재생 중이던 다른 영상(송년사)은 멈춰 두었다가 닫을 때 이어 재생
-    for (var i = 0; i < vs.length; i++) { if (vs[i] !== filmV && !vs[i].paused && !vs[i].ended) { vs[i].pause(); filmHeld.push(vs[i]); } }
-    giftRun(false);                                                // 가려진 띠는 멈춰 둠
-    film.hidden = false; film.classList.add('is-loading');
-    try { filmV.currentTime = 0; } catch (_) {}
-    filmSound(true);                                               // 눌러서 여는 것이라 소리를 켠 채 시작
-    var p = filmV.play();
-    if (p && p.catch) p.catch(function () { if (!filmOpen) return; filmSound(false); var q = filmV.play(); if (q && q.catch) q.catch(function () {}); });   // 소리 재생이 막힌 브라우저: 소리 없이 시작
-    window.addEventListener('keydown', filmKeys, true);
-    filmX.focus({ preventScroll: true });
-  }
-  function closeFilm() {
-    if (!filmOpen) return;
-    filmOpen = false;
-    window.removeEventListener('keydown', filmKeys, true);
-    filmV.pause(); try { filmV.currentTime = 0; } catch (_) {}
-    film.hidden = true;
-    for (var i = 0; i < filmHeld.length; i++) { var p = filmHeld[i].play(); if (p && p.catch) p.catch(function () {}); }
-    filmHeld = [];
-    giftRun(true);
-    if (filmFrom && filmFrom.focus) filmFrom.focus({ preventScroll: true });
-    filmFrom = null;
-  }
+  /* ← [v1.14] 5-1b) 띠 배너를 누르면 뜨는 영상 창 — 삭제 (띠에서 영상 연결을 내림) */
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
 
   /* ------------------------------------------------------------
