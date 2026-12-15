@@ -3,6 +3,9 @@
  cnr-event / assets/night-sky.js — 밤하늘 배경: 별이 오른쪽 아래로 흐르며 깜빡임
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v1.3  가볍게 돌리는 옵션 4개 추가 — Wall 배경에 깔기 위해 (고지 지시 12/15). 옵션을 주지 않으면 v1.2 와 같은 화면 · 같은 동작 (사주 · 로그인 · 잠금 안내 창 · 입장 화면은 그대로)
+     · fps(1초에 그리는 장 수 한도, 0 = 한도 없음) · maxDpr(그리는 해상도 배수 한도, 기본 2) · pool(미리 만들어 두는 별 수, 기본 80,000) · paused(함수 — true 를 돌려주는 동안은 그리지 않고 시간도 멈춤)
+     · 멈춘(stop) 뒤에는 그래픽카드 연결이 끊겨도 2D 로 다시 시작하지 않음 — 같은 캔버스에서 다른 색으로 다시 시작할 때 예전 것이 되살아나지 않게
  - 2026-12-08  v1.2  번짐(별 주변으로 퍼지는 빛)을 쓰는 곳에서 고를 수 있게 — 사주 페이지 배경에 번짐 0.47 을 입히기 위해 (고지 확정 12/08, 채팅 비교 미리보기에서 고른 값)
      · start(canvas, 옵션)에 bloom(번짐, 0 ~ 1) 추가. 공식은 첫 페이지 반짝이와 같음: 반지름 0.75 이상인 별만, 번짐 반지름 = 별 반지름 × (2 + 5 × 번짐)
      · bloom 을 주지 않으면 0 = v1.1 과 같은 화면 — 로그인 화면 · 잠금 안내 창은 그대로
@@ -28,13 +31,17 @@
     density: 1,
     speed: 40,                      // 흐름 px/초
     twinkle: 4,                     // 깜빡임 속도 배수 (4배 = 별 하나가 한 번 깜빡이는 데 0.6~2.6초)
-    bloom: 0                        // ← [v1.2] 번짐 (0 = 없음, 0 ~ 1)
+    bloom: 0,                       // ← [v1.2] 번짐 (0 = 없음, 0 ~ 1)
+    fps: 0,                         // ← [v1.3] 1초에 그리는 장 수 한도 (0 = 화면 주사율 그대로)
+    maxDpr: 2,                      // ← [v1.3] 그리는 해상도 배수 한도
+    pool: 0,                        // ← [v1.3] 미리 만들어 두는 별 수 (0 = POOL)
+    paused: null                    // ← [v1.3] 함수 — true 를 돌려주는 동안은 그리지 않음
   };
   const POOL = 80000, POOL_2D = 20000;   // 미리 만들어 두는 별 수 (4K 화면까지) / 2D 로 그릴 때의 한도
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pools = {};                 // ← [v1.1] 색 목록별로 한 번만 만들어 둠
-  function makeData(colors) {       // ← [v1.1] 별 묶음 만들기 (이전: 파일을 읽을 때 한 벌만 만듦)
-    const key = colors.join(',');
+  function makeData(colors, POOL) { // ← [v1.1] 별 묶음 만들기 (이전: 파일을 읽을 때 한 벌만 만듦)   ← [v1.3] 별 수를 받음
+    const key = POOL + ':' + colors.join(',');   // ← [v1.3] 별 수가 다르면 따로 만듦
     if (pools[key]) return pools[key];
     const data = new Float32Array(POOL * 8);   // 별 하나에 숫자 8개: 위치 2, 크기 · 위상 · 속도 3, 색 3
     for (let i = 0; i < POOL; i++) {
@@ -49,7 +56,9 @@
   // 캔버스 하나에 밤하늘을 그리기 시작. 돌려주는 함수를 부르면 멈춤
   function start(canvas, options) {
     const o = Object.assign({}, DEFAULTS, options || {});   // ← [v1.1] 옵션과 기본값을 합침
-    const data = makeData(o.colors);
+    const POOL_N = Math.max(1000, Math.min(POOL, o.pool | 0 || POOL)), MAX_DPR = +o.maxDpr > 0 ? +o.maxDpr : 2, GAP = o.fps > 0 ? 1000 / o.fps - 3 : 0;   // ← [v1.3] 별 수 · 해상도 한도 · 장 사이 최소 간격(ms)
+    const data = makeData(o.colors, POOL_N);   // ← [v1.3]
+    let dead = false;                                       // ← [v1.3] stop 을 부른 뒤인지
     const AREA = BASE_AREA / o.density;                     // ← [v1.1] 빽빽함: 1 보다 작으면 별이 듬성해짐
     const len = Math.hypot(o.dir[0], o.dir[1]) || 1;
     const DX = o.speed * o.dir[0] / len, DY = o.speed * o.dir[1] / len;   // ← [v1.1] 흐름을 가로 · 세로 속도(px/초)로 나눔
@@ -62,7 +71,12 @@
     // 공통 시계 (첫 페이지 반짝이와 같은 방식): 크기가 바뀌면 다시 맞춤. 탭이 가려지면 멈춤, 움직임 줄이기면 정지 화면 한 장
     function run(canvas, resize, draw) {
       let frame = 0, last = 0, time = 0;
-      function tick(now) { const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; draw(time); frame = requestAnimationFrame(tick); }
+      function tick(now) {
+        frame = requestAnimationFrame(tick);
+        if (o.paused && o.paused()) { last = 0; return; }           // ← [v1.3] 쉬는 동안: 그리지 않고 시간도 멈춤 (다시 돌 때 건너뛰지 않음)
+        if (GAP && last && now - last < GAP) return;                // ← [v1.3] 장 수 한도
+        const dt = last ? Math.min((now - last) / 1000, 0.08) : 0; last = now; time += dt; draw(time);
+      }
       function update() { cancelAnimationFrame(frame); last = 0; if (!calm.matches && !document.hidden) frame = requestAnimationFrame(tick); }
       const ro = new ResizeObserver(() => { resize(); draw(time); }); ro.observe(canvas);
       document.addEventListener('visibilitychange', update);
@@ -136,9 +150,9 @@
       const maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
       let n = 0;
       function resize() {
-        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2, maxPoint / Math.max(24, Math.ceil(2 * (2.4 * SPREAD * (BLOOM > 0 ? 1 : 0) + 1))));   // 가장 큰 십자 별이 기기 한도를 넘지 않게   // ← [v1.2] 번짐이 더 크면 번짐 기준
+        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, MAX_DPR, maxPoint / Math.max(24, Math.ceil(2 * (2.4 * SPREAD * (BLOOM > 0 ? 1 : 0) + 1))));   // 가장 큰 십자 별이 기기 한도를 넘지 않게   // ← [v1.2] 번짐이 더 크면 번짐 기준
         canvas.width = Math.round(w * s); canvas.height = Math.round(h * s); gl.viewport(0, 0, canvas.width, canvas.height);
-        grow(w, h); gl.uniform1f(uDpr, s); gl.uniform2f(uRes, w, h); gl.uniform2f(uSpan, spanW, spanH); n = countFor(POOL);
+        grow(w, h); gl.uniform1f(uDpr, s); gl.uniform2f(uRes, w, h); gl.uniform2f(uSpan, spanW, spanH); n = countFor(POOL_N);   // ← [v1.3]
       }
       function draw(time) { gl.uniform1f(uTime, time); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, n); }
       return run(canvas, resize, draw);
@@ -159,9 +173,9 @@
       }
       function resize() {
         width = canvas.clientWidth; height = canvas.clientHeight;
-        const s = Math.min(devicePixelRatio || 1, 2);
+        const s = Math.min(devicePixelRatio || 1, MAX_DPR);   // ← [v1.3]
         canvas.width = Math.round(width * s); canvas.height = Math.round(height * s); ctx.setTransform(s, 0, 0, s, 0, 0);
-        grow(width, height); n = countFor(POOL_2D);
+        grow(width, height); n = countFor(Math.min(POOL_2D, POOL_N));   // ← [v1.3]
       }
       function draw(time) {
         ctx.clearRect(0, 0, width, height);
@@ -185,6 +199,7 @@
 
     let stop = null;
     function fallback() {
+      if (dead) return;                                       // ← [v1.3] 이미 멈춘 밤하늘은 되살리지 않음
       if (stop) stop();
       const fresh = canvas.cloneNode(false); canvas.replaceWith(fresh); canvas = fresh;   // WebGL 을 한 번 연 캔버스는 2D 로 못 쓰므로 새 캔버스로 교체
       spanW = spanH = 0; stop = start2d(canvas); canvas.dataset.mode = '2d';
@@ -195,7 +210,7 @@
       canvas.dataset.mode = 'webgl';
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });   // 그래픽카드 연결이 끊기면 2D 로 전환
     } else fallback();
-    return () => { if (stop) stop(); stop = null; };
+    return () => { dead = true; if (stop) stop(); stop = null; };   // ← [v1.3]
   }
   window.cnrNightSky = { start: start };
 })();
