@@ -4,6 +4,8 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.50a PC 하트의 첫 진입 뒤 멈추는 위치를 한가운데 → 윗부분(두 봉우리 사이 골이 보이는 자리)으로 (고지 지시 12/15 저녁 — 보낸 화면 캡처에서 잰 값: 하트 높이의 위에서 22.6% 지점이 화면 한가운데)
+     · 값은 INTRO.at 한 곳. 배율(0.60) · 가로(한가운데) · 트리 · 휴대폰은 그대로. 모양 바꾸기 뒤 멈추는 자리도 같은 값
  - 2026-12-15  v0.50  아래 '격려 한마디 남기기' 버튼 모양 · 메시지 수 색 · PC 첫 진입 배율 (고지 지시 12/15)
      · 버튼: 높이 54 → 72px · 좌우 여백 28 → 57px · 모서리 둥글기 999 → 0 · 바탕 #ffe9a8 → #ffffff · 글자 16px 700 → 20px 500 (글자색 · 빛 번짐은 그대로)
      · 휴대폰(760px 이하): 화면 폭 가득 · 높이 64px · 좌우 여백 16px · 글자 18px · 한 줄 고정 — 320px 화면에서도 잘리지 않음
@@ -1884,6 +1886,7 @@ renderWriteUi();                                            // 받기 전: 기�
    ------------------------------------------------------------ */
 const INTRO = {
   k: 0.60,        // ← [v0.50] 0.50 → 0.60 (고지 지시 12/15)   ← [v0.48] 0.40 → 0.50 (고지 지시 12/15 — 메모 한 장이 화면에서 약 75px)   ← [v0.47] 0.70 → 0.40   // 멈추는 배율 (메모 한 장이 화면에서 약 105px, 글씨 약 12px — 작성자와 글이 읽히는 정도)   ← [v0.22] 0.46 → 0.70: 글꼴이 25px → 17px 로 작아진 만큼 더 확대
+  at: { tree: 0.5, heart: 0.226 },   // ← [v0.50a] 화면 한가운데에 놓이는 높이 — 모양의 위에서부터 비율 (0.5 = 한가운데). 하트는 고지 캡처(12/15) 기준 윗부분
   fall: 600,      // 메모 한 장이 떨어지는 시간 (ms)
   spread: 650,    // 아래쪽 메모부터 위쪽 메모까지 출발 시차 (ms)
   zoomAt: 1150,   // 쏟아지기 시작한 뒤 확대를 시작하는 시점 (ms)
@@ -1900,8 +1903,8 @@ function introTarget() {                                    // 멈추는 위치:
     const m = INTRO_SMALL[shapeKey], k = window.innerWidth / m.span;
     return { k, x: window.innerWidth / 2 - cx * k, y: m.top - (bounds.y0 + NOTE) * k };   // bounds.y0 + NOTE = 맨 윗줄 메모의 한가운데
   }
-  const k = INTRO.k;
-  return { k, x: window.innerWidth / 2 - cx * k, y: window.innerHeight / 2 - cy * k };
+  const k = INTRO.k, ay = bounds.y0 + (bounds.y1 - bounds.y0) * INTRO.at[shapeKey];   // ← [v0.50a] 모양마다 정한 높이
+  return { k, x: window.innerWidth / 2 - cx * k, y: window.innerHeight / 2 - ay * k };   // ← [v0.50a] cy → ay
 }
 function introPrep() {                                      // 준비: 전체 보기에서 메모를 화면 위쪽 밖에 숨겨 둠
   flyTo(fitTarget(), 0);
