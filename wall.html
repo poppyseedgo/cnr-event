@@ -4,6 +4,9 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.55  (미리보기) 첫 진입 연출 교체 — 메모가 쏟아져 내리고 전체 보기 → 확대(줌인·줌아웃)하던 움직임을 걷어내고, 멈추는 자리(introTarget — PC 배율 0.60 · 하트 윗부분 · 휴대폰 값 그대로)에서 바로 페이드인 (고지 지시 12/15 저녁)
+     · 페이지를 열면 메모 층(.world)을 투명하게 둔 채 멈추는 자리로 옮겨 두고, 글이 도착하고 페이지가 다 나타나면 0.6초 동안 나타남. 값은 INTRO.fade 한 곳
+     · 글을 못 받는 경우에도 4초 뒤에는 나타남(INTRO.showAfter). 움직임 줄이기: 페이드 없이 바로. 트리 ↔ 하트 전환 연출 · 배경 반짝이는 그대로
  - 2026-12-15  v0.54  배경 반짝이를 실제 주소에 배포 (고지 지시 12/15 저녁 "배포") — 배포 전에 한 번 더 가볍게: 별 그림 4장 → 3장 · PC 해상도 배수 1.5 → 1 · 무늬 한 칸 최대 768 → 640
      · 그래픽 메모리(계산값, 1707×1000 화면): 약 130MB → 약 45MB. 깜빡임(완전히 꺼졌다 켜짐) · 색 · 방향 · 속도는 그대로
  - 2026-12-15  v0.53  (미리보기) 배경 별 깜빡임을 사주처럼 — 완전히 꺼졌다 켜지게(이전: 30% 까지만 어두워져 깜빡임이 거의 안 보임), 박자를 빠르게, 별 그림 3장 → 4장 (고지 피드백 12/15 "별이 안 투명한데")
@@ -334,6 +337,8 @@
   .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
   .view.dragging { cursor: grabbing; }
   .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .world.pre { opacity: 0; }   /* ← [v0.55] 첫 진입: 멈추는 자리로 옮겨 둘 때까지 숨김 */
+  .world.fadein { transition: opacity var(--fade, 0.6s) ease; }   /* ← [v0.55] 첫 진입 페이드인 */
   /* ← [v0.52] 배경 반짝이 (메모 층 아래): 별 그림 3장. 흐름(transform) · 깜빡임(opacity)만 움직임 — 다시 그리지 않음. 거리 · 시간은 스크립트 skyBuild 가 변수로 넣음 */
   #sky { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; transition: opacity 0.4s; }
   #sky.off { opacity: 0; }   /* 모양을 바꾸는 동안 */
@@ -572,7 +577,7 @@
 
 <div id="sky" aria-hidden="true"></div>   <!-- ← [v0.52] 배경 반짝이 (별 그림 3장이 들어감) -->
 <div class="view" id="view" aria-label="격려 메시지 트리. 끌어서 이동하고 스크롤로 확대·축소합니다.">
-  <div class="world loading" id="world"></div>
+  <div class="world loading pre" id="world"></div>   <!-- ← [v0.55] pre: 첫 진입 페이드인 전까지 숨김 -->
 </div>
 
 <div class="hud">
@@ -1966,7 +1971,9 @@ const INTRO = {
   fall: 600,      // 메모 한 장이 떨어지는 시간 (ms)
   spread: 650,    // 아래쪽 메모부터 위쪽 메모까지 출발 시차 (ms)
   zoomAt: 1150,   // 쏟아지기 시작한 뒤 확대를 시작하는 시점 (ms)
-  zoom: 1200      // 확대하는 시간 (ms)
+  zoom: 1200,     // 확대하는 시간 (ms)   ← [v0.55] 첫 진입에서는 쓰지 않음 (모양 바꾸기 등 다른 곳 참고용으로 둠)
+  fade: 600,      // ← [v0.55] 첫 진입 페이드인 시간 (ms)
+  showAfter: 4000 // ← [v0.55] 글을 못 받아도 이 시간 뒤에는 보임 (ms)
 };
 let introOn = false, introPlayed = false, introTimers = [];
 // ← [v0.31] 휴대폰(폭 760px 미만)에서 멈추는 배율·위치 — 고지가 보낸 휴대폰 화면(12/09, 폭 393px)에서 잰 값. 모양마다 따로
@@ -1982,42 +1989,28 @@ function introTarget() {                                    // 멈추는 위치:
   const k = INTRO.k, ay = bounds.y0 + (bounds.y1 - bounds.y0) * INTRO.at[shapeKey];   // ← [v0.50a] 모양마다 정한 높이
   return { k, x: window.innerWidth / 2 - cx * k, y: window.innerHeight / 2 - ay * k };   // ← [v0.50a] cy → ay
 }
-function introPrep() {                                      // 준비: 전체 보기에서 메모를 화면 위쪽 밖에 숨겨 둠
-  flyTo(fitTarget(), 0);
-  if (calm.matches) return;
-  introOn = true;
-  glintMuteAll();                                            // ← [v0.29] 메모를 위로 숨기므로 빛나던 조각도 끔 (이전에는 메모 안에 있어 함께 사라졌음)
-  const top = -cam.y / cam.k - NOTE, span = bounds.y1 - bounds.y0;
-  for (const n of notes) {
-    n.el.style.transition = 'none'; n.el.style.opacity = '0';
-    place(n.el, n.x + (Math.random() - 0.5) * NOTE * 1.6, top - Math.random() * span * 0.35, (Math.random() - 0.5) * 70);   // ← [v0.9] 출발 위치도 place 로 (값은 그대로)
-  }
+function introShow(ms) {                                    // ← [v0.55] 메모 층을 나타냄 (ms = 페이드 시간, 0 = 바로)
+  world.style.setProperty('--fade', ms + 'ms');
+  if (ms) { world.classList.add('fadein'); void world.offsetWidth; }
+  world.classList.remove('pre');
+  introTimers.push(setTimeout(() => { world.classList.remove('fadein'); introEnd(); }, ms + 60));
 }
-function introEnd() {                                       // 끝(또는 중단): 메모를 제자리에 두고 임시 스타일을 지움
+function introPrep() {                                      // 준비: 숨긴 채 멈추는 자리로 옮겨 둠   ← [v0.55] 이전: 전체 보기에서 메모를 화면 위쪽 밖에 숨겨 둠
+  world.classList.add('pre');                               // ← [v0.55]
+  flyTo(introTarget(), 0);                                  // ← [v0.55] 이전: fitTarget()
+}
+function introEnd() {                                       // 끝(또는 중단)
   introTimers.forEach(clearTimeout); introTimers = [];
   if (!introOn) return;
   introOn = false;
-  for (const n of notes) { n.el.style.transition = ''; n.el.style.opacity = ''; }
-  placeAll();
+  world.classList.remove('pre', 'fadein');                  // ← [v0.55] 이전: 메모마다 걸어 둔 임시 스타일을 지우고 제자리로 (placeAll)
 }
 function introPlay() {
-  if (!notes.length) { introPlayed = true; return; }        // ← [v0.15] 글이 없으면 확대하지 않고 트리 전체를 그대로 보여 줌
   introPlayed = true;
-  if (calm.matches) { flyTo(introTarget(), 0); return; }   // 움직임 줄이기: 연출 없이 확대된 상태로 시작
-  introEnd(); introPrep();                                  // 뒤로 가기로 되살아난 화면에서도 처음부터
-  void world.offsetWidth;                                   // 숨겨 둔 위치를 먼저 확정한 뒤 떨어뜨림
-  const span = bounds.y1 - bounds.y0;
-  for (const n of notes) {
-    const d = Math.round((1 - (n.y - bounds.y0) / span) * INTRO.spread + Math.random() * 120);   // 아래쪽 메모부터 쌓임
-    const fall = INTRO.fall + 'ms cubic-bezier(0.3, 1.2, 0.5, 1) ' + d + 'ms';   // ← [v0.9] 위치(translate)·기울기(rotate)에 같은 속도·시차를 줌 (이전: transform 하나)
-    n.el.style.transition = 'translate ' + fall + ', rotate ' + fall + ', opacity 180ms linear ' + d + 'ms';
-    n.el.style.opacity = '1';
-  }
-  placeAll();                                               // 제자리로 (위에서 건 속도·시차대로 떨어짐)
-  introTimers = [
-    setTimeout(() => flyTo(introTarget(), INTRO.zoom), INTRO.zoomAt),
-    setTimeout(introEnd, INTRO.zoomAt + INTRO.zoom + 60)
-  ];
+  if (!notes.length) { flyTo(fitTarget(), 0); world.classList.remove('pre'); return; }   // ← [v0.15] 글이 없으면 트리 전체를 그대로 보여 줌   ← [v0.55] 숨김도 풂
+  introEnd();                                               // 뒤로 가기로 되살아난 화면에서도 처음부터
+  introOn = true; introPrep();                              // ← [v0.55] 숨긴 채 멈추는 자리로
+  introShow(calm.matches ? 0 : INTRO.fade);                 // ← [v0.55] 그 자리에서 페이드인 (이전: 쏟아져 내림 → INTRO.zoomAt 뒤 확대). 움직임 줄이기는 바로
 }
 /* 연출 중에 조작이 들어오면 바로 멈추고 조작을 따름 */
 for (const evName of ['wheel', 'pointerdown', 'keydown']) {   // ← [v0.15] 변수 이름 ev → evName (ev 는 공통 틀)
@@ -2025,12 +2018,13 @@ for (const evName of ['wheel', 'pointerdown', 'keydown']) {   // ← [v0.15] 변
 }
 // ← [v0.15] 글을 서버에서 받아야 하므로: 받기 전에는 빈 트리를 전체 보기로 두고, "글 도착"과 "페이지가 다 나타남" 둘 다 된 뒤에 연출 시작
 //   (이전: 샘플 글이 처음부터 있어 바로 준비 → 페이지가 나타나면 시작)
-flyTo(fitTarget(), 0);
+flyTo(introTarget(), 0);                                    // ← [v0.55] 처음부터 멈추는 자리에 둠 (이전: fitTarget — 전체 보기에서 확대해 들어옴)
+setTimeout(() => { if (world.classList.contains('pre')) { flyTo(introPlayed ? cam : introTarget(), 0); world.classList.remove('pre'); } }, INTRO.showAfter);   // ← [v0.55] 글을 못 받아도 숨긴 채로 남지 않게
 let pageShown = !!window.cnrPageShown, introSkip = false;   // introSkip: 이번 진입에서는 연출을 건너뜀 (받는 사이에 조작을 시작했거나, 로그인 뒤 메모로 바로 이동하는 경우)
 window.addEventListener('cnr:pageshown', () => { pageShown = true; if (dataReady && !introSkip) introPlay(); introSkip = false; });   // 페이지 전환이 끝난 직후 (page-snap.js v1.3). 뒤로 가기로 되살아난 화면에서도 처음부터
 setTimeout(() => { if (!pageShown) { pageShown = true; if (dataReady && !introPlayed) introPlay(); } }, 1500);   // 신호를 못 받은 경우에도 시작
 function introWhenReady() {                                 // 글을 다 붙인 뒤에 부름 (9번)
-  if (touched) { introPlayed = true; introSkip = !pageShown; return; }   // 받는 사이에 이미 조작을 시작했으면 연출 없이 그대로 (곧 올 "다 나타남" 신호에도 시작하지 않게)
+  if (touched) { introPlayed = true; introSkip = !pageShown; world.classList.remove('pre'); return; }   // ← [v0.55] 숨김도 풂   // 받는 사이에 이미 조작을 시작했으면 연출 없이 그대로 (곧 올 "다 나타남" 신호에도 시작하지 않게)
   if (pageShown) introPlay(); else introPrep();             // 아직 페이지가 나타나는 중이면 메모를 위에 숨겨 두고 기다림
 }
 skyStart();                                                // ← [v0.52] 배경 반짝이: 별 그림 3장을 한 번 그려 둠
