@@ -4,6 +4,7 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.57  하트 배경의 반짝이 삭제 — 트리에만 반짝이 (고지 지시 12/15 저녁). 하트로 바꾸면 별 그림을 비워 그래픽 메모리도 쓰지 않음. 값은 SKY.heart 한 곳(null = 없음)
  - 2026-12-15  v0.56  (미리보기) v0.55 에서 메모 글씨가 안 보이던 문제 수정 (고지 피드백 12/15 "글이 안 보이잖아")
      · 원인: 글씨를 보일지 정하는 기준(fitK = 전체 보기 배율)은 fitTarget() 이 계산하는데, v0.55 에서 첫 진입의 flyTo(fitTarget()) 를 지우면서 한 번도 계산되지 않아 기준이 '무한대'로 남음 → .near 가 붙지 않아 글씨가 숨겨짐
      · 고침: 멈추는 자리로 옮기기 전에 fitTarget() 으로 기준을 먼저 계산 (introPrep · 페이지 처음). 화면은 여전히 그 자리에서 페이드인만
@@ -1318,7 +1319,7 @@ function shapeZoomStop() {                                  // ← [v0.13] 예�
    · area: 별 한 개당 화면 넓이(px²) — 사주 109 · 로그인 136 을 PC 는 ÷0.6, 휴대폰은 ÷0.4 로 듬성하게 */
 const SKY = {
   tree: { colors: ['#ffffff', '#ffffff', '#cfd8ff', '#9fb4ff', '#c9a8ff'], dir: [1, 1], speed: 40, bloom: 0.47, area: 109 },
-  heart: { colors: ['#ffffff', '#ffe8ec', '#ffd6dc', '#ffb3c1', '#ff8fa6'], dir: [0, 1], speed: 50, bloom: 0.34, area: 136 },
+  heart: null,   // ← [v0.57] 하트는 반짝이 없음 (이전: 로그인 화면의 빨강 별)
   layers: [{ tile: 512, depth: 0.6, blink: 0.6 }, { tile: 576, depth: 0.8, blink: 0.9 }, { tile: 640, depth: 1, blink: 1.3 }],   // ← [v0.54] 4장 → 3장 · 무늬 한 칸 최대 768 → 640 (그림이 작아짐)   // ← [v0.53] 3장 → 4장, 박자 1.9~3.5 → 0.5~1.4초(밝음 → 꺼짐 한 번. 사주의 0.6~2.6초 대)   // 장마다 무늬 크기 · 흐름 빠르기 · 깜빡임 박자(초)가 달라 되풀이가 눈에 띄지 않음
   thin: { pc: 0.6, phone: 0.4 }, dpr: { pc: 1, phone: 1 }, fadeMs: 400   // ← [v0.54] PC 해상도 배수 1.5 → 1
 };
@@ -1334,10 +1335,11 @@ function skyBuild(force) {
   const box = $('sky'); if (!box) return;
   const phone = small(), w = window.innerWidth, h = window.innerHeight, key = shapeKey + ':' + phone + ':' + w + 'x' + h;
   if (!force && key === skyKey) return; skyKey = key;
-  const o = SKY[shapeKey], s = Math.min(window.devicePixelRatio || 1, phone ? SKY.dpr.phone : SKY.dpr.pc), spread = 2 + 5 * o.bloom;
+  box.textContent = '';                                    // ← [v0.57] 먼저 비움 — 반짝이가 없는 모양이면 여기서 끝
+  const o = SKY[shapeKey]; if (!o) return;                 // ← [v0.57]
+  const s = Math.min(window.devicePixelRatio || 1, phone ? SKY.dpr.phone : SKY.dpr.pc), spread = 2 + 5 * o.bloom;
   const len = Math.hypot(o.dir[0], o.dir[1]), ux = o.dir[0] / len, uy = o.dir[1] / len, rnd = (a, b) => a + Math.random() * (b - a);
   const halos = {}; for (const c of o.colors) halos[c] = halos[c] || skyHalo(c);
-  box.textContent = '';
   for (const L of SKY.layers) {
     const T = L.tile, cv = document.createElement('canvas'), cw = w + T, ch = h + T;
     cv.width = Math.round(cw * s); cv.height = Math.round(ch * s);
