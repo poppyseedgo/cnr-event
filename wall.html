@@ -4,6 +4,7 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.53  (미리보기) 배경 별 깜빡임을 사주처럼 — 완전히 꺼졌다 켜지게(이전: 30% 까지만 어두워져 깜빡임이 거의 안 보임), 박자를 빠르게, 별 그림 3장 → 4장 (고지 피드백 12/15 "별이 안 투명한데")
  - 2026-12-15  v0.52  배경 반짝이를 "한 번 그려 두고 움직이기만 하는" 방식으로 바꿈 (고지 전달 12/15 — 미리보기 v0.51 이 버벅인다는 피드백)
      · v0.51 의 문제: 별을 매 장 스크립트로 다시 그림(WebGL) → Wall 이 바쁠 때(메모 가리기 · 글씨 그림 만들기) 별도 같이 밀림. 가볍게 한다고 넣은 1초 30장 한도와
        끌기 · 확대 중 멈춤이 그 자체로 끊겨 보임 (별이 흐르다 서고, 60장으로 움직이는 메모 옆에서 30장으로 움직임)
@@ -334,7 +335,7 @@
   #sky.off { opacity: 0; }   /* 모양을 바꾸는 동안 */
   #sky canvas { position: absolute; will-change: transform, opacity; animation: skyFlow var(--flow) linear infinite, skyBlink var(--blink) ease-in-out var(--delay) infinite alternate; }
   @keyframes skyFlow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--fx), var(--fy), 0); } }
-  @keyframes skyBlink { from { opacity: 1; } to { opacity: 0.3; } }
+  @keyframes skyBlink { from { opacity: 1; } to { opacity: 0; } }   /* ← [v0.53] 0.3 → 0: 사주처럼 완전히 꺼졌다 켜짐 (깜빡임 세기 100%) */
   @media (prefers-reduced-motion: reduce) { #sky canvas { animation: none; } }
   /* ← [v0.14] 배율 단계 상자: 이 안의 메모·빈자리는 지금 배율 단계의 크기로 실제 배치됨 (--lod-s · --lod-inv 는 스크립트 lodSet 한 곳에서만 정함) */
   .lod { position: absolute; left: 0; top: 0; zoom: var(--lod-s, 1); }
@@ -1306,7 +1307,7 @@ function shapeZoomStop() {                                  // ← [v0.13] 예�
 const SKY = {
   tree: { colors: ['#ffffff', '#ffffff', '#cfd8ff', '#9fb4ff', '#c9a8ff'], dir: [1, 1], speed: 40, bloom: 0.47, area: 109 },
   heart: { colors: ['#ffffff', '#ffe8ec', '#ffd6dc', '#ffb3c1', '#ff8fa6'], dir: [0, 1], speed: 50, bloom: 0.34, area: 136 },
-  layers: [{ tile: 512, depth: 0.6, blink: 1.9 }, { tile: 640, depth: 0.8, blink: 2.7 }, { tile: 768, depth: 1, blink: 3.5 }],   // 장마다 무늬 크기 · 흐름 빠르기 · 깜빡임 박자(초)가 달라 되풀이가 눈에 띄지 않음
+  layers: [{ tile: 512, depth: 0.55, blink: 0.5 }, { tile: 576, depth: 0.7, blink: 0.8 }, { tile: 640, depth: 0.85, blink: 1.1 }, { tile: 768, depth: 1, blink: 1.4 }],   // ← [v0.53] 3장 → 4장, 박자 1.9~3.5 → 0.5~1.4초(밝음 → 꺼짐 한 번. 사주의 0.6~2.6초 대)   // 장마다 무늬 크기 · 흐름 빠르기 · 깜빡임 박자(초)가 달라 되풀이가 눈에 띄지 않음
   thin: { pc: 0.6, phone: 0.4 }, dpr: { pc: 1.5, phone: 1 }, fadeMs: 400
 };
 let skyT = 0, skyKey = '';
