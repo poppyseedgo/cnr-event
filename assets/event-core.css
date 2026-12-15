@@ -3,6 +3,8 @@
  cnr-event / assets/event-core.css — 공통 틀의 모양: 헤더 계정 자리 · 스켈레톤 · 짧은 안내
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v1.26  띠 배너 글자 크기 다시 조정 — Figma 192:181 실측값 (고지 지시 12/15 낮)
+     · 한글 16 → 14px · 영문 22 → 20px, 자간 0.88 → 0.8px. 글꼴 · 두께(400) · 문구 사이 40px · 띠 높이 39px 는 그대로
  - 2026-12-15  v1.25  띠 배너 교체 — Figma 'C&R Event · 메뉴별 화면 디자인' 169:169 (GIFT BANNER_gift) 실측값 (고지 지시 12/15 · event-core.js v1.14 와 한 쌍)
      · 한글: Pretendard 14px → Instrument Sans 400 · 16px. Instrument Sans 에 한글 글자가 없어 한글은 다음 글꼴 Pretendard 로 그려짐 (고지 승인 12/15)
      · 영문: Instrument Serif 400 · 27px · 자간 1% → 22px · 자간 0.88px(4%) · 대문자. 문구 사이 32 → 40px
@@ -104,8 +106,8 @@
 .ev-gift { position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--gift-h); overflow: hidden; background: #b20000; color: #fff; line-height: normal; white-space: nowrap; }   /* ← [v1.25] 손가락 커서 · 탭 강조 삭제 (누르는 요소가 아님) */
 .ev-gift-track { display: flex; align-items: center; width: max-content; height: 100%; will-change: transform; }   /* ← [v1.11] 흐름은 event-core.js 가 직접 돌림 */
 .ev-gift-track span { flex: none; padding-right: 40px; font-weight: 400; }   /* ← [v1.25] 문구 사이 32 → 40 (Figma 169:169 gap 40) */
-.ev-gift-track .ko { font-family: "Instrument Sans", "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 16px; font-variation-settings: "wdth" 100; }   /* ← [v1.25] Pretendard 14 → Instrument Sans 400 · 16 (한글은 Pretendard 로 그려짐) */
-.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 22px; letter-spacing: 0.88px; text-transform: uppercase; }   /* ← [v1.25] 27 → 22 · 자간 1% → 0.88px · 대문자 (Figma 169:169) */
+.ev-gift-track .ko { font-family: "Instrument Sans", "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; font-size: 14px; font-variation-settings: "wdth" 100; }   /* ← [v1.26] 16 → 14 (Figma 192:181) */   /* ← [v1.25] Pretendard 14 → Instrument Sans 400 · 16 (한글은 Pretendard 로 그려짐) */
+.ev-gift-track .en { font-family: "Instrument Serif", "Nanum Myeongjo", serif; font-size: 20px; letter-spacing: 0.8px; text-transform: uppercase; }   /* ← [v1.26] 22 → 20 · 자간 0.88 → 0.8px (Figma 192:181) */   /* ← [v1.25] 27 → 22 · 자간 1% → 0.88px · 대문자 (Figma 169:169) */
 html.nav-fade .ev-gift { view-transition-name: site-gift; }   /* 메뉴 전환 때 띠는 화면과 따로 찍어 제자리에 둠 (헤더와 같은 방식) */
 
 /* ← [v1.25] 띠 배너를 누르면 뜨던 영상 창(.ev-film) 규칙 삭제 */
