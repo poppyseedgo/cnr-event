@@ -4,6 +4,16 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-16  v0.59  휴대폰에서 Wall 이 다운되던 것 수정 + 이 페이지에서 배경음악 원형 플레이어 숨김 (고지 지시 12/16 "배포")
+     · 원인(실측 — 크롬 휴대폰 크기 390×844 · 3배 해상도 · 실제 메모 371장): 떠다니는 층 8개(.drift)가 각자 움직이는 그림 층으로 따로 그려짐
+             PC 는 확대된 화면에서 시작해 화면 밖 가리기(v0.28)가 층 크기를 화면 안에 묶지만, 휴대폰은 트리 전체가 한 화면에 들어오는 배율(0.15)이라 가릴 메모가 없음
+             → 8개 층이 모두 트리 전체 크기 × 3배 해상도로 그려지고, 그 위에 겹친 메모도 따로 그려야 해서 조각 210개 · 그래픽 메모리 약 360MB(계산값)
+             메모가 12/14 약 124장 → 12/16 370장으로 늘며 층마다 트리 전체를 덮게 됨 (반짝임을 꺼도 355MB — 반짝임은 원인 아님)
+     · 수정: 휴대폰(폭 760px 미만)에서는 떠다니는 움직임을 끔 — 이미 있던 정지 표시(.world.still, 움직임 줄이기 설정 때 쓰던 것)를 그대로 씀
+             판단은 floatRule 한 곳(움직임 줄이기 설정 또는 좁은 화면). 화면 폭이 바뀌면(회전 등) 다시 판단
+             실측(같은 조건): 조각 210 → 88개 · 그래픽 메모리 약 360MB → 약 67MB
+     · 그대로: 메모 반짝임 · 글쓰기 연출 · 트리 ↔ 하트 전환 · 진입 위치 · PC 의 떠다님
+     · 배경음악: <html data-bgm-hide> — 원형 플레이어만 숨김, 음악은 이어서 재생 (동작은 assets/bgm.js v3.4 · bgm.css v2.3, 포춘 쿠키와 같은 방식)
  - 2026-12-15  v0.58  배경 반짝이(트리 사주 별) 전부 삭제 — 느리다는 고지 지시 (12/15 밤). #sky 요소 · CSS · SKY 값 · skyBuild/skySwap/skyStart 제거. 메모 위 반짝임(glint)·작성 연출은 그대로
  - 2026-12-15  v0.57  하트 배경의 반짝이 삭제 — 트리에만 반짝이 (고지 지시 12/15 저녁). 하트로 바꾸면 별 그림을 비워 그래픽 메모리도 쓰지 않음. 값은 SKY.heart 한 곳(null = 없음)
  - 2026-12-15  v0.56  (미리보기) v0.55 에서 메모 글씨가 안 보이던 문제 수정 (고지 피드백 12/15 "글이 안 보이잖아")
@@ -292,7 +302,7 @@
      · 로그인·DB·메일 미연결 — 직원과 글은 샘플, 내 글은 이 브라우저에만 임시 저장
 ============================================================
 -->
-<html lang="ko">
+<html lang="ko" data-bgm-hide>   <!-- ← [v0.59] 이 페이지에서는 배경음악 원형 플레이어를 숨김 (assets/bgm.js v3.4 — 음악은 그대로 재생) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1333,10 +1343,13 @@ const SHAPE_NAME = { tree: '트리', heart: '하트' };   // ← [v0.24] 화면 
 function renderShapeUi() { $('shapeTree').setAttribute('aria-pressed', shapeKey === 'tree'); $('shapeHeart').setAttribute('aria-pressed', shapeKey === 'heart'); $('zoomFit').textContent = SHAPE_NAME[shapeKey] + ' 전체 보기'; const sb = $('writeSubmit'); if (!sb.disabled) sb.textContent = submitLabel(); }   // ← [v0.25] 작성 창 붙이기 버튼도 함께 (저장 중에는 "붙이는 중…" 을 건드리지 않음)
 function submitLabel() { return SHAPE_NAME[shapeKey] + '에 붙이기'; }   // ← [v0.25] 작성 창 붙이기 버튼 글자 (한 곳에서만 만듦)   // ← [v0.24] "전체 보기" 버튼 이름이 지금 모양을 따라감 (이전: HTML 에 "트리 전체 보기" 고정)
 $('shapeTree').addEventListener('click', () => setShape('tree')); $('shapeHeart').addEventListener('click', () => setShape('heart')); renderShapeUi();
-// ← [v0.4] 떠다님 켜고 끄기   ← [v0.15] 비교용 버튼 삭제 — 기기의 움직임 줄이기 설정일 때만 끔
+// ← [v0.4] 떠다님 켜고 끄기   ← [v0.15] 비교용 버튼 삭제 — 기기의 움직임 줄이기 설정일 때만 끔   ← [v0.59] + 휴대폰에서도 끔 (floatRule)
 function setFloat(on) { world.classList.toggle('still', !on); }
-if (calm.matches) setFloat(false);
-if (calm.addEventListener) calm.addEventListener('change', glintPlanSoon);   // ← [v0.29] 움직임 줄이기 설정이 바뀌면 빛 조각을 없애거나 다시 만듦
+const narrow = window.matchMedia('(max-width: 759.98px)');   // ← [v0.59] 휴대폰(폭 760px 미만) — 다른 곳의 small(w < 760)과 같은 경계
+function floatRule() { setFloat(!(calm.matches || narrow.matches)); }   // ← [v0.59] 떠다님을 끄는 조건은 여기 한 곳: 움직임 줄이기 설정 · 휴대폰(층 8개가 트리 전체 크기로 그려져 메모리 초과 → 다운)
+floatRule();   // ← [v0.59] 이전: if (calm.matches) setFloat(false)
+if (narrow.addEventListener) narrow.addEventListener('change', floatRule);   // ← [v0.59] 화면 폭이 바뀌면(회전 · 창 크기) 다시 판단
+if (calm.addEventListener) calm.addEventListener('change', () => { floatRule(); glintPlanSoon(); });   // ← [v0.59] 떠다님도 다시 판단(floatRule)   ← [v0.29] 움직임 줄이기 설정이 바뀌면 빛 조각을 없애거나 다시 만듦
 // 마우스를 따라 층마다 조금씩 다르게 움직임 (앞 층은 많이, 뒤 층은 반대로 조금)
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse' || ptrs.size || world.classList.contains('still')) return;
