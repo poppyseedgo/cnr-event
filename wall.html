@@ -4,6 +4,9 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-15  v0.56  (미리보기) v0.55 에서 메모 글씨가 안 보이던 문제 수정 (고지 피드백 12/15 "글이 안 보이잖아")
+     · 원인: 글씨를 보일지 정하는 기준(fitK = 전체 보기 배율)은 fitTarget() 이 계산하는데, v0.55 에서 첫 진입의 flyTo(fitTarget()) 를 지우면서 한 번도 계산되지 않아 기준이 '무한대'로 남음 → .near 가 붙지 않아 글씨가 숨겨짐
+     · 고침: 멈추는 자리로 옮기기 전에 fitTarget() 으로 기준을 먼저 계산 (introPrep · 페이지 처음). 화면은 여전히 그 자리에서 페이드인만
  - 2026-12-15  v0.55  (미리보기) 첫 진입 연출 교체 — 메모가 쏟아져 내리고 전체 보기 → 확대(줌인·줌아웃)하던 움직임을 걷어내고, 멈추는 자리(introTarget — PC 배율 0.60 · 하트 윗부분 · 휴대폰 값 그대로)에서 바로 페이드인 (고지 지시 12/15 저녁)
      · 페이지를 열면 메모 층(.world)을 투명하게 둔 채 멈추는 자리로 옮겨 두고, 글이 도착하고 페이지가 다 나타나면 0.6초 동안 나타남. 값은 INTRO.fade 한 곳
      · 글을 못 받는 경우에도 4초 뒤에는 나타남(INTRO.showAfter). 움직임 줄이기: 페이드 없이 바로. 트리 ↔ 하트 전환 연출 · 배경 반짝이는 그대로
@@ -1997,6 +2000,7 @@ function introShow(ms) {                                    // ← [v0.55] 메�
 }
 function introPrep() {                                      // 준비: 숨긴 채 멈추는 자리로 옮겨 둠   ← [v0.55] 이전: 전체 보기에서 메모를 화면 위쪽 밖에 숨겨 둠
   world.classList.add('pre');                               // ← [v0.55]
+  fitTarget();                                              // ← [v0.56] 글씨 표시 기준(전체 보기 배율 fitK)을 먼저 계산 — 이동은 하지 않음
   flyTo(introTarget(), 0);                                  // ← [v0.55] 이전: fitTarget()
 }
 function introEnd() {                                       // 끝(또는 중단)
@@ -2018,7 +2022,7 @@ for (const evName of ['wheel', 'pointerdown', 'keydown']) {   // ← [v0.15] 변
 }
 // ← [v0.15] 글을 서버에서 받아야 하므로: 받기 전에는 빈 트리를 전체 보기로 두고, "글 도착"과 "페이지가 다 나타남" 둘 다 된 뒤에 연출 시작
 //   (이전: 샘플 글이 처음부터 있어 바로 준비 → 페이지가 나타나면 시작)
-flyTo(introTarget(), 0);                                    // ← [v0.55] 처음부터 멈추는 자리에 둠 (이전: fitTarget — 전체 보기에서 확대해 들어옴)
+fitTarget(); flyTo(introTarget(), 0);                       // ← [v0.56] fitTarget(): 글씨 표시 기준만 계산   ← [v0.55] 처음부터 멈추는 자리에 둠 (이전: fitTarget — 전체 보기에서 확대해 들어옴)
 setTimeout(() => { if (world.classList.contains('pre')) { flyTo(introPlayed ? cam : introTarget(), 0); world.classList.remove('pre'); } }, INTRO.showAfter);   // ← [v0.55] 글을 못 받아도 숨긴 채로 남지 않게
 let pageShown = !!window.cnrPageShown, introSkip = false;   // introSkip: 이번 진입에서는 연출을 건너뜀 (받는 사이에 조작을 시작했거나, 로그인 뒤 메모로 바로 이동하는 경우)
 window.addEventListener('cnr:pageshown', () => { pageShown = true; if (dataReady && !introSkip) introPlay(); introSkip = false; });   // 페이지 전환이 끝난 직후 (page-snap.js v1.3). 뒤로 가기로 되살아난 화면에서도 처음부터
