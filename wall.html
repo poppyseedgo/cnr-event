@@ -4,6 +4,12 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-17  v0.61  540칸이 차기 전에 모양 둘레에 한 겹씩 자리를 덧붙임 — 12/10 A안(fix/1210-review v0.37, main 미반영)을 지금 코드에 옮김 + "다 차기 10장 전" 규칙 (고지 지시 12/17)
+     · 원인: 12/10 A안은 미리보기 브랜치에만 있고 main 에 합쳐지지 않았음 → 지금도 트리·하트 540칸 고정. 12/17 11:23 기준 글 532장(남은 자리 8칸), 541번째 글부터 Wall 에 붙지 않음
+     · 자리: 기본 540칸(자리 · 순서 · 난수)은 그대로, 그 뒤 순번의 글은 모양 둘레 바깥 겹(최대 10겹, 두 모양 모두 1,728칸)에 붙음 — 계산식 · 씨앗(트리 7101 · 하트 7202)은 v0.37 그대로
+     · 단계: 지금 보이는 칸이 다 차기 10장 전(GROW.ahead)에 다음 겹의 빈자리가 자동으로 나타남 (이전 v0.37: 다 찬 뒤에 나타남). 글을 받은 뒤 · 글을 붙인 뒤 · 모양을 바꿀 때 판단
+     · 진입 연출이 멈추는 위치 · 배율과 글씨 표시 기준(fitK)은 기본 540칸 범위 기준 그대로 — 겹이 늘어도 첫 화면 · 휴대폰 부담은 같음. '전체 보기' · 최소 배율만 넓어진 범위에 맞춤
+     · 글을 받아 붙일 때 150장마다 잠깐 쉼 (v0.37 그대로 — 글이 많을 때 휴대폰 멈춤 방지)
  - 2026-12-16  v0.60a PC 첫 진입 배율 0.37 → 0.47 (고지 지시 12/16). 휴대폰(INTRO_SMALL)은 그대로
  - 2026-12-16  v0.60  PC 첫 진입 뒤 멈추는 배율 0.60 → 0.37 (고지 지시 12/16 "캡처 정도로 줌 조절 · 바로 배포"). 위치 · 휴대폰 · 연출은 그대로
      · 값은 INTRO.k 한 곳. 캡처 실측: '격려 한마디 남기기' 버튼(높이 72px)이 약 110px → 화면 배율 1.53, 메모 가로 간격 약 92px → 60px ÷ 164px ≈ 0.37
@@ -768,8 +774,8 @@ function mirrored(rows) {
     const edge = i > 0 && !row.cells.includes(i + 1);        // 그 줄의 바깥 끝 칸
     const loose = edge && rnd() < 0.45;                      // 가장자리 몇 장만 살짝 어긋나게 (좌우 같이)
     const x = i * SX + (i ? (rnd() - 0.5) * (loose ? 54 : 10) : 0), y = row.y - y0 + (rnd() - 0.5) * (loose ? 40 : 10), rot = (rnd() - 0.5) * (loose ? 16 : 8);
-    slots.push({ x, y, rot });
-    if (i) { slots.push({ x: -x, y, rot: -rot }); units.push([slots.length - 2, slots.length - 1]); } else units.push([slots.length - 1]);
+    slots.push({ x, y, rot, gi: i, gy: row.y - y0, L: 0 });   // ← [v0.61] 격자 칸 위치(gi 칸 · gy 줄)와 겹 번호(L 0 = 기본 540칸)도 기억 — 둘레 겹 계산용. 난수 호출은 그대로
+    if (i) { slots.push({ x: -x, y, rot: -rot, gi: -i, gy: row.y - y0, L: 0 }); units.push([slots.length - 2, slots.length - 1]); } else units.push([slots.length - 1]);   // ← [v0.61] 왼쪽 짝도 같이
   }
   return { slots, units };
 }
@@ -783,20 +789,62 @@ function buildTree() {
   for (let r = 1; r <= 3; r++) rows.push({ y: last + r * SY, cells: [0, 1] });   // 기둥 3단 — 메모가 붙는 자리 (이전: 늘 켜져 있는 장식 6장)
   const { slots, units } = mirrored(rows);
   const order = fillOrder(units.slice(1)); order.unshift(0);   // 꼭대기 한 장이 먼저
-  return { slots, order, bounds: boundsOf(slots) };
+  return { slots, order, bounds: boundsOf(slots), bodyBottom: last - rows[0].y };   // ← [v0.61] bodyBottom: 몸통 맨 아래 줄(기둥 바로 위) — 둘레 겹은 이 줄 위로만
 }
 function buildHeart() {
   let rows = rowsOf(heartPoly(), 149.89, 24, -12.5, 17.5);
   let k = rows.length; while (k > 0 && rowCount(rows[k - 1]) <= 3) k--;   // 아래 꼭지: 3장 이하인 줄들은 맨 위 한 줄만 남기고, 그 줄도 가운데 한 장만
   rows = rows.slice(0, k + 1); if (k < rows.length) rows[k] = { y: rows[k].y, cells: [0] };
   const { slots, units } = mirrored(rows);
-  return { slots, order: fillOrder(units), bounds: boundsOf(slots) };
+  return { slots, order: fillOrder(units), bounds: boundsOf(slots), bodyBottom: Infinity };   // ← [v0.61] 하트는 전체 둘레로 자람
 }
 /* ↑↑↑ (END-SHAPE) ↑↑↑ */
 const SHAPES = { tree: buildTree(), heart: buildHeart() };
+/* ← [v0.61] 둘레 겹 — 기본 540칸 뒤 순번의 글이 붙을 자리 (12/10 A안 v0.37 계산식 그대로)
+   · 기본 모양과 같은 줄 간격(SY)·칸 간격(SX) 격자를 이어 그리고, 기본 칸이 아닌 칸마다 "가장 가까운 기본 칸까지의 거리"로 겹 번호를 매김 (L = 거리 ÷ 170 반올림, 1~10)
+     → 기본 모양의 윤곽을 따라 한 겹씩 두꺼워짐. 트리는 몸통 칸만 기준으로 삼고 몸통 맨 아래 줄 위로만 자람(기둥은 그대로)
+   · 겹 안에서는 좌우 짝을 섞어 차례를 정함 (기본 540칸의 fillOrder 와 같은 방식). 흔들림·기울기도 기본 칸과 같은 폭(±5px · ±4°)
+   · 난수는 모양마다 따로 정한 씨앗(트리 7101 · 하트 7202) — 위의 rnd()(기본 540칸) 순서를 건드리지 않음. 값·호출 순서를 바꾸지 말 것 (모든 사람의 화면에서 자리가 같아야 함)
+   · ahead: 지금 보이는 칸이 다 차기 몇 장 전에 다음 겹을 보일지 (고지 지시 12/17 — 10장 전) */
+const GROW = { layers: 10, step: 170, cols: 34, seed: { tree: 7101, heart: 7202 }, ahead: 10 };   // 겹 수 · 겹 간격(px) · 가운데부터 옆으로 볼 칸 수 · 씨앗 · 미리 보일 장수
+function growRnd(n) { let v = n >>> 0; return () => { v = (Math.imul(v, 1664525) + 1013904223) >>> 0; return v / 4294967296; }; }   // rnd() 와 같은 식, 상태만 따로
+function shuffled2(arr, r) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }   // shuffled() 와 같은 식, 난수만 따로
+function grow(key) {
+  const sh = SHAPES[key], r = growRnd(GROW.seed[key]);
+  const own = sh.slots.filter((t) => t.gy <= sh.bodyBottom + 1);   // 거리의 기준이 되는 기본 칸 (트리: 기둥 제외)
+  const taken = new Set(sh.slots.map((t) => t.gi + ',' + Math.round(t.gy)));
+  let gy0 = Infinity, gy1 = -Infinity; for (const t of sh.slots) { gy0 = Math.min(gy0, t.gy); gy1 = Math.max(gy1, t.gy); }
+  const cand = [];
+  for (let gy = gy0 - GROW.layers * SY; gy <= gy1 + GROW.layers * SY + 1; gy += SY) {
+    if (gy > sh.bodyBottom + 1) continue;                     // 트리: 몸통 맨 아래 줄보다 아래로는 자라지 않음
+    for (let i = 0; i <= GROW.cols; i++) {
+      if (taken.has(i + ',' + Math.round(gy))) continue;
+      let d = Infinity; for (const t of own) { const dx = t.gi * SX - i * SX, dy = t.gy - gy; const dd = dx * dx + dy * dy; if (dd < d) d = dd; }
+      const L = Math.round(Math.sqrt(d) / GROW.step);
+      if (L >= 1 && L <= GROW.layers) cand.push({ i, gy, L });
+    }
+  }
+  for (let L = 1; L <= GROW.layers; L++) {
+    const units = [];
+    for (const c of cand) {
+      if (c.L !== L) continue;
+      const jx = (r() - 0.5) * 10, jy = (r() - 0.5) * 10, rot = (r() - 0.5) * 8;
+      const x = c.i * SX + (c.i ? jx : 0), y = c.gy + jy;
+      sh.slots.push({ x, y, rot, gi: c.i, gy: c.gy, L });
+      if (c.i) { sh.slots.push({ x: -x, y, rot: -rot, gi: -c.i, gy: c.gy, L }); units.push([sh.slots.length - 2, sh.slots.length - 1]); } else units.push([sh.slots.length - 1]);
+    }
+    for (const u of shuffled2(units, r)) { if (u.length === 2 && r() < 0.5) sh.order.push(u[1], u[0]); else sh.order.push(...u); }
+  }
+  sh.baseBounds = sh.bounds;                                  // 기본 540칸 범위 (진입 연출이 멈추는 위치 · 글씨 표시 기준)
+}
+grow('tree'); grow('heart');
+// 두 모양의 자리 수를 같게 맞춤 (적은 쪽 기준) — 모양을 바꿔도 붙는 글이 같음. 차례에 든 자리만 쓰임(use)
+const GROW_CAP = Math.min(SHAPES.tree.order.length, SHAPES.heart.order.length);
+for (const k of ['tree', 'heart']) { const sh = SHAPES[k]; sh.order.length = GROW_CAP; sh.order.forEach((i) => { sh.slots[i].use = true; }); }
 const SHAPE_KEY = STORE_KEY + '-shape';
 let shapeKey = 'tree'; try { if (localStorage.getItem(SHAPE_KEY) === 'heart') shapeKey = 'heart'; } catch (_) {}
-let SLOTS = SHAPES[shapeKey].slots, ORDER = SHAPES[shapeKey].order, bounds = SHAPES[shapeKey].bounds;
+let SLOTS = SHAPES[shapeKey].slots, ORDER = SHAPES[shapeKey].order, bounds = SHAPES[shapeKey].bounds;   // ← [v0.61] bounds = 지금 보이는 범위 (기본 540칸 + 보이는 겹까지 — growTo 가 넓힘)
+let growL = 0, seqTop = 0;                                   // ← [v0.61] growL: 지금 보이는 바깥 겹(0 = 기본 540칸만) · seqTop: 지금까지 본 가장 큰 글 순번
 
 const world = document.getElementById('world'), view = document.getElementById('view');
 const $ = (id) => document.getElementById(id);
@@ -808,11 +856,34 @@ function place(el, x, y, rot) { el.style.translate = (x / NOTE * 100).toFixed(2)
 // ← [v0.14] 배율 단계 상자: 빈자리·기둥용 1개 + 떠 있는 층마다 1개. 크기(zoom)는 CSS 가 --lod-s 를 읽어 정함
 function lodBox(parent) { const d = document.createElement('div'); d.className = 'lod'; parent.appendChild(d); return d; }
 const baseLod = lodBox(world);
-const slotEls = SLOTS.map((s) => {
-  const d = document.createElement('div'); d.className = 'slot';
+function slotEl(i) {                                        // ← [v0.61] 빈자리 칸 하나 만들기 (이전: 540칸을 처음에 모두 만듦)
+  const s = SLOTS[i], d = document.createElement('div'); d.className = 'slot';
   place(d, s.x, s.y, s.rot);                                 // ← [v0.9]
   baseLod.appendChild(d); return d;                          // ← [v0.14] world → 배율 단계 상자
-});
+}
+const slotEls = [];                                         // ← [v0.61] 자리 번호 → 빈자리 칸 (아직 보이지 않는 겹의 자리는 비어 있음)
+SLOTS.forEach((s, i) => { if (!s.L) slotEls[i] = slotEl(i); });   // ← [v0.61] 기본 540칸만 처음에 (둘레 칸은 growTo 가 그 겹이 보일 때 만듦)
+// ← [v0.61] 바깥 겹 보이기 — 지금 모양에서 L 겹까지의 빈자리를 만들고, 보이는 범위(bounds)를 넓힘. 모양을 바꾸면 그 모양 기준으로 다시 맞춤
+function growTo(L) {
+  L = Math.max(0, Math.min(GROW.layers, L));
+  const changed = L !== growL; growL = L;
+  slotEls.forEach((el, i) => { const s = SLOTS[i]; if (!s || !s.use || s.L > growL) { el.remove(); delete slotEls[i]; slotCut[i] = false; } });   // 이 모양에 없는 자리 · 차례에 들지 않은 자리 · 아직 안 보일 겹
+  SLOTS.forEach((s, i) => { if (s.use && s.L && s.L <= growL && !slotEls[i]) slotEls[i] = slotEl(i); });
+  bounds = growL ? boundsOf(SLOTS.filter((s) => s.use && s.L <= growL)) : SHAPES[shapeKey].baseBounds;
+  return changed;
+}
+// ← [v0.61] 다음 겹을 보일지 판단 — 지금까지 본 가장 큰 순번(seqTop)에서 GROW.ahead(10)장 뒤의 글이 붙을 자리의 겹까지 보이게
+//   → 지금 보이는 칸이 다 차기 10장 전에 다음 겹의 빈자리가 나타남. 글을 받은 뒤 · 글을 붙인 뒤 · 모양을 바꿀 때 부름
+function growToFront() {
+  const look = ORDER[Math.min(seqTop + GROW.ahead, ORDER.length - 1)];
+  let need = look === undefined ? 0 : SLOTS[look].L;
+  for (const n of notes) { const s = SLOTS[ORDER[n.seq - 1]]; if (s && s.L > need) need = s.L; }   // 붙어 있는 글의 겹도 모두 보이게 (모양을 바꾼 경우)
+  const changed = growTo(need);
+  notes.forEach((n) => { const si = ORDER[n.seq - 1]; if (slotEls[si]) slotEls[si].hidden = true; });   // 새로 만든 빈자리 칸 중 글이 있는 자리는 감춤
+  cull(true);                                                // 새로 만든 칸도 화면 밖이면 가림
+  if (changed) fitTarget();                                  // 전체 보기 · 최소 배율을 넓어진 범위에 맞춤 (보는 위치는 그대로)
+  return changed;
+}
 // ← [v0.18] 장식 기둥을 그리던 줄 삭제 — 기둥은 메모 자리(SLOTS)에 포함
 world.classList.toggle('heart', shapeKey === 'heart'); document.documentElement.classList.toggle('heart', shapeKey === 'heart');   // ← [v0.18] 배경색은 문서 쪽 표시(html.heart)를 따라감
 // ← [v0.4] 떠 있는 층 8개: 층마다 흔들리는 방향·박자·깊이가 다름. 메모는 아무 층에나 고르게 나눠 담음
@@ -847,7 +918,8 @@ function markMine(n) { const me = meId(); n.el.classList.toggle('mine', !!me && 
 //   (이전: addNote(from, to, text) — 화면에 붙인 순서대로 자리를 채움)
 function addNote(row, fresh) {
   const slotIndex = ORDER[row.seq - 1];
-  if (slotIndex === undefined) return null;                  // 자리가 다 찼을 때 (540칸) — 넘는 글은 개수에만 포함
+  if (row.seq > seqTop) seqTop = row.seq;                    // ← [v0.61] 지금까지 본 가장 큰 순번 (다음 겹을 보일지 정할 때 씀)
+  if (slotIndex === undefined) return null;                  // 자리가 다 찼을 때 — 넘는 글은 개수에만 포함   ← [v0.61] 540칸 → 기본 540칸 + 둘레 10겹(1,728칸)
   const s = SLOTS[slotIndex];
   const n = { id: row.id, seq: row.seq, from: row.from, to: row.to, toTeam: row.toTeam || null, toLabel: row.toLabel || null, toMembers: row.toMembers || null, text: row.body, x: s.x, y: s.y };   // ← [v0.19] color(카드 3색 번호) 삭제   // ← [v0.17] 팀 글이면 to 는 비고 toTeam(팀 이름)·toLabel(표기)·toMembers(인원)
   const el = document.createElement('button'); el.type = 'button';
@@ -859,7 +931,8 @@ function addNote(row, fresh) {
   const msg = document.createElement('span'); msg.className = 'msg'; msg.textContent = n.text;
   const inner = document.createElement('span'); inner.className = 'in'; inner.append(fr, msg); el.appendChild(inner);   // ← [v0.14] 글자는 안쪽 상자에 (이전: 버튼에 바로)
   el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0 || !dragMoved) openNote(n); });   // ← [v0.14] 키보드(Enter)로 연 경우(detail 0)는 끌기 여부와 무관
-  slotEls[slotIndex].hidden = true;                          // 빈자리 표시를 메모로 교체
+  if (SLOTS[slotIndex].L > growL) growTo(SLOTS[slotIndex].L);   // ← [v0.61] 바깥 겹 자리면 그 겹까지 빈자리를 만듦
+  if (slotEls[slotIndex]) slotEls[slotIndex].hidden = true;  // 빈자리 표시를 메모로 교체   ← [v0.61] 빈자리 칸이 있을 때만
   n.cut = false; if (cullBox && cullOut(n.x, n.y)) { n.cut = true; el.classList.add('cut'); }   // ← [v0.28] 지금 화면 밖 자리에 붙는 메모는 처음부터 가려 둠 (받는 중에 확대해 둔 경우)
   n.rot = s.rot; n.glintBy = null; n.drift = drifts[fresh ? DRIFT_N - 1 : notes.length % DRIFT_N]; n.drift.list.push(n); glintPlanSoon();   // ← [v0.29] 기울기·담긴 층을 기억 (빛 조각이 같은 자리·같은 층에 놓임), 메모 수가 바뀌었으니 조각 수를 다시 맞춤
   n.el = el; n.drift.inner.appendChild(el); notes.push(n);   // ← [v0.29] 담을 층을 위 줄에서 정함 (고르는 식은 그대로)   // ← [v0.14] 층 → 층 안의 배율 단계 상자   // ← [v0.4] 떠 있는 층에 담음 (방금 쓴 글은 맨 앞 층)
@@ -1220,12 +1293,12 @@ function lodCheck(settled) {
    · 모양을 바꾸는 동안(.morph)에는 메모가 옛 자리에서 새 자리로 날아가므로 전부 그림 (끝나면 다시 가림) */
 const CULL = { pad: 48, move: 80, zoom: 0.06 };             // 화면 px · 화면 px · 배율 변화(자연로그) — 여유를 키우면 다시 계산하는 횟수는 줄지만 그려 두는 넓이가 늘어남 (실측: move 80 이 270 보다 가만히 있을 때 약 2배 가벼움)
 let cullAt = null, cullBox = null;                          // cullAt: 마지막으로 계산했을 때의 보는 위치 / cullBox: 그때 그리기로 한 범위(확대 전 좌표). null = 전부 그림
-const slotCut = SLOTS.map(() => false);                     // 빈자리마다 지금 가려져 있는지 (메모는 n.cut)
+const slotCut = [];                                         // 빈자리마다 지금 가려져 있는지 (메모는 n.cut)   ← [v0.61] 빈자리 칸이 있는 자리만 (이전: 540칸 고정 배열)
 function cullOut(x, y) { return x < cullBox.x0 || x > cullBox.x1 || y < cullBox.y0 || y > cullBox.y1; }
 function setCut(n, cut) { if (n.cut === cut) return; n.cut = cut; n.el.classList.toggle('cut', cut); if (cut) { n.el.classList.remove('twinkle'); if (n.glintBy) glintMute(n.glintBy); } }   // ← [v0.29] 가려지는 메모 위에서 빛나던 조각도 함께 끔   // 가려지는 메모에 남은 반짝임 표시는 뗌 (다시 보일 때 뒤늦게 반짝이지 않게)
 function cull(force) {
   if (world.classList.contains('morph')) {                  // 모양 바꾸는 중: 전부 그림
-    if (cullBox || force) { cullBox = null; cullAt = null; SLOTS.forEach((_, i) => { if (slotCut[i]) { slotCut[i] = false; slotEls[i].classList.remove('cut'); } }); for (const n of notes) setCut(n, false); glintPlanSoon(); }   // ← [v0.29]
+    if (cullBox || force) { cullBox = null; cullAt = null; slotEls.forEach((el, i) => { if (slotCut[i]) { slotCut[i] = false; el.classList.remove('cut'); } });   /* ← [v0.61] 칸이 있는 자리만 */ for (const n of notes) setCut(n, false); glintPlanSoon(); }   // ← [v0.29]
     return;
   }
   const c = cullAt;
@@ -1234,7 +1307,7 @@ function cull(force) {
   const w = window.innerWidth, h = window.innerHeight;
   const m = (CULL.pad + CULL.move + Math.max(w, h) / 2 * (Math.exp(CULL.zoom) - 1)) / cam.k + NOTE;   // 여유를 확대 전 좌표로
   cullBox = { x0: -cam.x / cam.k - m, y0: -cam.y / cam.k - m, x1: (w - cam.x) / cam.k + m, y1: (h - cam.y) / cam.k + m };
-  SLOTS.forEach((s, i) => { const cut = cullOut(s.x, s.y); if (cut !== slotCut[i]) { slotCut[i] = cut; slotEls[i].classList.toggle('cut', cut); } });
+  slotEls.forEach((el, i) => { const s = SLOTS[i]; const cut = cullOut(s.x, s.y); if (cut !== !!slotCut[i]) { slotCut[i] = cut; el.classList.toggle('cut', cut); } });   // ← [v0.61] 빈자리 칸이 있는 자리만
   for (const n of notes) setCut(n, cullOut(n.x, n.y));
   glintPlanSoon();                                           // ← [v0.29] 화면에 보이는 메모 수가 바뀌었으니 빛 조각 수를 다시 맞춤
 }
@@ -1306,9 +1379,9 @@ function apply() {
 }
 // ← [v0.4] 모양 바꾸기: 자리 표시와 메모를 새 좌표로 옮기고, 그 모양이 화면에 다 들어오게 물러남
 function placeAll() {
-  SLOTS.forEach((s, i) => { place(slotEls[i], s.x, s.y, s.rot); slotEls[i].hidden = false; });   // ← [v0.9]
+  slotEls.forEach((el, i) => { const s = SLOTS[i]; place(el, s.x, s.y, s.rot); el.hidden = false; });   // ← [v0.9]   ← [v0.61] 빈자리 칸이 있는 자리만 (growTo 가 이 모양에 맞춰 둠)
   notes.forEach((n) => {                                    // ← [v0.15] 자리는 글의 순번(seq)으로 (이전: 붙인 순서 i)
-    const si = ORDER[n.seq - 1], s = SLOTS[si]; n.x = s.x; n.y = s.y; n.rot = s.rot; slotEls[si].hidden = true;   // ← [v0.29] 기울기도 기억
+    const si = ORDER[n.seq - 1], s = SLOTS[si]; n.x = s.x; n.y = s.y; n.rot = s.rot; if (slotEls[si]) slotEls[si].hidden = true;   // ← [v0.29] 기울기도 기억   ← [v0.61] 칸이 있을 때만
     place(n.el, s.x, s.y, s.rot);                            // ← [v0.9]
     if (n.glintBy) place(n.glintBy, s.x, s.y, s.rot);        // ← [v0.29] 이 메모 위에서 빛나던 조각도 같은 자리로 (모양 바꾸기: 메모와 함께 날아감)
   });
@@ -1322,10 +1395,11 @@ function shapeZoomStop() {                                  // ← [v0.13] 예�
 /* ← [v0.58] 배경 반짝이(SKY · skyBuild · skySwap · skyStart) 전부 삭제 — 느려서 (고지 지시 12/15 밤) */
 function setShape(key) {
   if (key === shapeKey || posting) return;
-  shapeKey = key; SLOTS = SHAPES[key].slots; ORDER = SHAPES[key].order; bounds = SHAPES[key].bounds;
+  shapeKey = key; SLOTS = SHAPES[key].slots; ORDER = SHAPES[key].order;   // ← [v0.61] bounds 는 아래 growToFront 가 이 모양 · 보이는 겹에 맞춤
   try { localStorage.setItem(SHAPE_KEY, key); } catch (_) {}
   world.classList.add('morph');
   cull(true); void world.offsetWidth;                                              // ← [v0.28] 가려 둔 메모·빈자리를 먼저 옛 자리·옛 색으로 되살려 놓고(배치 확정) 바꿈 — 화면 밖에 있던 것도 전과 같이 옛 자리에서 새 자리로 날아가며 색이 넘어감
+  growToFront();                                                                   // ← [v0.61] 새 모양에서 보일 바깥 겹 · 빈자리 칸 · 보이는 범위를 맞춤 (두 모양의 둘레 칸 자리가 다름)
   world.classList.toggle('heart', key === 'heart'); document.documentElement.classList.toggle('heart', key === 'heart');   // ← [v0.18] 배경색도 함께
   placeAll(); renderShapeUi();
   txShapeSwap();                                                                   // ← [v0.46] 글씨 그림: 새 모양 색의 그림을 겹쳐 둠 (1.2초 동안 바뀜 — 진짜 글자의 색 전환과 같은 시간)
@@ -1364,7 +1438,8 @@ function fitTarget() {
   const top = small ? 190 : 76, bottom = small ? 150 : 96;
   const bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
   const k = Math.min((w - 24) / bw, (h - top - bottom) / bh);
-  kMin = k * 0.7; fitK = k;                                   // ← [v0.19] 글씨 표시 기준이 쓰는 전체 보기 배율
+  const bb = SHAPES[shapeKey].baseBounds;                     // ← [v0.61] 글씨 표시 기준은 기본 540칸 범위로 — 둘레 겹이 늘어도 글씨가 나타나는 배율은 그대로 (휴대폰 첫 화면 부담 같음)
+  kMin = k * 0.7; fitK = Math.min((w - 24) / (bb.x1 - bb.x0), (h - top - bottom) / (bb.y1 - bb.y0));   // ← [v0.19] 글씨 표시 기준이 쓰는 전체 보기 배율   ← [v0.61] k → 기본 범위 배율 (최소 배율 kMin 은 넓어진 범위 기준)
   return { k, x: w / 2 - (bounds.x0 + bw / 2) * k, y: top + (h - top - bottom) / 2 - (bounds.y0 + bh / 2) * k };
 }
 let flyRaf = 0, glideRaf = 0;
@@ -1795,7 +1870,8 @@ function showDone(row) {                                     // ← [v0.17] 받�
 function post(row) {
   posting = true; $('writeOver').hidden = true;
   const slot = SLOTS[ORDER[row.seq - 1]];                    // 이번 글이 들어갈 빈자리 — 서버가 알려 준 순번
-  if (!slot) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row); return; }   // 자리(540칸)가 다 참: 저장은 됐으므로 안내만
+  if (row.seq > seqTop) seqTop = row.seq;                    // ← [v0.61] 순번 기억
+  if (!slot) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row); return; }   // 자리가 다 참(1,728칸): 저장은 됐으므로 안내만
   const q = calm.matches ? 0 : 1;                            // 움직임 줄이기 설정이면 연출 없이 바로
   // ① 내 메모가 붙을 자리로 다가감
   flyTo({ k: 0.9, x: window.innerWidth / 2 - slot.x * 0.9, y: window.innerHeight / 2 - slot.y * 0.9 }, 800 * q);
@@ -1805,6 +1881,7 @@ function post(row) {
     try { n = addNote(row, true); } catch (_) { n = null; }   // ← [v0.16] 여기서 오류가 나도 "작성 중"이 풀리게 (글은 이미 서버에 저장됨)
     if (!n) { noteTotal += 1; renderCounts(); renderWriteUi(); showDone(row); return; }   // ← [v0.16] 메모를 붙이지 못한 경우: 안내만 (이전: posting 만 풀고 끝)
     noteTotal += 1; renderCounts(); renderWriteUi();
+    growToFront();                                           // ← [v0.61] 이 글로 다 차기 10장 전이 되면 다음 겹의 빈자리가 나타남
     if (q) setTimeout(() => burst(n), 520);
     setTimeout(() => {
       // ③ 트리 전체로 물러나며 내 메모에서부터 빛이 퍼짐
@@ -1892,7 +1969,9 @@ async function loadNotes() {                                // 1,000건씩 끊�
   let after = 0;
   for (;;) {
     const rows = await ev.rpc('wall_list', { p_after: after, p_limit: 1000 });
+    let made = 0;                                           // ← [v0.61] 150장마다 잠깐 쉼 — 글이 많을 때 한 덩어리로 붙이면 휴대폰에서 화면이 멈춤 (v0.37 실측: 1,728장 1.6초)
     for (const r of rows) {
+      if (++made % 150 === 0 && !document.hidden) await new Promise((res) => setTimeout(res, 0));   // ← [v0.61] 화면이 보일 때만 쉼
       person(r.author_id, r.author_name, r.author_dept, r.author_avatar);
       if (r.recipient_id) person(r.recipient_id, r.recipient_name, r.recipient_dept, r.recipient_avatar);   // ← [v0.17] 팀 글은 받는 사람이 없음
       addNote({ id: r.id, seq: r.seq, body: r.body, from: r.author_id, to: r.recipient_id, toTeam: r.recipient_team, toLabel: r.recipient_team_label, toMembers: r.recipient_team_members }, false);   // ← [v0.17] 팀 글 정보
@@ -1906,6 +1985,7 @@ renderWriteUi();                                            // 받기 전: 기�
 (async function start() {
   let failed = false;
   try { await loadNotes(); } catch (_) { failed = true; }
+  growToFront();                                            // ← [v0.61] 글 수에 맞춰 둘레 겹을 보임 (다 차기 10장 전이면 다음 겹까지) — 연출 · 글씨 그림보다 먼저
   txStart();                                                 // ← [v0.46] 글씨 그림 시작 — 기다리지 않음 (보관된 그림을 붙이고, 없는 것은 쉬는 시간에 그림. 준비 전에는 진짜 글자)
   await Promise.race([Promise.all([ev.ready, ev.rulesReady]), new Promise(r => setTimeout(r, 4000))]);   // 로그인 확인이 늦어도 화면은 먼저 보여 줌 (확인되면 syncMe 가 다시 맞춤)
   dataReady = true; syncMe();
@@ -1939,6 +2019,7 @@ let introOn = false, introPlayed = false, introTimers = [];
 //   top: 모양의 맨 윗줄 메모 한가운데가 놓이는 높이(화면 위에서부터 px). 가로는 모양의 한가운데가 화면 한가운데
 const INTRO_SMALL = { tree: { span: 2620, top: 152 }, heart: { span: 2748, top: 173 } };   // ← [v0.32] 하트: 고지가 다시 보낸 화면(12/09 08:04) 기준 — 배율 0.115 → 0.143 (span 3417 → 2748), 맨 윗줄 176 → 173px
 function introTarget() {                                    // 멈추는 위치: 모양의 한가운데
+  const bounds = SHAPES[shapeKey].baseBounds;               // ← [v0.61] 기본 540칸 범위 기준 — 둘레 겹이 늘어도 멈추는 위치 · 배율은 그대로 (이 함수 안에서만 가림)
   const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
   if (small()) {                                            // ← [v0.31] 휴대폰: PC 보다 덜 확대하고 모양의 윗부분부터 보이게 (이전: PC 와 같은 배율 0.70 · 모양 한가운데)
     const m = INTRO_SMALL[shapeKey], k = window.innerWidth / m.span;
