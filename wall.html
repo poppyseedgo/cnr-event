@@ -4,6 +4,9 @@
  cnr-event / wall.html — 격려 한마디 & Wall
 ------------------------------------------------------------
  변경 이력
+ - 2026-12-17  v0.61a 트리·하트 전체가 글 선택처럼 파랗게 칠해지던 것 없앰 (고지 보고 12/17 "버그" — 캡처)
+     · 원인: Wall 화면(.view)과 아래 버튼 줄(.dock)에 글 선택 막기가 없었음 → 두 번 · 세 번 누르기, 끌기, Ctrl+A, 휴대폰 길게 누르기에서 브라우저가 메모 글자 · 글씨 그림 전체를 '선택'해 파란 선택색을 덮음
+     · 해결: 페이지 전체(body) user-select: none (휴대폰 길게 누르기 메뉴 · 그림 끌기도 끔) + 트리 위에 남는 선택은 색 없이(::selection 투명). 열어 본 메모 카드(.card · .paper) · 입력칸의 글은 그대로 선택 · 복사 가능
  - 2026-12-17  v0.61  540칸이 차기 전에 모양 둘레에 한 겹씩 자리를 덧붙임 — 12/10 A안(fix/1210-review v0.37, main 미반영)을 지금 코드에 옮김 + "다 차기 10장 전" 규칙 (고지 지시 12/17)
      · 원인: 12/10 A안은 미리보기 브랜치에만 있고 main 에 합쳐지지 않았음 → 지금도 트리·하트 540칸 고정. 12/17 11:23 기준 글 532장(남은 자리 8칸), 541번째 글부터 Wall 에 붙지 않음
      · 자리: 기본 540칸(자리 · 순서 · 난수)은 그대로, 그 뒤 순번의 글은 모양 둘레 바깥 겹(최대 10겹, 두 모양 모두 1,728칸)에 붙음 — 계산식 · 씨앗(트리 7101 · 하트 7202)은 v0.37 그대로
@@ -360,6 +363,10 @@
   /* 트리: 화면 전체가 끌고 확대할 수 있는 공간, 트리는 한 장의 층 */
   .view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
   .view.dragging { cursor: grabbing; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* ← [v0.61a] 이 페이지 전체 글 선택 막기 — 여러 번 누르기 · 끌기 · Ctrl+A · 길게 누르기에서 트리 · 헤더 · 버튼이 파랗게 선택되던 것 */
+  .card, .paper, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }   /* ← [v0.61a] 열어 본 메모 카드 · 글쓰기 창의 글은 그대로 선택 · 복사 가능 */
+  .view img { -webkit-user-drag: none; }   /* ← [v0.61a] 글씨 그림을 끌어 옮기지 않게 */
+  .view ::selection, .dock ::selection { background: transparent; }   /* ← [v0.61a] 남은 선택이 있어도 트리 위에는 파란색을 칠하지 않음 */
   .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   .world.pre { opacity: 0; }   /* ← [v0.55] 첫 진입: 멈추는 자리로 옮겨 둘 때까지 숨김 */
   .world.fadein { transition: opacity var(--fade, 0.6s) ease; }   /* ← [v0.55] 첫 진입 페이드인 */
